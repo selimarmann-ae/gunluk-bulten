@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T13:49:19Z",
+ "at": "2026-12-22T13:59:47Z",
  "gun": "2026-12-21",
  "bultenGunu": "2026-12-18",
  "bonds": [
@@ -25,9 +25,9 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,86",
-   "change": "4,6 bp",
-   "dir": "up"
+   "value": "–",
+   "change": "",
+   "dir": "flat"
   },
   {
    "name": "TL 2Y",
@@ -44,20 +44,20 @@
   {
    "name": "CDS 21.12",
    "value": "275,2",
-   "change": "",
-   "dir": "flat"
+   "change": "8,1 bp",
+   "dir": "down"
   }
  ],
  "news": [
   {
    "title": "Yapı Kredi: 7 mlr $ tahvil",
-   "note": "SPK başvurusu, 21 Aralık. 2 mlr $'a kadarı özkaynağa sayılabilir",
-   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
+   "note": "SPK başvurusu, 21 Aralık. Yurt dışı ihraç tavanı",
+   "url": "https://www.cnbce.com/borsa/borsada-dort-sirketten-spk-hamlesi-74-milyar-dolarlik-ihrac-ve-yuzde-270-bedelsiz-g44542"
   },
   {
    "title": "Karsan: 400 mn $ tahvil",
-   "note": "SPK başvurusu, 21 Aralık. Yurt dışı eurobond limiti",
-   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
+   "note": "SPK başvurusu, 21 Aralık. Yurt dışı ihraç tavanı",
+   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
   },
   {
    "title": "QNB Türkiye: 52 mn $ tahvil",
@@ -70,14 +70,9 @@
    "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
   },
   {
-   "title": "Aksa Enerji: 120 MW RES",
-   "note": "Tedarik sözleşmesi, 115,7 MWh depolama. Devreye alma Ekim 2027, tutar belirtilmedi",
-   "url": "https://www.borsamatik.com.tr/gunun-onemli-sirket-ve-sektor-haberleri-22-aralik-2026-haber-182340"
-  },
-  {
-   "title": "ABD tüketici güveni: 18.00",
-   "note": "Bugün, 22 Aralık. Conference Board Aralık verisi, Türkiye saatiyle",
-   "url": "https://www.babypips.com/news/daily-financial-forex-market-recap-2026-12-21"
+   "title": "Aksa Enerji: RES sözleşmesi",
+   "note": "Goldwind türbini, Afyonkarahisar depolamalı RES. Tutar yok. KAP, 21 Aralık",
+   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
   }
  ],
  "markets": [
@@ -107,7 +102,7 @@
   },
   {
    "name": "Altın",
-   "value": "3.617,68",
+   "value": "3.634,50",
    "change": "",
    "dir": "flat"
   }
