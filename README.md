@@ -13,6 +13,7 @@ Site: https://selimarmann-ae.github.io/gunluk-bulten/
 | `tahvil.py` | Üç tahvilin alış fiyatını Gedik bülteninden okur |
 | `gecmis.py` | doviz.com'dan 7 değeri ve geçmişini okur; `python3 gecmis.py ekle` günün kalan değerlerini geçmişe ekler |
 | `kontrol.mjs` | Yayından önce `data.json` denetimi: `node kontrol.mjs` |
+| `araclar/` | Yayından önce deneme: `node araclar/site-dene.mjs` ve `node araclar/widget-dene.mjs çıktı.png` |
 | `yazi/` | Inter yazı tipi. Yalnız Apple dışı cihazlarda kullanılır; iPhone ve Mac kendi yazı tipini kullanır. |
 
 Sabahın sırası: `tahvil.py`, `gecmis.py`, haberler ve kalan değerler, `kontrol.mjs`, `gecmis.py ekle`, yayın.
