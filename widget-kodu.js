@@ -32,8 +32,9 @@ async function bulten(veri, boy, site) {
     } catch (e) { try { return coz(fm.readString(yol)); } catch (e2) { return null; } }
   })();
 
-  // Yenile düğmesi (Scriptable 1.8): basınca kod iki kez çalışır, önce args.widgetAction dolu, sonra normal çizim. Çizim, az önce basıldığını dosyadan anlar
-  const basildi = (() => { try { if (args.widgetAction) fm.writeString(dosya("basildi"), String(simdi)); return simdi - Number(fm.readString(dosya("basildi"))) < 90000; } catch (e) { return false; } })();
+  // Siteye son ulaşılan an. Bağlantı yoksa eskisi kalır; başlıkta yazar, oka basınca değiştiği için yenilendiği anlaşılır
+  let bakis = agVar ? simdi : 0;
+  try { if (agVar) fm.writeString(dosya("bakis"), String(simdi)); else bakis = Number(fm.readString(dosya("bakis"))) || 0; } catch (e) { console.error(e); }
 
   const w = new ListWidget();
   w.backgroundColor = ZEMIN;
@@ -136,25 +137,29 @@ async function bulten(veri, boy, site) {
   const e = Device.screenSize(), boyu = Math.max(e.width, e.height), [, kucuk, genis, buyuk] = OLCU.find(o => o[0] <= boyu) || OLCU[OLCU.length - 1];
   // iOS 27'nin ekstra büyük boyu: 4×6 kare, büyük boyla aynı ende. iPhone 390×844'te 342×552 ölçüldü
   const uzun = boy === "extraLargePortrait", yuksek = uzun ? 2 * buyuk - kucuk : buyuk;
-  const IC = 16, tarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "Bülten", saat = at ? iki(ist(at).getUTCHours()) + ":" + iki(ist(at).getUTCMinutes()) : "";
+  const IC = 16, tarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "Bülten";
   w.setPadding(0, IC, IC, IC); // üst boşluk başlığın içinde: düğmenin dokunma alanı widget'ın kenarına kadar uzar
-  // Başlık aynı zamanda yenile düğmesi. Basınca sonucu da söyler: tik (güncel), "yeni veri yok" veya "bağlantı yok"
-  const uyari = basildi && !agVar ? "bağlantı yok" : !eski ? "" : boy === "small" ? "eski" : basildi ? "yeni veri yok" : "güncel değil", tik = basildi && !uyari;
+  // Başlık: bültenin günü, yenile oku, siteye son bakılan saat. Tamamı yenile düğmesidir (Scriptable 1.8).
+  // setAction yalnız ölçülü ve arka planlı kutuda çalışır; args.widgetAction telefonda boş gelir, basıldığı koddan anlaşılmaz
   const baslik = (yer, en, yuk) => {
-    const dis = kutu(yer, en, IC + yuk, true);
+    const dis = kutu(yer, en, IC + yuk, true), o = uzun ? 13 : 11;
+    dis.backgroundColor = new Color("#FFFFFF", 0.01); // görünmez
     dis.addSpacer(IC);
     const s = kutu(dis, en, yuk);
-    koy(s, tarih, uzun ? 15 : 12, "yari"); s.addSpacer(4);
-    koy(s, uyari || saat, uzun ? 12 : 11, uyari ? "yari" : "normal", uyari ? YAZI_RENGI.down : GRI);
-    if (typeof dis.setAction === "function") try { // eski Scriptable'da düğme çizilmez
-      dis.setAction("Bülteni yenile", { id: "yenile" });
-      dis.backgroundColor = new Color("#8E8E93", 0.01); // görünmez, boş yeri de dokunulur yapar
-      const isaret = SFSymbol.named(tik ? "checkmark" : "arrow.clockwise"), o = uzun ? 13 : 11;
-      isaret.applySemiboldWeight();
-      s.addSpacer(5);
-      const i = s.addImage(isaret.image);
-      i.imageSize = new Size(o, o); i.tintColor = tik ? YAZI_RENGI.up : MAVI;
-    } catch (e) { console.error(e); }
+    koy(s, tarih, uzun ? 15 : 12, "yari");
+    if (eski) { s.addSpacer(4); koy(s, "eski", uzun ? 12 : 11, "yari", YAZI_RENGI.down); }
+    s.addSpacer(6);
+    try {
+      if (typeof dis.setAction === "function") {
+        dis.setAction("Bülteni yenile", { id: "yenile" });
+        const isaret = SFSymbol.named("arrow.clockwise");
+        isaret.applySemiboldWeight();
+        const i = s.addImage(isaret.image);
+        i.imageSize = new Size(o, o); i.tintColor = MAVI;
+        s.addSpacer(3);
+      }
+    } catch (e) { console.error(e); } // düğme desteklenmiyorsa ok çizilmez, saat yine yazar
+    if (bakis) koy(s, iki(ist(bakis).getUTCHours()) + ":" + iki(ist(bakis).getUTCMinutes()), uzun ? 12 : 11, "normal", GRI);
     s.addSpacer();
   };
 
