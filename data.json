@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T14:13:11Z",
+ "at": "2026-12-22T14:20:23Z",
  "gun": "2026-12-21",
  "bultenGunu": "2026-12-21",
  "bonds": [
@@ -52,17 +52,27 @@
   {
    "title": "Yapı Kredi: 7 mlr $ tahvil",
    "note": "SPK başvurusu, 21 Aralık. 2 mlr $'a kadarı özkaynağa sayılabilir",
-   "url": "https://www.cnbce.com/borsa/borsada-dort-sirketten-spk-hamlesi-74-milyar-dolarlik-ihrac-ve-yuzde-270-bedelsiz-g44542"
+   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
   },
   {
    "title": "Karsan: 400 mn $ tahvil",
    "note": "SPK başvurusu, 21 Aralık. Yurt dışı eurobond limiti",
-   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
+   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
   },
   {
    "title": "QNB Türkiye: 52 mn $ tahvil",
    "note": "Yurt dışı ihraç, 1.833 gün vadeli. KAP, 21 Aralık",
    "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
+  },
+  {
+   "title": "Alnus Yat.: 13,3 mn TL ceza",
+   "note": "SPK: Derlüks Holding pay oranı bildirimi yapılmadı. Bülten 15 Aralık",
+   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
+  },
+  {
+   "title": "Girişim El.: 5,6 mn TL ceza",
+   "note": "SPK: Bağlayıcı olmayan anlaşmayı var gibi açıkladı. Bülten 15 Aralık",
+   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
   },
   {
    "title": "Şekerbank: 100 mn $ kredi",
@@ -71,13 +81,13 @@
   },
   {
    "title": "Aksa Enerji: RES sözleşmesi",
-   "note": "120 MW Afyonkarahisar, Goldwind türbin; devreye alma Ekim 2027. KAP, 21 Aralık",
-   "url": "https://www.borsamatik.com.tr/gunun-onemli-sirket-ve-sektor-haberleri-22-aralik-2026-haber-182340"
+   "note": "Afyonkarahisar depolamalı RES, Goldwind türbin. KAP, 21 Aralık",
+   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
   },
   {
    "title": "ABD tüketici güveni: 18.00",
-   "note": "Bugün, 22 Aralık. Conference Board Aralık verisi, Türkiye saatiyle",
-   "url": "https://www.hisse.net/haber/22-aralik-borsa-ve-ekonomi-gundemi-pay-alim-satimlar-ve-sirket-kararlari-112969"
+   "note": "Bugün, 22 Aralık. Beklenti 102, önceki 103,3. Conference Board, Aralık",
+   "url": "https://rotaborsa.com/gunun-onemli-borsa-ve-sirket-haberleri-22-12-2026/"
   }
  ],
  "markets": [
@@ -101,9 +111,9 @@
   },
   {
    "name": "Brent",
-   "value": "88,63",
-   "change": "",
-   "dir": "flat"
+   "value": "90,61",
+   "change": "%0,66",
+   "dir": "up"
   },
   {
    "name": "Altın",
