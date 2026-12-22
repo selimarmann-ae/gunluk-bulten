@@ -39,10 +39,10 @@ button:focus-visible{outline:3px solid var(--mavi);outline-offset:3px}
 <li>Kodu kopyala.<button id="kopyala" type="button" aria-live="polite">Kodu kopyala</button></li>
 <li>Scriptable'ı aç, sağ üstteki <strong>+</strong> işaretine bas ve kodu yapıştır.</li>
 <li>Üstteki ada dokunup <strong>Günlük Bülten</strong> yaz. Sağ alttaki oynat düğmesine bas, bülten görünmeli. Sonra <strong>Done</strong>'a bas.</li>
-<li>Ana ekranda boş bir yere basılı tut, <strong>Düzenle</strong> ve <strong>Araç Takımı Ekle</strong>'yi seç. Scriptable'ı bul, <strong>büyük boyu</strong> ekle.</li>
-<li>Eklenen widget'a basılı tut, <strong>Araç Takımını Düzenle</strong>'ye gir. <strong>Script</strong> satırında Günlük Bülten'i seç.</li>
+<li>Ana ekranda boş bir yere basılı tut, <strong>Düzenle</strong> ve <strong>Araç Takımı Ekle</strong>'yi seç. Scriptable'ı bul, <strong>en uzun boyu</strong> ekle. O boy yoksa büyük boy da olur.</li>
+<li>Eklenen widget'a basılı tut, <strong>Araç Takımını Düzenle</strong>'ye gir. <strong>Script</strong> satırında Günlük Bülten'i, <strong>When Interacting</strong> satırında Run Script'i seç.</li>
 </ol>
-<p class="not">Bülten hafta içi her sabah kendiliğinden yenilenir. Widget'taki çizgi son bir ayı gösterir, renkli kısmı son haftadır. Bir değere dokununca büyük grafiği açılır.</p>
+<p class="not">Bülten hafta içi her sabah kendiliğinden yenilenir. Widget'taki çizgi son bir ayı gösterir, renkli kısmı son haftadır. Bir değere dokununca büyük grafiği açılır. Tarihin yanındaki mavi ok widget'ı hemen yeniler.</p>
 </main>
 <script>
 const d=document.getElementById("kopyala");let kod="";

@@ -5,7 +5,7 @@ async function bulten(veri, boy, site) {
   const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
   // Apple'ın sistem renkleri. Yazıda koyu tonlar (okunaklılık), çizgide canlı tonlar kullanılır
   const renk = (a, k, ao = 1, ko = ao) => Color.dynamic(new Color(a, ao), new Color(k, ko));
-  const ZEMIN = renk("#FFFFFF", "#1C1C1E"), YAZI = renk("#000000", "#FFFFFF"), GRI = renk("#6C6C70", "#98989F"), CIZGI = renk("#3C3C43", "#545458", 0.18, 0.6), SOLUK = renk("#3C3C43", "#EBEBF5", 0.3);
+  const ZEMIN = renk("#FFFFFF", "#1C1C1E"), YAZI = renk("#000000", "#FFFFFF"), GRI = renk("#6C6C70", "#98989F"), CIZGI = renk("#3C3C43", "#545458", 0.18, 0.6), SOLUK = renk("#3C3C43", "#EBEBF5", 0.3), MAVI = renk("#007AFF", "#0A84FF");
   const YAZI_RENGI = { up: renk("#1F7A36", "#30D158"), down: renk("#D70015", "#FF6961"), flat: GRI }, CIZGI_RENGI = { up: renk("#2DA44E", "#30D158"), down: renk("#FF3B30", "#FF453A"), flat: renk("#8E8E93", "#8E8E93") };
   const yazi = v => (typeof v === "string" ? v.trim() : ""), liste = v => (Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []);
   const d = veri || {}, tahviller = liste(d.bonds).slice(0, 3), faizler = liste(d.rates).slice(0, 5), haberler = liste(d.news), piyasalar = liste(d.markets).slice(0, 5);
@@ -18,24 +18,30 @@ async function bulten(veri, boy, site) {
   const eski = gunu(at) < beklenen.toISOString().slice(0, 10);
 
   // Grafiklerin geçmişi (gecmis.json). İnternet yoksa telefondaki son kopya; o da yoksa widget grafiksiz çizilir
+  const fm = FileManager.local(), dosya = ad => fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-" + ad);
+  let agVar = false;
   const gecmis = await (async () => {
-    const fm = FileManager.local(), yol = fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-gecmis"), coz = m => { const g = JSON.parse(m); if (!g.gunler.length || !g.seriler) throw 0; return g; };
+    const yol = dosya("gecmis"), coz = m => { const g = JSON.parse(m); if (!g.gunler.length || !g.seriler) throw 0; return g; };
     try {
       const r = new Request(site + "gecmis.json?t=" + simdi);
       r.timeoutInterval = 6;
       const m = await r.loadString(), g = coz(m);
+      agVar = true;
       fm.writeString(yol, m);
       return g;
     } catch (e) { try { return coz(fm.readString(yol)); } catch (e2) { return null; } }
   })();
 
+  // Yenile düğmesi (Scriptable 1.8): basınca kod iki kez çalışır, önce args.widgetAction dolu, sonra normal çizim. Çizim, az önce basıldığını dosyadan anlar
+  const basildi = (() => { try { if (args.widgetAction) fm.writeString(dosya("basildi"), String(simdi)); return simdi - Number(fm.readString(dosya("basildi"))) < 90000; } catch (e) { return false; } })();
+
   const w = new ListWidget();
   w.backgroundColor = ZEMIN;
   w.url = site;
-  // iOS'tan en erken yenileme isteği: sabah 07:45-10:00 arası ve veri eskiyken 15 dakika, diğer saatlerde 1 saat
+  // iOS'tan en erken yenileme isteği: sabah 07:45-10:00 arası ve veri eskiyken 15 dakika, diğer saatlerde 1 saat. Hafta içi 07:45 atlanmaz
   const dk = ist(simdi).getUTCHours() * 60 + ist(simdi).getUTCMinutes(), haftaIci = ![0, 6].includes(ist(simdi).getUTCDay());
   const bekliyor = eski || (haftaIci && dk >= 465 && dk < 600 && gunu(at) !== gunu(simdi));
-  w.refreshAfterDate = new Date(simdi + (bekliyor ? 15 : 60) * 60000);
+  w.refreshAfterDate = new Date(simdi + (bekliyor ? 15 : haftaIci && dk < 465 ? Math.min(60, 465 - dk) : 60) * 60000);
 
   // Yerleşim parçaları. Her kutunun ölçüsü bellidir, böylece hiçbir satır diğerini itmez
   const KALIN = { normal: "regularSystemFont", orta: "mediumSystemFont", yari: "semiboldSystemFont" };
@@ -131,8 +137,26 @@ async function bulten(veri, boy, site) {
   // iOS 27'nin ekstra büyük boyu: 4×6 kare, büyük boyla aynı ende. iPhone 390×844'te 342×552 ölçüldü
   const uzun = boy === "extraLargePortrait", yuksek = uzun ? 2 * buyuk - kucuk : buyuk;
   const IC = 16, tarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "Bülten", saat = at ? iki(ist(at).getUTCHours()) + ":" + iki(ist(at).getUTCMinutes()) : "";
-  w.setPadding(IC, IC, IC, IC);
-  const baslik = (yer, en, yuk) => { const s = kutu(yer, en, yuk); koy(s, tarih, uzun ? 15 : 12, "yari"); s.addSpacer(4); koy(s, eski ? "güncel değil" : saat, uzun ? 12 : 11, eski ? "yari" : "normal", eski ? YAZI_RENGI.down : GRI); s.addSpacer(); };
+  w.setPadding(0, IC, IC, IC); // üst boşluk başlığın içinde: düğmenin dokunma alanı widget'ın kenarına kadar uzar
+  // Başlık aynı zamanda yenile düğmesi. Basınca sonucu da söyler: tik (güncel), "yeni veri yok" veya "bağlantı yok"
+  const uyari = basildi && !agVar ? "bağlantı yok" : !eski ? "" : boy === "small" ? "eski" : basildi ? "yeni veri yok" : "güncel değil", tik = basildi && !uyari;
+  const baslik = (yer, en, yuk) => {
+    const dis = kutu(yer, en, IC + yuk, true);
+    dis.addSpacer(IC);
+    const s = kutu(dis, en, yuk);
+    koy(s, tarih, uzun ? 15 : 12, "yari"); s.addSpacer(4);
+    koy(s, uyari || saat, uzun ? 12 : 11, uyari ? "yari" : "normal", uyari ? YAZI_RENGI.down : GRI);
+    if (typeof dis.setAction === "function") try { // eski Scriptable'da düğme çizilmez
+      dis.setAction("Bülteni yenile", { id: "yenile" });
+      dis.backgroundColor = new Color("#8E8E93", 0.01); // görünmez, boş yeri de dokunulur yapar
+      const isaret = SFSymbol.named(tik ? "checkmark" : "arrow.clockwise"), o = uzun ? 13 : 11;
+      isaret.applySemiboldWeight();
+      s.addSpacer(5);
+      const i = s.addImage(isaret.image);
+      i.imageSize = new Size(o, o); i.tintColor = tik ? YAZI_RENGI.up : MAVI;
+    } catch (e) { console.error(e); }
+    s.addSpacer();
+  };
 
   if (boy === "small") {
     const en = kucuk - 2 * IC, sat = Math.floor((en - 18) / 3);
@@ -151,9 +175,10 @@ async function bulten(veri, boy, site) {
   // Tahvil tablosu: ad, grafik, alış fiyatı, 1 haftalık ve 1 aylık fark (puan)
   const en = genis - 2 * IC, varMi = tahviller.some(b => pencere(yazi(b.name)));
   const tahvilTablosu = sat => {
-    const [AD, FIYAT, HAFTA, SON] = uzun ? [98, 58, 47, 52] : [92, 54, 45, 50], orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, Y.bas);
-    baslik(ust, en - SON - HAFTA - FIYAT, Y.bas);
-    for (const [m, g] of varMi ? [["Alış", FIYAT], ["1 hafta", HAFTA], ["1 ay", SON]] : [["Alış", FIYAT + HAFTA + SON]]) hucre(ust, g, Y.bas, m, Y.ad, "normal", GRI, true);
+    const [AD, FIYAT, HAFTA, SON] = uzun ? [98, 58, 47, 52] : [92, 54, 45, 50], orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, IC + Y.bas), basliklar = [["Alış", 36], ...(varMi ? [["1 hafta", HAFTA], ["1 ay", SON]] : [])];
+    ust.bottomAlignContent();
+    baslik(ust, en - basliklar.reduce((t, b) => t + b[1], 0), Y.bas);
+    for (const [m, g] of basliklar) hucre(ust, g, Y.bas, m, Y.ad, "normal", GRI, true);
     w.addSpacer(2);
     for (const b of tahviller) {
       const ad = yazi(b.name), p = yazi(b.price) ? pencere(ad) : null, s = kutu(w, en, sat); // fiyat yoksa fark da yazılmaz
