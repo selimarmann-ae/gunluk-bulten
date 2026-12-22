@@ -3,9 +3,10 @@
 async function bulten(veri, boy, site) {
   const SAAT = 3600000, GUN = 24 * SAAT, iki = n => String(n).padStart(2, "0"), ist = t => new Date(t + 3 * SAAT); // İstanbul: UTC+3
   const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-  const renk = (a, k, ao = 1, ko = 1) => Color.dynamic(new Color(a, ao), new Color(k, ko));
-  const ZEMIN = renk("#FFFFFF", "#141B26"), YAZI = renk("#14233A", "#EDF2F9"), GRI = renk("#14233A", "#EDF2F9", 0.72, 0.7), CIZGI = renk("#14233A", "#EDF2F9", 0.15, 0.18);
-  const ARTIS = renk("#1B7A35", "#5BD67E"), DUSUS = renk("#C22A2A", "#FF8A80");
+  // Apple'ın sistem renkleri. Yazıda koyu tonlar (okunaklılık), çizgide canlı tonlar kullanılır
+  const renk = (a, k, ao = 1, ko = ao) => Color.dynamic(new Color(a, ao), new Color(k, ko));
+  const ZEMIN = renk("#FFFFFF", "#1C1C1E"), YAZI = renk("#000000", "#FFFFFF"), GRI = renk("#6C6C70", "#98989F"), CIZGI = renk("#3C3C43", "#545458", 0.18, 0.6), SOLUK = renk("#3C3C43", "#EBEBF5", 0.3);
+  const YAZI_RENGI = { up: renk("#1F7A36", "#30D158"), down: renk("#D70015", "#FF6961"), flat: GRI }, CIZGI_RENGI = { up: renk("#2DA44E", "#30D158"), down: renk("#FF3B30", "#FF453A"), flat: renk("#8E8E93", "#8E8E93") };
   const yazi = v => (typeof v === "string" ? v.trim() : ""), liste = v => (Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []);
   const d = veri || {}, tahviller = liste(d.bonds).slice(0, 3), faizler = liste(d.rates).slice(0, 5), haberler = liste(d.news), piyasalar = liste(d.markets).slice(0, 5);
   const at = Date.parse(d.at) || 0, simdi = Date.now(), gunu = t => ist(t).toISOString().slice(0, 10);
@@ -16,6 +17,18 @@ async function bulten(veri, boy, site) {
   while ([0, 6].includes(beklenen.getUTCDay())) beklenen = new Date(+beklenen - GUN);
   const eski = gunu(at) < beklenen.toISOString().slice(0, 10);
 
+  // Grafiklerin geçmişi (gecmis.json). İnternet yoksa telefondaki son kopya; o da yoksa widget grafiksiz çizilir
+  const gecmis = await (async () => {
+    const fm = FileManager.local(), yol = fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-gecmis"), coz = m => { const g = JSON.parse(m); if (!g.gunler.length || !g.seriler) throw 0; return g; };
+    try {
+      const r = new Request(site + "gecmis.json?t=" + simdi);
+      r.timeoutInterval = 6;
+      const m = await r.loadString(), g = coz(m);
+      fm.writeString(yol, m);
+      return g;
+    } catch (e) { try { return coz(fm.readString(yol)); } catch (e2) { return null; } }
+  })();
+
   const w = new ListWidget();
   w.backgroundColor = ZEMIN;
   w.url = site;
@@ -24,49 +37,82 @@ async function bulten(veri, boy, site) {
   const bekliyor = eski || (haftaIci && dk >= 465 && dk < 600 && gunu(at) !== gunu(simdi));
   w.refreshAfterDate = new Date(simdi + (bekliyor ? 15 : 60) * 60000);
 
-  const koy = (yer, metin, punto, kalin, r = YAZI, kucul = 0.8) => {
+  // Yerleşim parçaları. Her kutunun ölçüsü bellidir, böylece hiçbir satır diğerini itmez
+  const KALIN = { normal: "regularSystemFont", orta: "mediumSystemFont", yari: "semiboldSystemFont" };
+  const koy = (yer, metin, punto, kalin = "normal", r = YAZI, kucul = 0.8) => {
     const t = yer.addText(String(metin));
-    t.font = kalin ? Font.semiboldSystemFont(punto) : Font.regularSystemFont(punto);
-    t.textColor = r; t.lineLimit = 1; t.minimumScaleFactor = kucul;
+    t.font = Font[KALIN[kalin]](punto); t.textColor = r; t.lineLimit = 1; t.minimumScaleFactor = kucul;
     return t;
   };
-  const kutu = (yer, en, yuk, dikey) => {
-    const s = yer.addStack();
-    s.size = new Size(en, yuk);
-    if (dikey) s.layoutVertically(); else s.layoutHorizontally();
-    return s;
-  };
-  const satir = (yer, en, yuk) => { const s = kutu(yer, en, yuk); s.centerAlignContent(); return s; };
-  const kisa = v => { const n = Number(v.replace(/\./g, "").replace(",", ".")); return v.length > 6 && n ? String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ".") : v; };
-  const degisim = (yer, r, en) => {
-    const s = satir(yer, en, 16), c = yazi(r.change).replace(" bp", ""), yon = c && (r.dir === "up" || r.dir === "down") ? r.dir : "", rk = yon === "up" ? ARTIS : yon === "down" ? DUSUS : GRI;
-    koy(s, c || "–", 13, false, rk);
-    if (yon) {
-      s.addSpacer(3);
+  const kutu = (yer, en, yuk, dikey) => { const s = yer.addStack(); s.size = new Size(en, yuk); s.spacing = 0; if (dikey) s.layoutVertically(); else { s.layoutHorizontally(); s.centerAlignContent(); } return s; };
+  const hucre = (yer, en, yuk, metin, punto, kalin, r, sagda) => { const s = kutu(yer, en, yuk); if (sagda) s.addSpacer(); koy(s, metin, punto, kalin, r); if (!sagda) s.addSpacer(); };
+  const cizgi = (en, bosluk) => { w.addSpacer(bosluk); const s = kutu(w, en, 1); s.backgroundColor = CIZGI; s.addSpacer(); w.addSpacer(bosluk); };
+  const yonOf = r => (yazi(r.change) && (r.dir === "up" || r.dir === "down") ? r.dir : "flat");
+  const degisim = (yer, en, yuk, metin, yon, punto, sagda) => { // ok ve sayı
+    const s = kutu(yer, en, yuk);
+    if (sagda) s.addSpacer();
+    if (yon !== "flat") {
       const i = s.addImage(SFSymbol.named(yon === "up" ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").image);
-      i.imageSize = new Size(8, 8); i.tintColor = rk;
+      i.imageSize = new Size(7, 7); i.tintColor = YAZI_RENGI[yon];
+      s.addSpacer(2);
     }
-    s.addSpacer();
+    koy(s, metin, punto, "orta", YAZI_RENGI[yon]);
+    if (!sagda) s.addSpacer();
   };
-  const hucre = (yer, metin, punto, kalin, r, en, yuk) => { const s = satir(yer, en, yuk); koy(s, metin, punto, kalin, r); s.addSpacer(); };
-  const tahvilSeridi = en => {
-    const s = kutu(w, en, 36), k = Math.floor(en / 3);
-    for (const b of tahviller) { const c = kutu(s, k, 36, true); hucre(c, yazi(b.name), 13, true, YAZI, k - 6, 17); c.addSpacer(2); hucre(c, yazi(b.price) || "Fiyat –", 13, false, GRI, k - 6, 17); }
-    s.addSpacer();
+  const kisa = v => { const n = Number(v.replace(/\./g, "").replace(",", ".")); return v.length > 6 && n ? String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ".") : v; };
+
+  // Son günden geriye 7 gün ve 1 ay: [{ i, v }...]. İlk eleman dönemin başı: o tarihte geçerli olan son değer (tatilse bir önceki iş günü)
+  const pencere = ad => {
+    const s = gecmis && gecmis.seriler[ad];
+    if (!Array.isArray(s)) return null;
+    const n = s.map((v, i) => ({ i, v })).filter(x => typeof x.v === "number");
+    if (n.length < 2) return null;
+    const son = gecmis.gunler[n[n.length - 1].i], h = new Date(son), a = new Date(son), g = a.getUTCDate();
+    h.setUTCDate(h.getUTCDate() - 7); a.setUTCMonth(a.getUTCMonth() - 1); if (a.getUTCDate() !== g) a.setUTCDate(0);
+    const kes = t => { const k = n.filter(q => gecmis.gunler[q.i] <= t.toISOString().slice(0, 10)).length - 1; return n.slice(Math.max(0, Math.min(k, n.length - 2))); };
+    return { hafta: kes(h), ay: kes(a) };
   };
-  const serit = (l, en) => {
-    const s = kutu(w, en, 52), k = Math.floor(en / 5);
-    for (const r of l) { const c = kutu(s, k, 52, true); hucre(c, yazi(r.name), 12, false, GRI, k - 3, 16); c.addSpacer(2); hucre(c, kisa(yazi(r.value)) || "–", 13, true, YAZI, k - 3, 16); c.addSpacer(2); degisim(c, r, k - 3); }
-    s.addSpacer();
+  const kok = ad => ad.replace(/ \d\d\.\d\d$/, ""); // "CDS 21.12" > "CDS"
+  const puan = l => { const f = l[l.length - 1].v - l[0].v, m = Math.round(Math.abs(f) * 100 + 1e-6) / 100; return { yon: !m ? "flat" : f > 0 ? "up" : "down", metin: m.toFixed(2).replace(".", ",") }; };
+  // Dikey eksenin en küçük aralığı: küçük oynamalar büyük görünmesin. Sayı doğrudan, oran değere göre
+  const EN_AZ = { "GDZ Elektrik": 3, "ADM Elektrik": 3, "Aydem Yen.": 3, "TLREF": 0.6, "USD 5Y": 0.12, "TL 2Y": 0.6, "TL 10Y": 0.6, "CDS": 10 }, ORAN = { "USD/TRY": 0.012, "Brent": 0.03 };
+  const yalnizHafta = /^\s*1?\s*h/i.test(String(args.widgetParameter || "")); // widget ayarında Parameter: 1H
+
+  // Küçük grafik: bir aylık çizgi soluk, son hafta renkli. İki parça yan yana durur, rengi tintColor verir (açık ve koyu temada doğru kalsın)
+  const grafik = (yer, ad, en, yuk) => {
+    const s = kutu(yer, en, yuk), p = pencere(ad);
+    if (!p) { s.addSpacer(); return; }
+    const l = yalnizHafta ? p.hafta : p.ay, ilk = l[0].i, son = l[l.length - 1].i, UC = 2, KALINLIK = 1.5;
+    let lo = Math.min(...l.map(q => q.v)), hi = Math.max(...l.map(q => q.v));
+    const enAz = EN_AZ[ad] || hi * (ORAN[ad] || 0.02);
+    if (hi - lo < enAz) { const o = (hi + lo) / 2; lo = o - enAz / 2; hi = o + enAz / 2; }
+    const n = l.map(q => [1 + (q.i - ilk) / (son - ilk) * (en - UC - 2), UC + 0.5 + (hi - q.v) / (hi - lo) * (yuk - 2 * UC - 1)]);
+    const bol = yalnizHafta ? 0 : Math.round(n[l.findIndex(q => q.i === p.hafta[0].i)][0]);
+    // noktalardan geçen, aralarında taşmayan eğri (monoton kübik)
+    const m = [], e = n.slice(1).map((b, i) => (b[1] - n[i][1]) / (b[0] - n[i][0]));
+    n.forEach((_, i) => { const a = e[i - 1], b = e[i]; m.push(a === undefined ? b : b === undefined ? a : a * b <= 0 ? 0 : 3 * (n[i + 1][0] - n[i - 1][0]) / ((2 * n[i + 1][0] - n[i][0] - n[i - 1][0]) / a + (n[i + 1][0] + n[i][0] - 2 * n[i - 1][0]) / b)); });
+    const parca = (x0, genislik, hex, uc) => {
+      const c = new DrawContext(), yol = new Path(), P = (x, y) => new Point(x - x0, y);
+      c.size = new Size(genislik, yuk); c.opaque = false; c.respectScreenScale = true;
+      yol.move(P(n[0][0], n[0][1]));
+      for (let i = 0; i < n.length - 1; i++) { const u = (n[i + 1][0] - n[i][0]) / 3; yol.addCurve(P(n[i + 1][0], n[i + 1][1]), P(n[i][0] + u, n[i][1] + m[i] * u), P(n[i + 1][0] - u, n[i + 1][1] - m[i + 1] * u)); }
+      c.setStrokeColor(new Color(hex)); c.setLineWidth(KALINLIK); c.addPath(yol); c.strokePath();
+      if (uc) { const [x, y] = n[n.length - 1]; c.setFillColor(new Color(hex)); c.fillEllipse(new Rect(x - x0 - UC, y - UC, 2 * UC, 2 * UC)); }
+      return c.getImage();
+    };
+    const ekle = (resim, genislik, r) => { const i = s.addImage(resim); i.imageSize = new Size(genislik, yuk); i.tintColor = r; };
+    const f = p.hafta[p.hafta.length - 1].v - p.hafta[0].v, yon = f > 0 ? "up" : f < 0 ? "down" : "flat";
+    if (bol > 0) ekle(parca(0, bol, "#8E8E93"), bol, SOLUK);
+    ekle(parca(bol, en - bol, yon === "up" ? "#30B050" : yon === "down" ? "#FF3B30" : "#8E8E93", true), en - bol, CIZGI_RENGI[yon]);
   };
-  const cizgi = (en, bosluk = 5) => { w.addSpacer(bosluk); const s = kutu(w, en, 1); s.backgroundColor = CIZGI; s.addSpacer(); w.addSpacer(bosluk); };
+  const adres = ad => site + "#" + encodeURIComponent(kok(ad)); // dokununca site o değerin grafiğiyle açılır
 
   // Kilit Ekranı
-  const ilk = faizler[0];
-  if (boy === "accessoryInline") { w.addText(ilk ? yazi(ilk.name) + " " + yazi(ilk.value) : "Günlük Bülten"); return w; }
+  const ilkFaiz = faizler[0];
+  if (boy === "accessoryInline") { w.addText(ilkFaiz ? yazi(ilkFaiz.name) + " " + yazi(ilkFaiz.value) : "Günlük Bülten"); return w; }
   if (boy === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
-    const a = w.addText(ilk ? yazi(ilk.name) : "Bülten"), b = w.addText(ilk ? yazi(ilk.value).replace("%", "") : "–");
+    const a = w.addText(ilkFaiz ? yazi(ilkFaiz.name) : "Bülten"), b = w.addText(ilkFaiz ? yazi(ilkFaiz.value).replace("%", "") : "–");
     a.font = Font.regularSystemFont(10); b.font = Font.semiboldSystemFont(16);
     for (const t of [a, b]) { t.centerAlignText(); t.lineLimit = 1; t.minimumScaleFactor = 0.6; }
     return w;
@@ -79,36 +125,72 @@ async function bulten(veri, boy, site) {
   // Ekran yüksekliğine göre widget ölçüsü (Apple'ın tablosu): [ekran, küçük, orta ve büyük boyun eni, büyük boyun yüksekliği]
   const OLCU = [[956, 170, 364, 382], [932, 170, 364, 382], [926, 170, 364, 382], [912, 170, 364, 382], [896, 169, 360, 379], [874, 162, 342, 358], [852, 158, 338, 354], [844, 158, 338, 354], [812, 155, 329, 345], [736, 157, 348, 351], [667, 148, 321, 324], [568, 141, 292, 311]];
   const e = Device.screenSize(), boyu = Math.max(e.width, e.height), [, kucuk, genis, yuksek] = OLCU.find(o => o[0] <= boyu) || OLCU[OLCU.length - 1];
-  const IC = 16, basTarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "", saat = at ? iki(ist(at).getUTCHours()) + ":" + iki(ist(at).getUTCMinutes()) : "";
+  const IC = 16, tarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "Bülten", saat = at ? iki(ist(at).getUTCHours()) + ":" + iki(ist(at).getUTCMinutes()) : "";
   w.setPadding(IC, IC, IC, IC);
+  const baslik = (yer, en, yuk) => { const s = kutu(yer, en, yuk); koy(s, tarih, 12, "yari"); s.addSpacer(4); koy(s, eski ? "güncel değil" : saat, 11, eski ? "yari" : "normal", eski ? YAZI_RENGI.down : GRI); s.addSpacer(); };
 
   if (boy === "small") {
-    const en = kucuk - 2 * IC, bas = satir(w, en, 18);
-    koy(bas, basTarih || "Bülten", 13, true); bas.addSpacer(); koy(bas, eski ? "Eski" : saat, 11, false, eski ? DUSUS : GRI);
-    cizgi(en, 4);
-    for (const b of tahviller) { w.addSpacer(); const s = satir(w, en, 20); koy(s, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), 13, false, GRI); s.addSpacer(); koy(s, yazi(b.price) || "–", 15, true); }
+    const en = kucuk - 2 * IC, sat = Math.floor((en - 18) / 3);
+    baslik(w, en, 15); w.addSpacer(3);
+    for (const b of tahviller) {
+      const s = kutu(w, en, sat), sol = kutu(s, en - 48, sat, true);
+      sol.addSpacer(); hucre(sol, en - 48, 14, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), 11, "orta", GRI); hucre(sol, en - 48, 18, yazi(b.price) || "–", 15, "yari", YAZI); sol.addSpacer();
+      grafik(s, yazi(b.name), 48, Math.min(24, sat - 6));
+    }
     return w;
   }
 
-  const en = genis - 2 * IC;
-  tahvilSeridi(en); cizgi(en); serit(faizler, en);
-  if (boy === "medium") { w.addSpacer(); return w; }
-  cizgi(en);
+  // Tahvil tablosu: ad, grafik, alış fiyatı, 1 haftalık ve 1 aylık fark (puan)
+  const en = genis - 2 * IC, varMi = tahviller.some(b => pencere(yazi(b.name)));
+  const tahvilTablosu = sat => {
+    const SON = 44, HAFTA = 42, FIYAT = 50, AD = 86, orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, 15);
+    baslik(ust, en - SON - HAFTA - FIYAT, 15);
+    for (const [m, g] of varMi ? [["Alış", FIYAT], ["1 hafta", HAFTA], ["1 ay", SON]] : [["Alış", FIYAT + HAFTA + SON]]) hucre(ust, g, 15, m, 11, "normal", GRI, true);
+    w.addSpacer(2);
+    for (const b of tahviller) {
+      const ad = yazi(b.name), p = yazi(b.price) ? pencere(ad) : null, s = kutu(w, en, sat); // fiyat yoksa fark da yazılmaz
+      s.url = adres(ad);
+      hucre(s, AD, sat, ad, 13, "yari", YAZI);
+      grafik(s, ad, orta, sat - 4);
+      hucre(s, varMi ? FIYAT : FIYAT + HAFTA + SON, sat, yazi(b.price) || "–", 13, "yari", YAZI, true);
+      if (varMi) for (const [l, g] of [[p && p.hafta, HAFTA], [p && p.ay, SON]]) { const f = l ? puan(l) : { yon: "flat", metin: "–" }; degisim(s, g, sat, f.metin, f.yon, 11, true); }
+    }
+  };
+  // Beşli şerit: ad, değer, günlük değişim, grafik
+  const serit = (l, grafikBoyu) => {
+    const yuk = 45 + (grafikBoyu ? grafikBoyu + 3 : 0), s = kutu(w, en, yuk), k = Math.floor(en / 5), son = en - 4 * k;
+    l.forEach((r, i) => {
+      const g = i < 4 ? k : son, c = kutu(s, g, yuk, true);
+      c.url = adres(yazi(r.name));
+      hucre(c, g, 14, yazi(r.name), 11, "normal", GRI); hucre(c, g, 17, kisa(yazi(r.value)) || "–", 13, "yari", YAZI); degisim(c, g, 14, yazi(r.change).replace(" bp", "") || "–", yonOf(r), 11);
+      if (grafikBoyu) { c.addSpacer(3); const alt = kutu(c, g, grafikBoyu); grafik(alt, kok(yazi(r.name)), k - 9, grafikBoyu); alt.addSpacer(); }
+    });
+  };
 
-  const BAS = 22, alan = yuksek - 2 * IC - 36 - 52 - 52 - 3 * 11, sayi = Math.max(2, Math.min(4, Math.floor((alan - BAS) / 36))), pay = Math.floor((alan - BAS) / sayi);
-  const orta = kutu(w, en, alan, true), bas = satir(orta, en, BAS);
-  koy(bas, basTarih + " haberleri", 15, true); bas.addSpacer(8); bas.addSpacer();
-  koy(bas, eski ? "Güncel değil" : "Güncelleme " + saat, 11, false, eski ? DUSUS : GRI);
-  if (!haberler.length) { orta.addSpacer(6); hucre(orta, "Yeni haber yok", 13, false, GRI, en, 18); }
+  if (boy === "medium") {
+    const sat = Math.floor((kucuk - 2 * IC - 17 - 45 - 11) / 3);
+    tahvilTablosu(Math.min(22, sat)); cizgi(en, 5); serit(faizler, 0);
+    return w;
+  }
+
+  // Büyük boy. Ölçüler: [tahvil satırı, grafik, aralık]. İki haber sığmıyorsa kademe kademe küçülür, biraz küçülmek bir haber daha sığdırıyorsa o seçilir
+  const HABER = 31.5, ic = yuksek - 2 * IC, kalan = (sat, g, b) => ic - 17 - 3 * sat - 2 * (45 + (g ? g + 3 : 0)) - 3 * (2 * b + 1);
+  const aday = [[22, 16, 7], [21, 15, 6], [20, 14, 6], [19, 13, 5]].map(o => (gecmis ? o : [o[0], 0, o[2]])), sigan = o => Math.floor(kalan(...o) / HABER);
+  let olcu = sigan(aday[1]) > sigan(aday[0]) ? aday[1] : aday[0];
+  if (sigan(olcu) < 2) olcu = aday.find(o => sigan(o) >= 2) || aday[3];
+  const alan = kalan(...olcu), sayi = Math.max(1, Math.min(4, Math.floor(alan / HABER))), pay = Math.floor(alan / sayi);
+  tahvilTablosu(olcu[0]); cizgi(en, olcu[2]); serit(faizler, olcu[1]); cizgi(en, olcu[2]);
+  const orta = kutu(w, en, alan, true);
+  if (!haberler.length) hucre(orta, en, 18, "Yeni haber yok", 13, "normal", GRI);
   for (const n of haberler.slice(0, sayi)) {
     const s = kutu(orta, en, pay, true);
     s.addSpacer();
-    hucre(s, yazi(n.title), 13, true, YAZI, en, 16);
-    const alt = satir(s, en, 16); koy(alt, yazi(n.note), 12, false, GRI, 0.9); alt.addSpacer();
+    hucre(s, en, 16, yazi(n.title), 13, "yari", YAZI);
+    const alt = kutu(s, en, 15); koy(alt, yazi(n.note), 12, "normal", GRI, 0.92); alt.addSpacer();
     s.addSpacer();
     if (/^https:\/\//.test(n.url || "")) s.url = n.url;
   }
   orta.addSpacer();
-  cizgi(en); serit(piyasalar, en);
+  cizgi(en, olcu[2]); serit(piyasalar, olcu[1]);
   return w;
 }
