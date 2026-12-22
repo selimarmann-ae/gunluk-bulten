@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Widget kurulumu</title>
+<style>
+@font-face{font-family:Archivo;src:url(yazi/archivo-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0100-012F,U+0132-02BA}
+@font-face{font-family:Archivo;src:url(yazi/archivo-latin-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+2000-206F}
+:root{color-scheme:light dark;--zemin:#fff;--yazi:#14233A;--ikincil:#56627A;--vurgu:#1B4F9C;--ters:#fff}
+@media (prefers-color-scheme:dark){:root{--zemin:#141B26;--yazi:#EDF2F9;--ikincil:#A9B4C4;--vurgu:#8CB8FF;--ters:#141B26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:400 1.0625rem/1.5 Archivo,-apple-system,sans-serif}
+main{max-width:36rem;margin:0 auto;padding:1.75rem 1.25rem 3rem}
+h1{font-size:1.75rem;line-height:1.15;margin:0 0 1.25rem;letter-spacing:-.015em}
+ol{padding-left:1.375rem;margin:0}li{margin-bottom:1.125rem;padding-left:.25rem}
+a{color:var(--vurgu)}
+button{display:block;width:100%;margin-top:.625rem;padding:.875rem;border:0;border-radius:.5rem;background:var(--vurgu);color:var(--ters);font:600 1.0625rem Archivo,sans-serif}
+button:focus-visible,a:focus-visible{outline:2px solid var(--yazi);outline-offset:2px}
+p{color:var(--ikincil);margin:1.5rem 0 0}
+</style>
+</head>
+<body><main>
+<h1>Widget kurulumu</h1>
+<ol>
+<li>App Store'dan ücretsiz <strong>Scriptable</strong> uygulamasını indir.</li>
+<li>Kodu kopyala.<button id="kopyala" type="button">Kodu kopyala</button></li>
+<li>Scriptable'ı aç, sağ üstteki <strong>+</strong> işaretine bas ve kodu yapıştır.</li>
+<li>Üstteki ada dokunup <strong>Günlük Bülten</strong> yaz. Sağ alttaki oynat düğmesine bas, bülten görünmeli. Sonra <strong>Done</strong>'a bas.</li>
+<li>Ana ekranda boş bir yere basılı tut, <strong>Düzenle</strong> ve <strong>Araç Takımı Ekle</strong>'yi seç. Scriptable'ı bul, <strong>büyük boyu</strong> ekle.</li>
+<li>Eklenen widget'a basılı tut, <strong>Araç Takımını Düzenle</strong>'ye gir. <strong>Script</strong> satırında Günlük Bülten'i seç.</li>
+</ol>
+<p>Kurulum bir kez yapılır. Bülten hafta içi her sabah kendiliğinden yenilenir.</p>
+</main>
+<script>
+const d=document.getElementById("kopyala");let kod="";
+fetch("telefon-kodu.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>kod=t);
+d.onclick=async()=>{try{if(!kod)throw 0;await navigator.clipboard.writeText(kod);d.textContent="Kopyalandı"}catch(e){location.href="telefon-kodu.js"}};
+</script>
+</body></html>
