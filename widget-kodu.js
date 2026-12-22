@@ -53,7 +53,7 @@ async function bulten(veri, boy, site) {
     if (sagda) s.addSpacer();
     if (yon !== "flat") {
       const i = s.addImage(SFSymbol.named(yon === "up" ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").image);
-      i.imageSize = new Size(7, 7); i.tintColor = YAZI_RENGI[yon];
+      i.imageSize = new Size(punto > 11 ? 8 : 7, punto > 11 ? 8 : 7); i.tintColor = YAZI_RENGI[yon];
       s.addSpacer(2);
     }
     koy(s, metin, punto, "orta", YAZI_RENGI[yon]);
@@ -82,6 +82,9 @@ async function bulten(veri, boy, site) {
   const grafik = (yer, ad, en, yuk) => {
     const s = kutu(yer, en, yuk), p = pencere(ad);
     if (!p) { s.addSpacer(); return; }
+    try { grafikCiz(s, p, ad, en, yuk); } catch (e) { console.error(e); } // çizilemeyen grafik bülteni durdurmaz
+  };
+  const grafikCiz = (s, p, ad, en, yuk) => {
     const l = yalnizHafta ? p.hafta : p.ay, ilk = l[0].i, son = l[l.length - 1].i, UC = 2, KALINLIK = 1.5;
     let lo = Math.min(...l.map(q => q.v)), hi = Math.max(...l.map(q => q.v));
     const enAz = EN_AZ[ad] || hi * (ORAN[ad] || 0.02);
@@ -124,10 +127,12 @@ async function bulten(veri, boy, site) {
 
   // Ekran yüksekliğine göre widget ölçüsü (Apple'ın tablosu): [ekran, küçük, orta ve büyük boyun eni, büyük boyun yüksekliği]
   const OLCU = [[956, 170, 364, 382], [932, 170, 364, 382], [926, 170, 364, 382], [912, 170, 364, 382], [896, 169, 360, 379], [874, 162, 342, 358], [852, 158, 338, 354], [844, 158, 338, 354], [812, 155, 329, 345], [736, 157, 348, 351], [667, 148, 321, 324], [568, 141, 292, 311]];
-  const e = Device.screenSize(), boyu = Math.max(e.width, e.height), [, kucuk, genis, yuksek] = OLCU.find(o => o[0] <= boyu) || OLCU[OLCU.length - 1];
+  const e = Device.screenSize(), boyu = Math.max(e.width, e.height), [, kucuk, genis, buyuk] = OLCU.find(o => o[0] <= boyu) || OLCU[OLCU.length - 1];
+  // iOS 27'nin ekstra büyük boyu: 4×6 kare, büyük boyla aynı ende. iPhone 390×844'te 342×552 ölçüldü
+  const uzun = boy === "extraLargePortrait", yuksek = uzun ? 2 * buyuk - kucuk : buyuk;
   const IC = 16, tarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "Bülten", saat = at ? iki(ist(at).getUTCHours()) + ":" + iki(ist(at).getUTCMinutes()) : "";
   w.setPadding(IC, IC, IC, IC);
-  const baslik = (yer, en, yuk) => { const s = kutu(yer, en, yuk); koy(s, tarih, 12, "yari"); s.addSpacer(4); koy(s, eski ? "güncel değil" : saat, 11, eski ? "yari" : "normal", eski ? YAZI_RENGI.down : GRI); s.addSpacer(); };
+  const baslik = (yer, en, yuk) => { const s = kutu(yer, en, yuk); koy(s, tarih, uzun ? 15 : 12, "yari"); s.addSpacer(4); koy(s, eski ? "güncel değil" : saat, uzun ? 12 : 11, eski ? "yari" : "normal", eski ? YAZI_RENGI.down : GRI); s.addSpacer(); };
 
   if (boy === "small") {
     const en = kucuk - 2 * IC, sat = Math.floor((en - 18) / 3);
@@ -140,30 +145,33 @@ async function bulten(veri, boy, site) {
     return w;
   }
 
+  // Yazı boyları: [ad, değer, değişim] satır yükseklikleriyle. Esnek boşluk telefonda en az 8 birim yer tutar, sütunlar buna göre geniş
+  const Y = uzun ? { bas: 20, t: 14, f: 12, ad: 11, d: 14, sat: [15, 19, 16], h: 15, n: 12, hs: [19, 16] } : { bas: 15, t: 13, f: 11, ad: 11, d: 13, sat: [14, 17, 14], h: 13, n: 12, hs: [16, 15] };
+  const SERIT = Y.sat[0] + Y.sat[1] + Y.sat[2];
   // Tahvil tablosu: ad, grafik, alış fiyatı, 1 haftalık ve 1 aylık fark (puan)
   const en = genis - 2 * IC, varMi = tahviller.some(b => pencere(yazi(b.name)));
   const tahvilTablosu = sat => {
-    const SON = 44, HAFTA = 42, FIYAT = 50, AD = 86, orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, 15);
-    baslik(ust, en - SON - HAFTA - FIYAT, 15);
-    for (const [m, g] of varMi ? [["Alış", FIYAT], ["1 hafta", HAFTA], ["1 ay", SON]] : [["Alış", FIYAT + HAFTA + SON]]) hucre(ust, g, 15, m, 11, "normal", GRI, true);
+    const [AD, FIYAT, HAFTA, SON] = uzun ? [98, 58, 47, 52] : [92, 54, 45, 50], orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, Y.bas);
+    baslik(ust, en - SON - HAFTA - FIYAT, Y.bas);
+    for (const [m, g] of varMi ? [["Alış", FIYAT], ["1 hafta", HAFTA], ["1 ay", SON]] : [["Alış", FIYAT + HAFTA + SON]]) hucre(ust, g, Y.bas, m, Y.ad, "normal", GRI, true);
     w.addSpacer(2);
     for (const b of tahviller) {
       const ad = yazi(b.name), p = yazi(b.price) ? pencere(ad) : null, s = kutu(w, en, sat); // fiyat yoksa fark da yazılmaz
       s.url = adres(ad);
-      hucre(s, AD, sat, ad, 13, "yari", YAZI);
-      grafik(s, ad, orta, sat - 4);
-      hucre(s, varMi ? FIYAT : FIYAT + HAFTA + SON, sat, yazi(b.price) || "–", 13, "yari", YAZI, true);
-      if (varMi) for (const [l, g] of [[p && p.hafta, HAFTA], [p && p.ay, SON]]) { const f = l ? puan(l) : { yon: "flat", metin: "–" }; degisim(s, g, sat, f.metin, f.yon, 11, true); }
+      hucre(s, AD, sat, ad, Y.t, "yari", YAZI);
+      grafik(s, ad, orta, sat - (uzun ? 8 : 4));
+      hucre(s, varMi ? FIYAT : FIYAT + HAFTA + SON, sat, yazi(b.price) || "–", Y.t, "yari", YAZI, true);
+      if (varMi) for (const [l, g] of [[p && p.hafta, HAFTA], [p && p.ay, SON]]) { const f = l ? puan(l) : { yon: "flat", metin: "–" }; degisim(s, g, sat, f.metin, f.yon, Y.f, true); }
     }
   };
   // Beşli şerit: ad, değer, günlük değişim, grafik
   const serit = (l, grafikBoyu) => {
-    const yuk = 45 + (grafikBoyu ? grafikBoyu + 3 : 0), s = kutu(w, en, yuk), k = Math.floor(en / 5), son = en - 4 * k;
+    const yuk = SERIT + (grafikBoyu ? grafikBoyu + 3 : 0), s = kutu(w, en, yuk), k = Math.floor(en / 5), son = en - 4 * k;
     l.forEach((r, i) => {
       const g = i < 4 ? k : son, c = kutu(s, g, yuk, true);
       c.url = adres(yazi(r.name));
-      hucre(c, g, 14, yazi(r.name), 11, "normal", GRI); hucre(c, g, 17, kisa(yazi(r.value)) || "–", 13, "yari", YAZI); degisim(c, g, 14, yazi(r.change).replace(" bp", "") || "–", yonOf(r), 11);
-      if (grafikBoyu) { c.addSpacer(3); const alt = kutu(c, g, grafikBoyu); grafik(alt, kok(yazi(r.name)), k - 9, grafikBoyu); alt.addSpacer(); }
+      hucre(c, g, Y.sat[0], yazi(r.name), Y.ad, "normal", GRI); hucre(c, g, Y.sat[1], kisa(yazi(r.value)) || "–", Y.d, "yari", YAZI); degisim(c, g, Y.sat[2], yazi(r.change).replace(" bp", "") || "–", yonOf(r), Y.f);
+      if (grafikBoyu) { c.addSpacer(3); const alt = kutu(c, g, grafikBoyu); grafik(alt, kok(yazi(r.name)), k - 9, grafikBoyu); alt.addSpacer(g - k + 9); }
     });
   };
 
@@ -174,8 +182,8 @@ async function bulten(veri, boy, site) {
   }
 
   // Büyük boy. Ölçüler: [tahvil satırı, grafik, aralık]. İki haber sığmıyorsa kademe kademe küçülür, biraz küçülmek bir haber daha sığdırıyorsa o seçilir
-  const HABER = 31.5, ic = yuksek - 2 * IC, kalan = (sat, g, b) => ic - 17 - 3 * sat - 2 * (45 + (g ? g + 3 : 0)) - 3 * (2 * b + 1);
-  const aday = [[22, 16, 7], [21, 15, 6], [20, 14, 6], [19, 13, 5]].map(o => (gecmis ? o : [o[0], 0, o[2]])), sigan = o => Math.floor(kalan(...o) / HABER);
+  const HABER = uzun ? 40 : 31.5, ic = yuksek - 2 * IC, kalan = (sat, g, b) => ic - Y.bas - 2 - 3 * sat - 2 * (SERIT + (g ? g + 3 : 0)) - 3 * (2 * b + 1);
+  const aday = (uzun ? [[36, 28, 9], [34, 26, 9], [32, 22, 8], [28, 18, 7]] : [[22, 16, 7], [21, 15, 6], [20, 14, 6], [19, 13, 5]]).map(o => (gecmis ? o : [o[0], 0, o[2]])), sigan = o => Math.floor(kalan(...o) / HABER);
   let olcu = sigan(aday[1]) > sigan(aday[0]) ? aday[1] : aday[0];
   if (sigan(olcu) < 2) olcu = aday.find(o => sigan(o) >= 2) || aday[3];
   const alan = kalan(...olcu), sayi = Math.max(1, Math.min(4, Math.floor(alan / HABER))), pay = Math.floor(alan / sayi);
@@ -184,13 +192,10 @@ async function bulten(veri, boy, site) {
   if (!haberler.length) hucre(orta, en, 18, "Yeni haber yok", 13, "normal", GRI);
   for (const n of haberler.slice(0, sayi)) {
     const s = kutu(orta, en, pay, true);
-    s.addSpacer();
-    hucre(s, en, 16, yazi(n.title), 13, "yari", YAZI);
-    const alt = kutu(s, en, 15); koy(alt, yazi(n.note), 12, "normal", GRI, 0.92); alt.addSpacer();
-    s.addSpacer();
+    hucre(s, en, Y.hs[0], yazi(n.title), Y.h, "yari", YAZI);
+    const alt = kutu(s, en, Y.hs[1]); koy(alt, yazi(n.note), Y.n, "normal", GRI, 0.9); alt.addSpacer();
     if (/^https:\/\//.test(n.url || "")) s.url = n.url;
   }
-  orta.addSpacer();
   cizgi(en, olcu[2]); serit(piyasalar, olcu[1]);
   return w;
 }
