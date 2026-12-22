@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T14:20:23Z",
+ "at": "2026-12-22T14:26:15Z",
  "gun": "2026-12-21",
  "bultenGunu": "2026-12-21",
  "bonds": [
@@ -52,42 +52,47 @@
   {
    "title": "Yapı Kredi: 7 mlr $ tahvil",
    "note": "SPK başvurusu, 21 Aralık. 2 mlr $'a kadarı özkaynağa sayılabilir",
-   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
+   "url": "https://www.cnbce.com/borsa/borsada-dort-sirketten-spk-hamlesi-74-milyar-dolarlik-ihrac-ve-yuzde-270-bedelsiz-g44542"
   },
   {
    "title": "Karsan: 400 mn $ tahvil",
    "note": "SPK başvurusu, 21 Aralık. Yurt dışı eurobond limiti",
-   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
+   "url": "https://www.borsamatik.com.tr/gunun-onemli-sirket-ve-sektor-haberleri-22-aralik-2026-haber-182340"
   },
   {
    "title": "QNB Türkiye: 52 mn $ tahvil",
-   "note": "Yurt dışı ihraç, 1.833 gün vadeli. KAP, 21 Aralık",
-   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
+   "note": "Yurt dışı ihraç, 1.833 gün vadeli. KAP bülteni, 22 Aralık",
+   "url": "https://paraajansi.com.tr/gundem/kap-bulteni-borsa-sirket-ve-hisse-haberleri-22-aralik-sali-22232841h"
   },
   {
    "title": "Alnus Yat.: 13,3 mn TL ceza",
    "note": "SPK: Derlüks Holding pay oranı bildirimi yapılmadı. Bülten 15 Aralık",
-   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
+   "url": "https://paraajansi.com.tr/gundem/spk-bulteni-alnus-yatirima-133-milyon-tl-ceza-kgyo-islemleri-nedeniyle-2-tarafa-6-ay-islem-yasagi-22232660h"
   },
   {
    "title": "Girişim El.: 5,6 mn TL ceza",
    "note": "SPK: Bağlayıcı olmayan anlaşmayı var gibi açıkladı. Bülten 15 Aralık",
-   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
+   "url": "https://paraajansi.com.tr/gundem/spk-bulteni-alnus-yatirima-133-milyon-tl-ceza-kgyo-islemleri-nedeniyle-2-tarafa-6-ay-islem-yasagi-22232660h"
+  },
+  {
+   "title": "KGYO: 6 ay işlem yasağı",
+   "note": "SPK: 2 yatırımcıya geçici tedbir, şirkete değil. Bülten 15 Aralık",
+   "url": "https://paraajansi.com.tr/gundem/spk-bulteni-alnus-yatirima-133-milyon-tl-ceza-kgyo-islemleri-nedeniyle-2-tarafa-6-ay-islem-yasagi-22232660h"
   },
   {
    "title": "Şekerbank: 100 mn $ kredi",
-   "note": "IFC, 5 yıl vadeli. KAP, 21 Aralık",
-   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
+   "note": "IFC, 5 yıl vadeli. KAP bülteni, 22 Aralık",
+   "url": "https://paraajansi.com.tr/gundem/kap-bulteni-borsa-sirket-ve-hisse-haberleri-22-aralik-sali-22232841h"
   },
   {
    "title": "Aksa Enerji: RES sözleşmesi",
-   "note": "Afyonkarahisar depolamalı RES, Goldwind türbin. KAP, 21 Aralık",
-   "url": "https://www.borsagundem.com.tr/borsa-istanbul-sirket-haberleri-22-aralik-1"
+   "note": "Afyonkarahisar, 120 MW depolamalı RES, Goldwind türbin. KAP, 21 Aralık",
+   "url": "https://yesilhaber.net/aksa-enerji-afyon-goldwind-turbin-anlasmasi/"
   },
   {
    "title": "ABD tüketici güveni: 18.00",
-   "note": "Bugün, 22 Aralık. Beklenti 102, önceki 103,3. Conference Board, Aralık",
-   "url": "https://rotaborsa.com/gunun-onemli-borsa-ve-sirket-haberleri-22-12-2026/"
+   "note": "Bugün, 22 Aralık. Conference Board, Aralık verisi",
+   "url": "https://www.ekoturk.com/gundem/gune-ilk-bakis-veri-gundeminde-guven-ve-buyume-gostergeleri-one-cikiyor"
   }
  ],
  "markets": [
