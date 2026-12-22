@@ -1,19 +1,19 @@
 {
- "at": "2026-12-22T11:53:40Z",
+ "at": "2026-12-22T13:41:21Z",
  "gun": "2026-12-21",
  "bultenGunu": "2026-12-21",
  "bonds": [
   {
    "name": "GDZ Elektrik",
-   "price": "74,597"
+   "price": ""
   },
   {
    "name": "ADM Elektrik",
-   "price": "80,925"
+   "price": ""
   },
   {
    "name": "Aydem Yen.",
-   "price": "91,581"
+   "price": ""
   }
  ],
  "rates": [
@@ -25,9 +25,9 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,85",
-   "change": "3,6 bp",
-   "dir": "up"
+   "value": "–",
+   "change": "",
+   "dir": "flat"
   },
   {
    "name": "TL 2Y",
@@ -44,50 +44,30 @@
   {
    "name": "CDS 21.12",
    "value": "275,2",
-   "change": "8,1 bp",
-   "dir": "down"
+   "change": "",
+   "dir": "flat"
   }
  ],
  "news": [
   {
-   "title": "Yapı Kredi: 10 mlr $ tahvil",
-   "note": "SPK başvurusu, 21 Aralık. 3 mlr $ sürdürülebilir",
-   "url": "https://www.endeks24.com/ykbnk-7-milyar-dolar-karsn-hayvk-tavan-vangd-yuzde-270-bedelsiz-icin"
+   "title": "Yapı Kredi: 7 mlr $ tahvil",
+   "note": "SPK başvurusu, 21 Aralık. 2 mlr $'a kadarı özkaynağa sayılabilir",
+   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
   },
   {
    "title": "Karsan: 400 mn $ tahvil",
    "note": "SPK başvurusu, 21 Aralık. Yurt dışı eurobond limiti",
-   "url": "https://tr.investing.com/news/global-filings/karsan-400-milyon-usd-eurobond-ihrac-karar-ald-ve-spkya-basvurdu-93CH-4202217"
-  },
-  {
-   "title": "Döviz fonu kuralı ertelendi",
-   "note": "Mevcut yatırımcıya 50.000.000 TL şartı 31.12.2027'ye kaldı. SPK 2026/91, 16 Aralık",
-   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
-  },
-  {
-   "title": "Koray GYO: 2 işlem yasağı",
-   "note": "1 kişi ve 1 şirkete 6 ay. SPK 2026/91, 16 Aralık",
-   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
-  },
-  {
-   "title": "Girişim Elektrik: SPK cezası",
-   "note": "5.565.516 TL, kesinleşmemiş anlaşma duyurusu. SPK 2026/91, 16 Aralık",
-   "url": "https://spk.gov.tr/data/6b21b2748f95db085cb3c92e/2026-91.pdf"
+   "url": "https://www.bursahakimiyet.com.tr/ekonomi/borsa-istanbul-da-4-sirketten-spk-aciklamasi-milyarlarca-dolarlik-borclanma-basvurusu-1778933"
   },
   {
    "title": "Şekerbank: 100 mn $ kredi",
-   "note": "IFC, 5 yıl vadeli. Kırsal KOBİ ve kadın girişimciler için",
-   "url": "https://www.ekoturk.com/borsa/sekerbanktan-ifc-ile-100-milyon-dolarlik-kredi-anlasmasi"
+   "note": "IFC, 5 yıl vadeli. Tacirler Yatırım bülteni, 22 Aralık",
+   "url": "https://www.borsamatik.com.tr/gunun-onemli-sirket-ve-sektor-haberleri-22-aralik-2026-haber-182340"
   },
   {
    "title": "Aksa Enerji: 120 MW RES",
-   "note": "Goldwind türbinleri, 116 MWh depolama. Tutar belirtilmedi",
-   "url": "https://www.paraborsa.net/i/borsa-sirket-haberleri-ziraat-yatirim-22-12-2026/"
-  },
-  {
-   "title": "18:00 ABD tüketici güveni",
-   "note": "Beklenti 102, önceki 103,3. Yarın ABD PCE enflasyonu",
-   "url": "https://rotaborsa.com/gunun-onemli-borsa-ve-sirket-haberleri-22-12-2026/"
+   "note": "Tedarik sözleşmesi, 115,7 MWh depolama. Devreye alma Ekim 2027, tutar belirtilmedi",
+   "url": "https://www.borsamatik.com.tr/gunun-onemli-sirket-ve-sektor-haberleri-22-aralik-2026-haber-182340"
   }
  ],
  "markets": [
