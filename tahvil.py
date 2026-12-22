@@ -87,4 +87,5 @@ def main():
         bitir("PDF'ten üç fiyat okunamadı")
 
 
-main()
+if __name__ == "__main__":
+    main()
