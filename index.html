@@ -138,6 +138,10 @@ a.haber:focus-visible{outline-offset:-3px;border-radius:1.375rem}
 .haber .tur svg{width:1.375rem;height:1.375rem;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .haber strong{display:block;font-weight:600;line-height:1.28;letter-spacing:-.008em}
 .haber .hnot{display:block;margin-top:.0625rem;font-size:.882rem;line-height:1.32;color:var(--ikincil);text-wrap:pretty}
+.kaynaklar{display:flex;flex-wrap:wrap;gap:.125rem .75rem}
+.kaynaklar>span{display:flex;align-items:center;gap:.3125rem;white-space:nowrap}
+.kaynaklar .tur{display:grid;place-items:center;width:1.0625rem;height:1.0625rem;border-radius:.28rem}
+.kaynaklar .tur svg{width:.75rem;height:.75rem;fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .yeni{width:.5rem;height:.5rem;border-radius:50%;background:var(--seri1);text-decoration:none}
 .acilir{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1)}
 .acilir.acik{grid-template-rows:1fr}
@@ -249,10 +253,10 @@ details li span:first-child{color:var(--ikincil)}
   <section id="tahviller"><div class="baslik"><h2>Tahviller</h2><p class="not" id="tahvilGunu"></p></div>
    <div class="kart"><div class="kip" id="kip"></div><div class="tahviller" id="tahvilListe"></div><div class="grafik" id="tahvilGrafik"></div><div class="makas" id="makas"></div></div></section>
   <section id="faizler"><div class="baslik"><h2>Faiz ve risk</h2><p class="not kapanis"></p></div><ul class="kart"></ul></section>
-  <section id="haberler"><div class="baslik"><h2>Haberler</h2></div><div class="kart"></div></section>
+  <section id="haberler"><div class="baslik"><h2>Haberler</h2><p class="not kaynaklar" id="kaynaklar"></p></div><div class="kart"></div></section>
   <section id="piyasalar"><div class="baslik"><h2>Piyasalar</h2><p class="not kapanis"></p></div><ul class="kart"></ul></section>
  </main>
- <footer><p class="not">Hafta içi 07:00 ile 12:00 arasında, yeni veri geldikçe güncellenir. Tahvil fiyatları Gedik Yatırım bülteninden, diğer değerler herkese açık finans sitelerinden derlenir. Yatırım tavsiyesi değildir.</p></footer>
+ <footer><p class="not">Hafta içi 07:00 ile 12:00 arasında, yeni veri geldikçe güncellenir. Tahvil fiyatları Gedik Yatırım bülteninden, haberler SPK bültenlerinden ve Enerji Günlüğü'nden, diğer değerler herkese açık finans sitelerinden derlenir. Yatırım tavsiyesi değildir.</p></footer>
 </div>
 <dialog class="ayrinti" id="ayrinti" aria-labelledby="aAd" tabindex="-1">
  <div class="tutamac" id="tutamac">
@@ -496,23 +500,21 @@ function makasYaz(adlar,getiriler,bg){
  kap.replaceChildren(el("h3","","ABD 5 yıllık tahvilinin üstünde"),el("ul","",...f.map((v,k)=>{const c=el("i","",el("i"));c.style.color=RENK[k];c.firstChild.style.width=Math.max(0,v/en*100)+"%";return el("li","",el("span","",adlar[k].split(" ")[0]),c,el("b","sayi",sayi(v,2)+" puan"))})))}
 
 /* ---- Haberler: ilk dördü görünür, gerisi dokununca açılır. Mavi nokta aynı gün son bakıştan beri eklenen haberdir ---- */
-const TUR=[ // [başlıkta aranan, renk, simge]
- [/halka arz/i,"#B8359B","M4 19.5h16M5 14.5l4.5-4.5 3.5 3L19 6.5M15 6.5h4v4"],
- [/tahvil|bono|sukuk|sertifika|eurobond/i,"#0A72E8","M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 16h5"],
- [/ceza|yasak|tedbir|iptal/i,"#D95300","M12 4.5l8.5 15h-17zM12 10v4.2M12 16.8v.1"],
- [/kredi|sendikasyon/i,"#5856D6","M4 10l8-5.5 8 5.5M6.5 10.5v6.5M10.2 10.5v6.5M13.8 10.5v6.5M17.5 10.5v6.5M4 19.5h16"],
- [/\bMW|santral|enerji|elektrik|doğal ?gaz|\b[GRHJ]ES\b/i,"#8A6A00","M13 3.5l-7.5 10H11l-1 7 8-10.5h-5.5z"],
- [/\d\d[.:]\d\d$|enflasyon|TÜFE|ÜFE|PCE|büyüme|faiz karar|istihdam|işsizlik/i,"#008299","M6 19v-6M12 19V6M18 19v-9"],
- [/(?:)/,"#6C6C70","M5 5.5h11v13H6.5A1.5 1.5 0 015 17zM16 9h3v8a1.5 1.5 0 01-3 0M8 9h5M8 12.5h5M8 16h3"]];
+const KAYNAK=[ // [haberin adresi, ad, renk, simge]: simge haberin nereden geldiğini söyler
+ [/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//,"SPK bülteni","#0A72E8","M4 9.8L12 4.5l8 5.3M4 9.8h16M6.6 10v7M10.2 10v7M13.8 10v7M17.4 10v7M4 19.5h16"],
+ [/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//,"Enerji Günlüğü","#C27400","M13 3.5l-7.5 10H11l-1 7 8-10.5h-5.5z"],
+ [/(?:)/,"","#6C6C70","M5 5.5h11v13H6.5A1.5 1.5 0 015 17zM16 9h3v8a1.5 1.5 0 01-3 0M8 9h5M8 12.5h5M8 16h3"]];
+const kaynakOf=n=>KAYNAK.find(k=>k[0].test(n.url||"")),kaynakSimgesi=([,,renk,d])=>{const i=el("span","tur",cz("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},cz("path",{d})));i.style.background=renk;return i};
 const oncekiHaberler=()=>{try{return JSON.parse(localStorage.getItem("haberler"))}catch{return null}};
 let bakilan=oncekiHaberler(),haberGunu="",haberAcik=false;
 function haber(n){
- const url=/^https:\/\//.test(n.url||"")?n.url:"",baslik=yaz(n.title),[,renk,d]=TUR.find(t=>t[0].test(baslik)),ik=el("span","tur",cz("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},cz("path",{d})));ik.style.background=renk;
+ const url=/^https:\/\//.test(n.url||"")?n.url:"",baslik=yaz(n.title),k=kaynakOf(n);
  const nokta=el("span","yeni",el("span","gizli","yeni"));nokta.dataset.baslik=baslik;
- const a=el(url?"a":"div","haber",ik,el("span","",el("strong","",baslik),yaz(n.note)?el("span","hnot",yaz(n.note).replace(/(\d) (?=mn|mlr|[$€]|TL|yıl|\p{Lu}\p{Ll}+$)/gu,"$1\u00a0")):null,url?el("span","gizli",". Kaynak: "+new URL(url).hostname.replace(/^www\./,"")):null),nokta);
+ const a=el(url?"a":"div","haber",kaynakSimgesi(k),el("span","",el("strong","",baslik),yaz(n.note)?el("span","hnot",yaz(n.note).replace(/(\d) (?=mn|mlr|[$€]|TL|yıl|\p{Lu}\p{Ll}+$)/gu,"$1\u00a0")):null,url?el("span","gizli",". Kaynak: "+(k[1]||new URL(url).hostname.replace(/^www\./,""))):null),nokta);
  if(url){a.href=url;a.rel="noopener noreferrer"}return el("li","",a)}
 function haberleriYaz(l,gun){
  const kart=$("#haberler .kart"),li=l.map(haber),ILK=l.length>5?4:l.length;haberGunu=gun;
+ $("#kaynaklar").replaceChildren(...KAYNAK.filter(k=>k[1]&&l.some(n=>kaynakOf(n)===k)).map(k=>el("span","",kaynakSimgesi(k),k[1])));
  if(!l.length)return kart.replaceChildren(el("p","bos","Bugün yeni haber yok."));
  const dugme=el("button","haberDugme",el("span"),el("span","yeniler",el("span","yeni"),el("span")),cz("svg",{viewBox:"0 0 14 14","aria-hidden":"true"},cz("path",{d:"M2 4.5l5 5 5-5"}))),kalan=el("div","acilir",el("ul","",...li.slice(ILK)));
  dugme.type="button";kalan.id="kalanHaberler";dugme.setAttribute("aria-controls",kalan.id);dugme.onclick=()=>{haberAcik=!haberAcik;haberDurumu();if(!haberAcik&&$("#haberler").getBoundingClientRect().top<0)$("#haberler").scrollIntoView({behavior:az.matches?"auto":"smooth"})};

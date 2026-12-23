@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23T06:39:52Z",
+ "at": "2026-12-23T11:43:03Z",
  "gun": "2026-12-22",
  "bultenGunu": "2026-12-21",
  "bonds": [
@@ -51,58 +51,63 @@
  "news": [
   {
    "title": "Eximbank: 8 mlr $ tahvil",
-   "note": "SPK yurt dışı ihraç tavanını onayladı. Bülten 22 Aralık",
-   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
+   "title": "PTF: 3.078,49 TL/MWh",
+   "note": "24 Aralık ortalaması, bir günde %0,34 düştü",
+   "url": "https://www.enerjigunlugu.net/spot-elektrik-fiyati-24-12-2026-icin-3078-49-tl-71106h.htm"
   },
   {
    "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "SPK yurt dışı tavanı onayladı, yeşil tahvil dahil. Bülten 22 Aralık",
-   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "TSKB: 750 mn $ tahvil",
-   "note": "Yurt dışı ihraç yetkisi. Ayrıca 500 mn $ yeşil tahvil. KAP, 22 Aralık",
-   "url": "https://www.endeks24.com/tskb-750-milyon-dolar-borclanma-500-milyon-dolar-yesil-tahvil-yetkisi"
+   "title": "EPDK: lisanssıza yeni kural",
+   "note": "Santrali olmayan tesisler de bazı gruplarda mahsuplaşacak. 23 Aralık",
+   "url": "https://www.enerjigunlugu.net/lisanssiz-ureticilerin-elektrik-hesabina-depo-eklendi-71104h.htm"
   },
   {
    "title": "SASA: 500 mn $ tahvil",
-   "note": "SPK yurt dışı ihraç tavanını onayladı. Bülten 22 Aralık",
-   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Efor: 100 mn $ tahvil",
-   "note": "Yurt dışı ihraç için SPK'ya başvurdu, en çok 5 yıl vadeli. Basın, 22 Aralık",
-   "url": "https://www.ekoturk.com/borsa/borsadaki-iki-sirketten-borclanma-araci-ihraci-hamlesi"
+   "title": "EPDK: satış sınırı %50 kaldı",
+   "note": "Eski otoprodüktörlerin 2027'de piyasaya satabileceği üretim. 23 Aralık",
+   "url": "https://www.enerjigunlugu.net/epdk-eski-otoproduktorlere-yuzde-50-satis-sinirini-degistirmedi-71103h.htm"
   },
   {
-   "title": "Arçelik: 40 mlr TL tahvil",
-   "note": "SPK yurt içi ihraç tavanını onayladı. Bülten 22 Aralık",
-   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
+   "title": "Yeşil tahvilde rapor kuralı",
+   "note": "Yurt dışı ihraçta fon kullanım raporu 3 ay içinde açıklanacak. 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=6"
+  },
+  {
+   "title": "Uludağ: 8,7 mlr TL yatırım",
+   "note": "2026 hedefi. 2025'te 5,5 mlr TL yatırdı, kayıp-kaçak %5,14. 22 Aralık",
+   "url": "https://www.enerjigunlugu.net/uludag-enerjiden-iklim-riskine-karsi-sebeke-yatirimi-71093h.htm"
   },
   {
    "title": "Birleşim G.: 13,7 mn TL ceza",
-   "note": "SPK: EPDK başvuru ve ret kararlarını açıklamadı. Bülten 22 Aralık",
-   "url": "https://www.endeks24.com/spk-birlesim-grup-enerji-bigen-idari-para-cezasi-verdi"
+   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Mia Tekn.: 13,3 mn TL ceza",
-   "note": "SPK: Açıklamaları eksik veya geç yapıldı. Bülten 22 Aralık",
-   "url": "https://www.endeks24.com/spk-birlesim-grup-enerji-bigen-idari-para-cezasi-verdi"
+   "title": "Yenilenebilirin payı %63,6",
+   "note": "Kasım sonunda toplam kurulu güç 129.168 MW. 22 Aralık",
+   "url": "https://www.enerjigunlugu.net/elektrik-kurulu-gucunde-yenilenebilirin-payi-yuzde-636-oldu-71083h.htm"
   },
   {
-   "title": "TEB: 500 mn $ kredi",
-   "note": "Sendikasyon 433 mn $'dan büyüdü, IFC de katıldı. Basın, 22 Aralık",
-   "url": "https://www.yatirimx.com.tr/sirket-haberleri/tebin-sendikasyon-kredisi-500-milyon-dolara-cikti-vade-ilk-kez-3-yila-uzadi/30193"
+   "title": "Arçelik: 40 mlr TL tahvil",
+   "note": "İhraç tavanı onayı, 22 Aralık. Nitelikli yatırımcıya veya tahsisli",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "DenizLeasing: 272 mn $ kredi",
-   "note": "Ayrıca 10 mn €. Sendikasyon, en çok 3 yıl vadeli. Basın, 22 Aralık",
-   "url": "https://www.bloomberght.com/denizleasingden-sendikasyon-kredisi-3798496"
-  },
-  {
-   "title": "ABD PCE ve büyüme: 16.30",
-   "note": "Bugün, 23 Aralık. PCE enflasyonu ve GSYH aynı saatte",
-   "url": "https://terminal.hyperstocks.io/economic-calendar/2026-12-23"
+   "title": "Murat Yen.: 20 MW GES",
+   "note": "Antalya'da 20 MWh depolamalı proje, bedeli 264 mn TL. 22 Aralık",
+   "url": "https://www.enerjigunlugu.net/murat-yenilenebilir-enerji-aksekide-depolamali-ges-kuracak-71082h.htm"
   }
  ],
  "markets": [

@@ -386,10 +386,21 @@ async function ciz(veri, boy, site, hata, iz) {
   tahvilTablosu(olcu[0]); cizgi(en, olcu[2]); serit(faizler, olcu[1]); cizgi(en, olcu[2]);
   const orta = kutu(w, en, alan, true);
   if (!haberler.length) hucre(orta, en, 18, "Yeni haber yok", 13, "normal", GRI);
+  // Haberin başındaki simge kaynağını söyler: SPK bülteni veya Enerji Günlüğü. Sitedeki KAYNAK listesiyle aynı olmalı
+  const KAYNAK = [[/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//, "building.columns.fill", "#0A72E8"], [/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//, "bolt.fill", "#C27400"], [/(?:)/, "newspaper.fill", "#6C6C70"]];
+  const SIMGE = uzun ? 28 : 24, ARA = uzun ? 10 : 9;
+  const kaynakSimgesi = (yer, adresi) => {
+    const [, ad, zemin] = KAYNAK.find(k => k[0].test(adresi)), k = kutu(yer, SIMGE, SIMGE);
+    k.cornerRadius = uzun ? 7 : 6; k.backgroundColor = new Color(zemin);
+    try { const i = k.addImage(SFSymbol.named(ad).image); i.imageSize = new Size(SIMGE * 0.58, SIMGE * 0.58); i.tintColor = BEYAZ; } catch (e) { console.error(e); } // simge yoksa renkli kutu yine ayırt eder
+  };
   for (const n of haberler.slice(0, sayi)) {
-    const s = kutu(orta, en, pay, true);
-    hucre(s, en, Y.hs[0], yazi(n.title), Y.h, "yari", YAZI);
-    const alt = kutu(s, en, Y.hs[1]); koy(alt, yazi(n.note), Y.n, "normal", GRI, 0.9); alt.addSpacer();
+    const s = kutu(orta, en, pay), yz = Y.hs[0] + Y.hs[1], g = en - SIMGE - ARA;
+    s.topAlignContent();
+    const sol = kutu(s, SIMGE, yz); kaynakSimgesi(sol, n.url || ""); s.addSpacer(ARA);
+    const sag = kutu(s, g, yz, true);
+    hucre(sag, g, Y.hs[0], yazi(n.title), Y.h, "yari", YAZI);
+    const alt = kutu(sag, g, Y.hs[1]); koy(alt, yazi(n.note), Y.n, "normal", GRI, 0.9); alt.addSpacer();
     if (/^https:\/\//.test(n.url || "")) s.url = n.url;
   }
   cizgi(en, olcu[2]); serit(piyasalar, olcu[1]);

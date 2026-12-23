@@ -16,6 +16,7 @@ const adlar = (l, a) => JSON.stringify((l || []).map(x => x.name.replace(/^CDS \
 h(adlar(d.bonds, ["GDZ Elektrik", "ADM Elektrik", "Aydem Yen."]), "Tahvil adları veya sırası yanlış");
 h(adlar(d.rates, ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS"]), "Faiz adları veya sırası yanlış");
 h(adlar(d.markets, ["BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]), "Piyasa adları veya sırası yanlış");
+const kaynak = n => /^https:\/\/spk\.gov\.tr\/data\/[0-9a-f]+\/[\w.%-]+\.pdf(#page=\d+)?$/.test(n.url || "") ? "spk" : /^https:\/\/www\.enerjigunlugu\.net\/\S+h\.htm$/.test(n.url || "") ? "enerji" : "";
 const eskisi = (k, ad) => (once?.[k] || []).find(x => x.name.slice(0, 5) === ad.slice(0, 5));
 let bos = 0;
 for (const b of d.bonds || []) {
@@ -35,6 +36,11 @@ h(Array.isArray(d.news) && d.news.length <= 12, "En çok 12 haber olmalı");
 for (const n of d.news || []) {
   h(n.title && n.title.length <= 30, "Başlık 30 karakteri aşıyor veya boş (" + n.title?.length + "): " + n.title); h(n.note && n.note.length <= 90, "Not 90 karakteri aşıyor veya boş (" + n.note?.length + "): " + n.note);
   h(/^https:\/\/\S+$/.test(n.url || ""), "Haber adresi hatalı: " + n.title);
+  h(kaynak(n), "Haberin kaynağı yalnız spk.gov.tr/data (bülten PDF'i) veya www.enerjigunlugu.net olabilir: " + n.title);
 }
+// Sıra: iki kaynak birer birer, biri bitince diğerinin kalanı. Widget ilk 1-4 haberi gösterdiği için ikisi de görünür
+const kaynaklar = (d.news || []).map(kaynak), az = Math.min(...["spk", "enerji"].map(k => kaynaklar.filter(x => x === k).length));
+h(kaynaklar.slice(0, 2 * az).every((k, i, l) => i % 2 === 0 || k !== l[i - 1]), "Haberler birer birer sıralanmalı (SPK, enerji, SPK, enerji): " + kaynaklar.join(", "));
+for (const [k, ad] of [["spk", "SPK"], ["enerji", "Enerji Günlüğü"]]) h(kaynaklar.filter(x => x === k).length <= 6, ad + " haberi en çok 6 olmalı");
 uyari.forEach(x => console.log("UYARI: " + x)); hata.forEach(x => console.log("HATA: " + x));
 console.log(hata.length ? hata.length + " hata var, yayımlama." : "Denetim geçti" + (uyari.length ? ", uyarılara bak." : ".")); process.exit(hata.length ? 1 : 0);
