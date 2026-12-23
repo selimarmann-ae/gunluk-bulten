@@ -317,6 +317,8 @@ function pencereler(ad){
  const g=a.getUTCDate();a.setUTCMonth(a.getUTCMonth()-1);if(a.getUTCDate()!==g)a.setUTCDate(0);
  const kes=t=>{const k=n.filter(x=>gecmis.gunler[x.i]<=t.toISOString().slice(0,10)).length-1;return n.slice(Math.max(0,Math.min(k,n.length-2)))};
  return[kes(h),kes(a)]}
+// Listedeki değer geçmişin son değeriyle aynı mı? Değilse geçmiş geride kalmıştır, fark yazılmaz: o fark bu değere ait değildir
+const tutuyor=(ad,metin)=>{const son=pencereler(ad)?.[1].at(-1).v,v=Number(String(metin).replace(/[%$\s.]/g,"").replace(",","."));return typeof son==="number"&&Math.abs(son-v)<.006};
 function aralik(adlar,k){ // k. dönemin dikey ekseni
  const v=adlar.flatMap(a=>pencereler(a)[k].map(x=>x.v)),b=BILGI[adlar[0]];let lo=Math.min(...v),hi=Math.max(...v);const en=b.enAz||hi*b.oran;
  if(hi-lo<en){const o=(hi+lo)/2;lo=o-en/2;hi=o+en/2}const pay=(hi-lo)*.09;return[lo-(adlar.length>1?2:1)*pay,hi+pay]}
@@ -461,14 +463,15 @@ function buyukGrafik(kap,kumeler,boy,okununca,aciklama){
 /* ---- Sayfa ---- */
 let satirlar=[],tahvilG=null,acik=null,getiriVar=false,bultenGunu="";
 // Seçili döneme ve kipe bağlı bütün yazılar ve renkler
-const goster_=s=>getiriVar&&kip.k?{...s,ad:s.ad+GETIRI,w:s.wG,deger:s.getiri,gosterilen:s.gosterilen+GETIRI}:s;
+const goster_=s=>getiriVar&&kip.k?{...s,ad:s.ad+GETIRI,w:s.wG,guncel:true,deger:s.getiri,gosterilen:s.gosterilen+GETIRI}:s;
 function yazilar(){
  satirlar.forEach(s=>{if(!s.w)return;const g=s.tahvil?goster_(s):s;if(s.tahvil){akit(s.b,g.deger);if(g.deger==="–")return s.fark.replaceChildren()}
+  if(!g.guncel)return s.fark.replaceChildren();
   const w=g.w[donem.k],f=fark(g.ad,w[0].v,w.at(-1).v);farkYaz(s.fark,g.ad,f,(s.tahvil?DONEMDE:DONEMI)[donem.k]+" ","",s.tahvil);s.renk?.()});
  $("#tahvilGunu").textContent=(getiriVar&&kip.k?"Alış getirisi":"Alış fiyatı")+(bultenGunu?", "+bultenGunu+" bülteni":"");
  tahvilG?.renk();if(acik){acik.g?.renk();acik.yaz();document.querySelectorAll(".ozet tr").forEach(r=>[...r.children].forEach((h,k)=>h.classList.toggle("secili",k===donem.k+1)))}}
 function satir(r){
- const ad=kok(yaz(r.name)),b=BILGI[ad],w=b&&pencereler(ad),yon=r.change&&(r.dir==="up"||r.dir==="down")?r.dir:"flat",s={ad,w,gosterilen:yaz(r.name),deger:yaz(r.value)||"–",fark:el("span","fark")},yer=el("span","yer");
+ const ad=kok(yaz(r.name)),b=BILGI[ad],w=b&&pencereler(ad),yon=r.change&&(r.dir==="up"||r.dir==="down")?r.dir:"flat",s={ad,w,gosterilen:yaz(r.name),deger:yaz(r.value)||"–",guncel:tutuyor(ad,yaz(r.value)),fark:el("span","fark")},yer=el("span","yer");
  s.b=el("b","",s.deger);s.gunluk=el("span","gunluk "+sinif(ad,yon),el("span","gizli","günlük "),okIsareti(yon),yaz(r.change)||"–",el("span","gizli",yonSozu(yon)));
  const d=s.dugme=el("button","satir",el("span","",el("strong","",s.gosterilen),b?el("small","",b.kisa||b.ac):null),el("span","orta",...(w?[yer,s.fark]:[])),el("span","sag sayi",s.b,s.gunluk),w?ileri():null),li=el("li","deger",d);
  d.type="button";satirlar.push(s);if(w)buyuyen(s,li,yer);else d.disabled=true;return li}
@@ -484,7 +487,7 @@ function goster(d){
  const varMi=adlar.length>0&&adlar.every(pencereler),bg=gecmis?gecmis.gunler.indexOf(d.bultenGunu):-1,getiriler=adlar.map(ad=>gecmis?.seriler[ad+GETIRI]?.[bg]);
  getiriVar=varMi&&tahviller.every(b=>yaz(b.price))&&getiriler.every(v=>typeof v==="number")&&adlar.every(ad=>pencereler(ad+GETIRI)); // getirinin günü fiyatın günüyle aynı değilse gösterilmez
  $("#sayfa").classList.toggle("grafiksiz",!gecmis);bultenGunu=gunAy(d.bultenGunu);document.querySelectorAll(".kapanis").forEach(e=>e.textContent=gunAy(d.gun)?gunAy(d.gun)+" kapanışı":"");
- const sutun=tahviller.map((b,k)=>{const ad=adlar[k],s={ad,w:pencereler(ad),tahvil:true,gosterilen:ad,deger:yaz(b.price)||"–",fark:el("span","fark")},nokta=el("i");nokta.style.background=RENK[k];
+ const sutun=tahviller.map((b,k)=>{const ad=adlar[k],s={ad,w:pencereler(ad),tahvil:true,gosterilen:ad,deger:yaz(b.price)||"–",guncel:tutuyor(ad,yaz(b.price)),fark:el("span","fark")},nokta=el("i");nokta.style.background=RENK[k];
   if(getiriVar){s.wG=pencereler(ad+GETIRI);s.getiri=bicim(ad+GETIRI,getiriler[k])}s.b=el("b","sayi",s.w?goster_(s).deger:s.deger);
   const t=s.dugme=el("button","tahvil",el("span","ad",varMi?nokta:null,ad),s.b,s.fark);t.type="button";if(s.w)t.onclick=()=>ac(goster_(s),t);else t.disabled=true;satirlar.push(s);return{s,d:t}});
  $("#tahvilListe").replaceChildren(...sutun.map(x=>x.d));
@@ -508,9 +511,10 @@ const kaynakOf=n=>KAYNAK.find(k=>k[0].test(n.url||"")),kaynakSimgesi=([,,renk,d]
 const oncekiHaberler=()=>{try{return JSON.parse(localStorage.getItem("haberler"))}catch{return null}};
 let bakilan=oncekiHaberler(),haberGunu="",haberAcik=false;
 function haber(n){
- const url=/^https:\/\//.test(n.url||"")?n.url:"",baslik=yaz(n.title),k=kaynakOf(n);
+ let yer=null;try{yer=new URL(n.url)}catch{} // bozuk adres sayfayı durdurmaz, haber bağlantısız yazılır
+ const url=yer?.protocol==="https:"?n.url:"",baslik=yaz(n.title),k=kaynakOf(n);
  const nokta=el("span","yeni",el("span","gizli","yeni"));nokta.dataset.baslik=baslik;
- const a=el(url?"a":"div","haber",kaynakSimgesi(k),el("span","",el("strong","",baslik),yaz(n.note)?el("span","hnot",yaz(n.note).replace(/(\d) (?=mn|mlr|[$€]|TL|yıl|\p{Lu}\p{Ll}+$)/gu,"$1\u00a0")):null,url?el("span","gizli",". Kaynak: "+(k[1]||new URL(url).hostname.replace(/^www\./,""))):null),nokta);
+ const a=el(url?"a":"div","haber",kaynakSimgesi(k),el("span","",el("strong","",baslik),yaz(n.note)?el("span","hnot",yaz(n.note).replace(/(\d) (?=mn|mlr|[$€]|TL|yıl|\p{Lu}\p{Ll}+$)/gu,"$1\u00a0")):null,url?el("span","gizli",". Kaynak: "+(k[1]||yer.hostname.replace(/^www\./,""))):null),nokta);
  if(url){a.href=url;a.rel="noopener noreferrer"}return el("li","",a)}
 function haberleriYaz(l,gun){
  const kart=$("#haberler .kart"),li=l.map(haber),ILK=l.length>5?4:l.length;haberGunu=gun;
@@ -536,11 +540,11 @@ function yayY(to,sonum=1,tepki=.35){
   if(Math.abs(y-to)<.5&&Math.abs(v)<5)return bitti();cizY();rafY=requestAnimationFrame(adim)})}
 const kapat=()=>yayY(boyY());
 function ac(s,dugme){
- const b=BILGI[s.ad],f=w=>fark(s.ad,w[0].v,w.at(-1).v),son=()=>{duzYaz($("#aDeger"),s.deger);farkYaz($("#aFark"),s.ad,f(s.w[donem.k]),""," "+DONEMDE[donem.k])};
+ const b=BILGI[s.ad],f=w=>fark(s.ad,w[0].v,w.at(-1).v),son=()=>{duzYaz($("#aDeger"),s.deger);s.guncel?farkYaz($("#aFark"),s.ad,f(s.w[donem.k]),""," "+DONEMDE[donem.k]):$("#aFark").replaceChildren()};
  donulecek=dugme;acik?.g?.kapat();$("#aAd").textContent=s.gosterilen;$("#aAciklama").textContent=b.ac;$("#aKaynak").textContent=b.kaynak||TAHVIL_KAYNAK;$("#aTumu").open=false;$("#aFark").replaceChildren();
  acik={yaz:son,g:null};$("#aSecici").replaceChildren(donem.dugme("donem-ayrinti"));
  const uc=(w,f)=>w.reduce((a,q)=>f(q.v,a.v)?q:a),hucre=(ad,f)=>{const tr=el("tr","",el("th","",ad),...s.w.map(w=>el("td","sayi",...f(w))));tr.firstChild.scope="row";return tr},gunlu=q=>[bicim(s.ad,q.v),el("br"),el("span","not",gunAy(gecmis.gunler[q.i]))];
- $("#aOzet").replaceChildren(hucre("Değişim",w=>{const e=el("span");farkYaz(e,s.ad,f(w));return[e]}),hucre("Dönem başı",w=>gunlu(w[0])),hucre("En yüksek",w=>gunlu(uc(w,(a,b)=>a>=b))),hucre("En düşük",w=>gunlu(uc(w,(a,b)=>a<=b))));
+ $("#aOzet").replaceChildren(...(s.guncel?[hucre("Değişim",w=>{const e=el("span");farkYaz(e,s.ad,f(w));return[e]})]:[]),hucre("Dönem başı",w=>gunlu(w[0])),hucre("En yüksek",w=>gunlu(uc(w,(a,b)=>a>=b))),hucre("En düşük",w=>gunlu(uc(w,(a,b)=>a<=b))));
  $("#aTumu ul").replaceChildren(...[...s.w[1]].reverse().map(q=>el("li","",el("span","",gunAy(gecmis.gunler[q.i])),el("span","sayi",bicim(s.ad,q.v)))));
  if(!kutu.open){kutu.style.setProperty("--y","100vh");kutu.showModal();kutu.focus({preventScroll:true});document.documentElement.style.overflow="hidden";$(".icerik").scrollTop=0;y=boyY();v=0;cizY()}
  acik.g=buyukGrafik($("#aGrafik"),[[s.ad]],200,o=>{if(!o)return acik&&son();$("#aDeger").textContent=bicim(s.ad,o.deger(0));$("#aFark").className="flat";$("#aFark").textContent=gunAy(o.gun)},[s.gosterilen+" grafiği"]);
@@ -550,21 +554,34 @@ tutamac.onpointermove=e=>{if(e.pointerId!==cek?.id)return;const ham=e.clientY-ce
 tutamac.onpointerup=tutamac.onpointercancel=e=>{if(e.pointerId!==cek?.id)return;if(e.type==="pointercancel"){v=0;return yayY(hedefY)}
  const a=cek.iz[0],b=cek.iz.at(-1);v=e.timeStamp-b[0]>50||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0])*1000;const to=y+v/1000*.998/.002>boyY()/2?boyY():0;yayY(to,Math.abs(v)>300&&to===0?.8:1)};
 kutu.addEventListener("cancel",e=>{e.preventDefault();kapat()});kutu.addEventListener("click",e=>{if(e.target===kutu)kapat()});$("#kapat").onclick=kapat;
-kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";acik?.g?.kapat();acik=null;if(location.hash)history.replaceState(null,"",location.pathname);donulecek?.focus({preventScroll:true})});
+kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";acik?.g?.kapat();acik=null;if(location.hash)history.replaceState(null,"",location.pathname);donulecek?.focus({preventScroll:true});yukle()}); // pencere açıkken gelen bülten şimdi gösterilir
 
 // Widget'ta bir değere dokununca adres "#TL%202Y" ile biter: o satırın grafiği açılır, tahvilde ayrıntı penceresi
 function adrestenAc(){try{const ad=decodeURIComponent(location.hash.slice(1)),s=ad&&satirlar.find(x=>x.ad===ad&&x.w);if(!s)return;if(s.tahvil)return ac(goster_(s),s.dugme);
  history.replaceState(null,"",location.pathname);s.acKapa(true,true);s.dugme.parentNode.scrollIntoView({block:"center"})}catch{}}
 addEventListener("hashchange",adrestenAc);
 
-const cek_=async ad=>{const y=await fetch(ad+"?t="+Date.now(),{cache:"no-store"});if(!y.ok)throw 0;return y.json()};
+const cek_=async(ad,sure)=>{const k=new AbortController(),z=setTimeout(()=>k.abort(),sure);try{const y=await fetch(ad+"?t="+Date.now(),{cache:"no-store",signal:k.signal});if(!y.ok)throw 0;return await y.json()}finally{clearTimeout(z)}};
 if(parseFloat(getComputedStyle(document.documentElement).fontSize)>28)document.documentElement.style.fontSize="28px"; // en büyük erişilebilirlik puntolarında düzen dağılmasın
-let sonVeri="";
+let sonVeri="",veri=null,calisan=false;
+function guncelle(){ // eldeki bülteni ve geçmişi gösterir. Değişen bir şey yoksa veya ayrıntı penceresi açıksa dokunmaz
+ const yeni=JSON.stringify([veri,gecmis,eskiMi(Date.parse(veri.at),Date.now())]);if(yeni===sonVeri||kutu.open)return;sonVeri=yeni;goster(veri)}
 async function yukle(){
- const[d,g]=await Promise.allSettled([cek_("data.json"),cek_("gecmis.json")]);
- if(d.status==="rejected"){if($("#govde").hidden)$("#saat").textContent="Bülten yüklenemedi. Bağlantını kontrol edip sayfayı yenile.";return}
- if(g.status==="fulfilled"&&Array.isArray(g.value?.gunler)&&g.value.seriler){gecmis=g.value;for(const ad in gecmis.getiriler||{})gecmis.seriler[ad+GETIRI]=gecmis.getiriler[ad]}
- const yeni=JSON.stringify([d.value,gecmis,eskiMi(Date.parse(d.value.at),Date.now())]);if(yeni===sonVeri||kutu.open)return;const ilk=!sonVeri;sonVeri=yeni;goster(d.value);if(ilk)adrestenAc()}
+ if(calisan)return;calisan=true;
+ try{
+  const ilk=!veri,gs=cek_("gecmis.json",5000).catch(()=>null);let d;
+  try{d=await cek_("data.json",15000)}catch{if(ilk)$("#saat").textContent="Bülten yüklenemedi. Bağlantını kontrol edip sayfayı yenile.";return}
+  if(ilk||!(Date.parse(d.at)<Date.parse(veri.at)))veri=d; // sunucu eski kopya verirse eldeki daha yeni bülten kalır
+  // İlk açılışta geçmiş hemen gelmezse bülten grafiksiz çizilir, grafikler sonra eklenir
+  if(ilk&&!await Promise.race([gs,new Promise(t=>setTimeout(t,300))]))guncelle();
+  const g=await gs;
+  if(Array.isArray(g?.gunler)&&g.seriler&&!(gecmis&&Date.parse(g.at)<Date.parse(gecmis.at))){gecmis=g;for(const ad in g.getiriler||{})g.seriler[ad+GETIRI]=g.getiriler[ad]}
+  guncelle();if(ilk)adrestenAc();
+ }finally{calisan=false}}
+// Sayfa açık dururken: hafta içi 07:00-12:00 arası (İstanbul, görevin çalıştığı saatler) 10 dakikada bir bakılır
+const sabahMi=()=>{const z=ist(Date.now()),s=z.getUTCHours();return z.getUTCDay()%6!==0&&s>=7&&s<12};
+setInterval(()=>{if(!document.hidden&&sabahMi())yukle()},600000);
+addEventListener("online",yukle);addEventListener("pageshow",e=>{if(e.persisted)yukle()});
 new IntersectionObserver(([b])=>$("#sonme").classList.toggle("acik",!b.isIntersecting&&!!gecmis)).observe($("header .not"));
 yukle();document.addEventListener("visibilitychange",()=>{if(!document.hidden){bakilan=oncekiHaberler();haberDurumu();yukle()}});document.addEventListener("touchstart",()=>{},{passive:true}); // iOS'ta :active için
 </script>
