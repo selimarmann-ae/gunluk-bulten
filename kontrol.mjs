@@ -17,6 +17,8 @@ h(adlar(d.bonds, ["GDZ Elektrik", "ADM Elektrik", "Aydem Yen."]), "Tahvil adlar�
 h(adlar(d.rates, ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS"]), "Faiz adları veya sırası yanlış");
 h(adlar(d.markets, ["BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]), "Piyasa adları veya sırası yanlış");
 const kaynak = n => /^https:\/\/spk\.gov\.tr\/data\/[0-9a-f]+\/[\w.%-]+\.pdf(#page=\d+)?$/.test(n.url || "") ? "spk" : /^https:\/\/www\.enerjigunlugu\.net\/\S+h\.htm$/.test(n.url || "") ? "enerji" : "";
+let gizle = []; try { gizle = JSON.parse(readFileSync(new URL("haber-ayar.json", import.meta.url), "utf8")).gizle.map(String); } catch { uyari.push("haber-ayar.json okunamadı, gizlenen haber denetlenmedi"); }
+const kucuk = s => String(s || "").toLocaleLowerCase("tr"); // haber-ayar.json: şimdilik gösterilmeyecek konular
 const eskisi = (k, ad) => (once?.[k] || []).find(x => x.name.slice(0, 5) === ad.slice(0, 5));
 let bos = 0;
 for (const b of d.bonds || []) {
@@ -36,6 +38,7 @@ h(Array.isArray(d.news) && d.news.length <= 12, "En çok 12 haber olmalı");
 for (const n of d.news || []) {
   h(n.title && n.title.length <= 30, "Başlık 30 karakteri aşıyor veya boş (" + n.title?.length + "): " + n.title); h(n.note && n.note.length <= 90, "Not 90 karakteri aşıyor veya boş (" + n.note?.length + "): " + n.note);
   h(/^https:\/\/\S+$/.test(n.url || ""), "Haber adresi hatalı: " + n.title);
+  const g = gizle.find(x => kucuk(n.title + " " + n.note).includes(kucuk(x))); h(!g, "Bu konu şimdilik gösterilmiyor (haber-ayar.json, " + g + "), haberi listeden çıkar: " + n.title);
   h(kaynak(n), "Haberin kaynağı yalnız spk.gov.tr/data (bülten PDF'i) veya www.enerjigunlugu.net olabilir: " + n.title);
 }
 // Sıra: iki kaynak birer birer, biri bitince diğerinin kalanı. Widget ilk 1-4 haberi gösterdiği için ikisi de görünür

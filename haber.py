@@ -21,6 +21,15 @@ def oku(yol):
     return open(yol, encoding="utf-8", errors="replace").read()
 
 
+def gizlenen():
+    """haber-ayar.json: şimdilik gösterilmeyecek haberlerin sözleri. Aynı listeyi kontrol.mjs de uygular"""
+    try:
+        return [str(x) for x in json.loads(oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), "haber-ayar.json")))["gizle"]]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        gunluk.append(f"haber-ayar.json okunamadı, hiçbir haber gizlenmedi: {e!r}")
+        return []
+
+
 def bulten_listesi(sayfa):
     """Liste sayfası: [{no, tarih, url}], yeniden eskiye"""
     sonuc = []
@@ -82,7 +91,11 @@ def enerji(bas, t):
     hepsi.sort(key=lambda h: h["an"], reverse=True)
     if hepsi[-1]["an"][:10] >= bas:
         gunluk.append(f"Enerji Günlüğü akışı yalnız {hepsi[-1]['an']} anına kadar gidiyor, {bas} gününün daha eski haberleri görülmedi")
-    return [{k: v for k, v in h.items() if k != "yazar"} for h in hepsi if h["an"][:10] >= bas and not h["yazar"]]  # köşe yazıları alınmaz
+    secilen, gizle = [h for h in hepsi if h["an"][:10] >= bas and not h["yazar"]], gizlenen()  # köşe yazıları alınmaz
+    kalan = [h for h in secilen if not any(x.lower() in h["baslik"].lower() for x in gizle)]
+    if gizle:
+        gunluk.append(f"Şimdilik gösterilmeyen konular: {', '.join(gizle)}. {len(secilen) - len(kalan)} haber listeden çıkarıldı; bu konularda haber yazma")
+    return [{k: v for k, v in h.items() if k != "yazar"} for h in kalan]
 
 
 class Govde(HTMLParser):

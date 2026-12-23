@@ -13,6 +13,7 @@ Site: https://selimarmann-ae.github.io/gunluk-bulten/
 | `kurulum.html` | Telefona kurulum adımları ve kodu kopyalama düğmesi |
 | `tahvil.py` | Üç tahvilin alış fiyatını ve getirisini Gedik bülteninden okur |
 | `haber.py` | SPK bültenlerinin tam metnini ve Enerji Günlüğü haberlerini okur |
+| `haber-ayar.json` | Şimdilik gösterilmeyecek haber konuları (geçici olarak PTF). Yeniden göstermek için `gizle` listesi boşaltılır. |
 | `gecmis.py` | doviz.com'dan 7 değeri ve geçmişini okur; `python3 gecmis.py ekle` günün kalan değerlerini ve getirileri geçmişe ekler, günün cümlesini yazar, alert'leri hesaplar |
 | `kontrol.mjs` | Yayından önce `data.json` denetimi: `node kontrol.mjs` |
 | `araclar/` | Yayından önce deneme: `node araclar/site-dene.mjs`, `node araclar/widget-dene.mjs çıktı.png` ve `python3 araclar/alert-dene.py` (kurallar ve örnek senaryolar) |

@@ -55,23 +55,13 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "PTF: 3.078,49 TL/MWh",
-   "note": "24 Aralık ortalaması, bir günde %0,34 düştü",
-   "url": "https://www.enerjigunlugu.net/spot-elektrik-fiyati-24-12-2026-icin-3078-49-tl-71106h.htm"
-  },
-  {
-   "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
-  },
-  {
    "title": "EPDK: lisanssıza yeni kural",
    "note": "Santrali olmayan tesisler de bazı gruplarda mahsuplaşacak. 23 Aralık",
    "url": "https://www.enerjigunlugu.net/lisanssiz-ureticilerin-elektrik-hesabina-depo-eklendi-71104h.htm"
   },
   {
-   "title": "SASA: 500 mn $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "title": "Ziraat: 2 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
@@ -80,9 +70,9 @@
    "url": "https://www.enerjigunlugu.net/epdk-eski-otoproduktorlere-yuzde-50-satis-sinirini-degistirmedi-71103h.htm"
   },
   {
-   "title": "Yeşil tahvilde rapor kuralı",
-   "note": "Yurt dışı ihraçta fon kullanım raporu 3 ay içinde açıklanacak. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=6"
+   "title": "SASA: 500 mn $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
    "title": "Uludağ: 8,7 mlr TL yatırım",
@@ -90,9 +80,9 @@
    "url": "https://www.enerjigunlugu.net/uludag-enerjiden-iklim-riskine-karsi-sebeke-yatirimi-71093h.htm"
   },
   {
-   "title": "Birleşim G.: 13,7 mn TL ceza",
-   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "Yeşil tahvilde rapor kuralı",
+   "note": "Yurt dışı ihraçta fon kullanım raporu 3 ay içinde açıklanacak. 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=6"
   },
   {
    "title": "Yenilenebilirin payı %63,6",
@@ -100,14 +90,19 @@
    "url": "https://www.enerjigunlugu.net/elektrik-kurulu-gucunde-yenilenebilirin-payi-yuzde-636-oldu-71083h.htm"
   },
   {
-   "title": "Arçelik: 40 mlr TL tahvil",
-   "note": "İhraç tavanı onayı, 22 Aralık. Nitelikli yatırımcıya veya tahsisli",
+   "title": "Birleşim G.: 13,7 mn TL ceza",
+   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
    "title": "Murat Yen.: 20 MW GES",
    "note": "Antalya'da 20 MWh depolamalı proje, bedeli 264 mn TL. 22 Aralık",
    "url": "https://www.enerjigunlugu.net/murat-yenilenebilir-enerji-aksekide-depolamali-ges-kuracak-71082h.htm"
+  },
+  {
+   "title": "Arçelik: 40 mlr TL tahvil",
+   "note": "İhraç tavanı onayı, 22 Aralık. Nitelikli yatırımcıya veya tahsisli",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   }
  ],
  "markets": [
