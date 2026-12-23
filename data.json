@@ -1,6 +1,6 @@
 {
- "at": "2026-12-22T14:26:15Z",
- "gun": "2026-12-21",
+ "at": "2026-12-23T03:40:36Z",
+ "gun": "2026-12-22",
  "bultenGunu": "2026-12-21",
  "bonds": [
   {
@@ -25,20 +25,20 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,85",
-   "change": "3,6 bp",
-   "dir": "up"
+   "value": "%4,86",
+   "change": "0,9 bp",
+   "dir": "down"
   },
   {
    "name": "TL 2Y",
-   "value": "%41,88",
-   "change": "7 bp",
+   "value": "%41,90",
+   "change": "2 bp",
    "dir": "up"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,56",
-   "change": "2 bp",
+   "value": "%37,53",
+   "change": "3 bp",
    "dir": "down"
   },
   {
@@ -50,80 +50,85 @@
  ],
  "news": [
   {
-   "title": "Yapı Kredi: 7 mlr $ tahvil",
-   "note": "SPK başvurusu, 21 Aralık. 2 mlr $'a kadarı özkaynağa sayılabilir",
-   "url": "https://www.cnbce.com/borsa/borsada-dort-sirketten-spk-hamlesi-74-milyar-dolarlik-ihrac-ve-yuzde-270-bedelsiz-g44542"
+   "title": "Eximbank: 8 mlr $ tahvil",
+   "note": "SPK yurt dışı ihraç tavanını onayladı. Bülten 22 Aralık",
+   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
   },
   {
-   "title": "Karsan: 400 mn $ tahvil",
-   "note": "SPK başvurusu, 21 Aralık. Yurt dışı eurobond limiti",
-   "url": "https://www.borsamatik.com.tr/gunun-onemli-sirket-ve-sektor-haberleri-22-aralik-2026-haber-182340"
+   "title": "Ziraat: 2 mlr $ tahvil",
+   "note": "SPK yurt dışı tavanı onayladı, yeşil tahvil dahil. Bülten 22 Aralık",
+   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
   },
   {
-   "title": "QNB Türkiye: 52 mn $ tahvil",
-   "note": "Yurt dışı ihraç, 1.833 gün vadeli. KAP bülteni, 22 Aralık",
-   "url": "https://paraajansi.com.tr/gundem/kap-bulteni-borsa-sirket-ve-hisse-haberleri-22-aralik-sali-22232841h"
+   "title": "TSKB: 750 mn $ tahvil",
+   "note": "Yurt dışı ihraç yetkisi. Ayrıca 500 mn $ yeşil tahvil. KAP, 22 Aralık",
+   "url": "https://www.endeks24.com/tskb-750-milyon-dolar-borclanma-500-milyon-dolar-yesil-tahvil-yetkisi"
   },
   {
-   "title": "Alnus Yat.: 13,3 mn TL ceza",
-   "note": "SPK: Derlüks Holding pay oranı bildirimi yapılmadı. Bülten 15 Aralık",
-   "url": "https://paraajansi.com.tr/gundem/spk-bulteni-alnus-yatirima-133-milyon-tl-ceza-kgyo-islemleri-nedeniyle-2-tarafa-6-ay-islem-yasagi-22232660h"
+   "title": "SASA: 500 mn $ tahvil",
+   "note": "SPK yurt dışı ihraç tavanını onayladı. Bülten 22 Aralık",
+   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
   },
   {
-   "title": "Girişim El.: 5,6 mn TL ceza",
-   "note": "SPK: Bağlayıcı olmayan anlaşmayı var gibi açıkladı. Bülten 15 Aralık",
-   "url": "https://paraajansi.com.tr/gundem/spk-bulteni-alnus-yatirima-133-milyon-tl-ceza-kgyo-islemleri-nedeniyle-2-tarafa-6-ay-islem-yasagi-22232660h"
+   "title": "Arçelik: 40 mlr TL tahvil",
+   "note": "SPK yurt içi ihraç tavanını onayladı. Bülten 22 Aralık",
+   "url": "https://www.ekoturk.com/borsa/spkdan-yeni-kararlar-milyarlarca-liralik-borclanmaya-onay-dort-sirkete-ceza"
   },
   {
-   "title": "KGYO: 6 ay işlem yasağı",
-   "note": "SPK: 2 yatırımcıya geçici tedbir, şirkete değil. Bülten 15 Aralık",
-   "url": "https://paraajansi.com.tr/gundem/spk-bulteni-alnus-yatirima-133-milyon-tl-ceza-kgyo-islemleri-nedeniyle-2-tarafa-6-ay-islem-yasagi-22232660h"
+   "title": "Birleşim G.: 13,7 mn TL ceza",
+   "note": "SPK: EPDK başvuru ve ret kararlarını açıklamadı. Bülten 22 Aralık",
+   "url": "https://www.endeks24.com/spk-birlesim-grup-enerji-bigen-idari-para-cezasi-verdi"
   },
   {
-   "title": "Şekerbank: 100 mn $ kredi",
-   "note": "IFC, 5 yıl vadeli. KAP bülteni, 22 Aralık",
-   "url": "https://paraajansi.com.tr/gundem/kap-bulteni-borsa-sirket-ve-hisse-haberleri-22-aralik-sali-22232841h"
+   "title": "Mia Tekn.: 13,3 mn TL ceza",
+   "note": "SPK: Açıklamaları eksik veya geç yapıldı. Bülten 22 Aralık",
+   "url": "https://www.endeks24.com/spk-birlesim-grup-enerji-bigen-idari-para-cezasi-verdi"
   },
   {
-   "title": "Aksa Enerji: RES sözleşmesi",
-   "note": "Afyonkarahisar, 120 MW depolamalı RES, Goldwind türbin. KAP, 21 Aralık",
-   "url": "https://yesilhaber.net/aksa-enerji-afyon-goldwind-turbin-anlasmasi/"
+   "title": "TEB: 500 mn $ kredi",
+   "note": "Sendikasyon 433 mn $'dan büyüdü, IFC de katıldı. Basın, 22 Aralık",
+   "url": "https://www.yatirimx.com.tr/sirket-haberleri/tebin-sendikasyon-kredisi-500-milyon-dolara-cikti-vade-ilk-kez-3-yila-uzadi/30193"
   },
   {
-   "title": "ABD tüketici güveni: 18.00",
-   "note": "Bugün, 22 Aralık. Conference Board, Aralık verisi",
-   "url": "https://www.ekoturk.com/gundem/gune-ilk-bakis-veri-gundeminde-guven-ve-buyume-gostergeleri-one-cikiyor"
+   "title": "DenizLeasing: 272 mn $ kredi",
+   "note": "Ayrıca 10 mn €. Sendikasyon, en çok 3 yıl vadeli. Basın, 22 Aralık",
+   "url": "https://www.bloomberght.com/denizleasingden-sendikasyon-kredisi-3798496"
+  },
+  {
+   "title": "ABD PCE ve büyüme: 16.30",
+   "note": "Bugün, 23 Aralık. PCE enflasyonu ve GSYH aynı saatte",
+   "url": "https://terminal.hyperstocks.io/economic-calendar/2026-12-23"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "11.098",
-   "change": "%0,80",
-   "dir": "up"
+   "value": "10.929,59",
+   "change": "%1,52",
+   "dir": "down"
   },
   {
    "name": "S&P 500",
-   "value": "7.349,16",
-   "change": "%0,66",
-   "dir": "up"
+   "value": "7.318,07",
+   "change": "%0,42",
+   "dir": "down"
   },
   {
    "name": "USD/TRY",
-   "value": "51,44",
-   "change": "%0,05",
+   "value": "51,46",
+   "change": "%0,04",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "90,61",
-   "change": "%0,66",
+   "value": "93,90",
+   "change": "%3,63",
    "dir": "up"
   },
   {
    "name": "Altın",
-   "value": "3.617,34",
-   "change": "%0,82",
+   "value": "3.599,91",
+   "change": "%0,48",
    "dir": "down"
   }
  ]
