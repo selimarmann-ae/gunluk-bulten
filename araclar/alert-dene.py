@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Alert hesabını örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz.
+Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
+          python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
+Senaryolar: yok, red, green, karışık, eşik, eksik, eksik-red"""
+import copy, datetime as dt, json, os, sys
+from decimal import Decimal
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, KOK)
+sys.dont_write_bytecode = True
+import gecmis as G  # noqa: E402
+
+ESIK = G.esikleri_oku()
+YUZDELI = ("TLREF", "USD 5Y", "TL 2Y", "TL 10Y")
+
+
+def ornek(farklar, bu, sil=(), degisimsiz=(), eski=()):
+    """Son 22 iş gününe gerçek geçmişten alınmış değerler, son güne istenen fark. farklar: {ad: fark, kendi biriminde}
+    sil: {ad: sondan kaçıncı gün silinsin}, eski: {ad: son kaç gün silinsin}, degisimsiz: listede farkı boş kalan değerler"""
+    seriler, getiri, _, _ = G.ac()
+    d = json.load(open(G.VERI, encoding="utf-8"))
+    d.update(at=dt.datetime.combine(bu, dt.time(4, 40)).isoformat() + "Z", gun=G.onceki_gun(bu, G.tr_tatili))
+    satirlar = {x["name"].split(" 2")[0] if x["name"].startswith("CDS") else x["name"]: x for x in d["rates"] + d["markets"]}
+    s2, sil, eski = {}, dict(sil), dict(eski)
+    for ad in G.SIRA:
+        tur, kapali, gunler = G.cumle_turu(ad), G.TAKVIM.get(ad, G.tr_tatili), []
+        g = bu.isoformat()
+        for _ in range(22):
+            g = G.onceki_gun(dt.date.fromisoformat(g), kapali)
+            gunler.insert(0, g)
+        ham = [seriler[ad][x] for x in sorted(seriler[ad])][-21:]
+        ham = [ham[0]] * (21 - len(ham)) + ham
+        a, f = Decimal(str(ham[-1])), Decimal(str(farklar.get(ad, 0)))
+        if tur == "piyasa":
+            a = a.quantize(Decimal(1)) if ad in ("BIST 100", "S&P 500") else a  # tam eşiği tam sayıyla kurabilmek için
+            b = a * (1 + f / 100)
+            b = b if a * (100 + f) % 1 == 0 else round(b, 4 if ad == "USD/TRY" else 2)
+        else:
+            b = a + f / (100 if tur == "faiz" else 1)
+        ham[-1] = float(a)
+        s2[ad] = dict(zip(gunler, ham + [float(b)]))
+        for x in gunler[len(gunler) - eski.get(ad, 0):]:
+            del s2[ad][x]
+        if ad in sil:
+            del s2[ad][gunler[-1 - sil[ad]]]
+        kalan = sorted(s2[ad])
+        son, once = s2[ad][kalan[-1]], s2[ad][kalan[-2]]
+        if tur == "tahvil":
+            next(x for x in d["bonds"] if x["name"] == ad)["price"] = G.yaz(son, 3)
+            d["bultenGunu"] = kalan[-1]
+            getiri[ad] = {kalan[-1]: list(getiri[ad].values())[-1]}
+            continue
+        r = satirlar[ad]
+        metin, yon = G.degisim("faiz" if tur == "faiz" else "piyasa", son, once) if tur != "cds" else (G.yaz(abs(son - once), 1).removesuffix(",0") + " bp", "up" if son > once else "down" if son < once else "flat")
+        r.update(value=("%" if ad in YUZDELI else "") + G.yaz(son, 1 if ad == "CDS" else 2), change="" if ad in degisimsiz else metin, dir="flat" if ad in degisimsiz else yon)
+        if ad == "CDS":
+            r["name"] = f"CDS {kalan[-1][8:]}.{kalan[-1][5:7]}"
+    return d, s2, getiri
+
+
+# Her değerin eşiğinin çok altında kalan sakin bir gün
+SAKIN = {"GDZ Elektrik": -0.22, "ADM Elektrik": 0.08, "Aydem Yen.": 0.11, "TLREF": 0, "USD 5Y": -0.9, "TL 2Y": 2, "TL 10Y": -3, "CDS": -3.1, "BIST 100": 0.64, "S&P 500": -0.42, "USD/TRY": 0.04, "Brent": 1.12, "Altın": -0.48}
+SENARYO = {
+    "yok": {},
+    "red": {"farklar": {"CDS": 52}},
+    "green": {"farklar": {"USD 5Y": -15}},
+    "karışık": {"farklar": {"CDS": 52, "BIST 100": -4.1, "GDZ Elektrik": -2.183, "TLREF": 135, "USD 5Y": -15, "S&P 500": 3.19, "Brent": -8.67}},
+    "eşik": {"farklar": {"TL 2Y": 100, "Aydem Yen.": -1, "BIST 100": 3, "TL 10Y": 74, "CDS": 19.9, "S&P 500": 2.49, "ADM Elektrik": -0.999}},
+    "eksik": {"sil": {"TL 10Y": 1}, "eski": {"GDZ Elektrik": 1, "ADM Elektrik": 1, "Aydem Yen.": 1}},
+    "eksik-red": {"farklar": {"CDS": 24.1, "TL 2Y": 304}, "sil": {"TL 2Y": 1}, "eski": {"CDS": 1}},
+}
+
+
+def senaryo(ad, bu):
+    oz = copy.deepcopy(SENARYO[ad])
+    farklar = {**SAKIN, **oz.pop("farklar", {})}
+    if ad == "eksik-red":  # CDS bir iş günü geride: büyük fark, elde kalan son günde
+        d, s, g = ornek({**farklar, "CDS": 0}, bu, **oz)
+        gunler = sorted(s["CDS"])
+        s["CDS"][gunler[-1]] = s["CDS"][gunler[-2]] + 24.1
+        r = next(x for x in d["rates"] if x["name"].startswith("CDS"))
+        r.update(value=G.yaz(s["CDS"][gunler[-1]], 1), change="24,1 bp", dir="up")
+        s["CDS"][gunler[-1]] = G.sayi(r["value"])
+        s["CDS"][gunler[-2]] = round(s["CDS"][gunler[-1]] - 24.1, 1)
+        return d, s, g
+    return ornek(farklar, bu, **oz)
+
+
+def yaz_klasore(ad, klasor):
+    d, s, getiri = senaryo(ad, G.bugun())
+    d["at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    tarihler = {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL}
+    alert = G.alertleri_hesapla(d, s, ESIK)
+    os.makedirs(klasor, exist_ok=True)
+    G.GECMIS = os.path.join(klasor, "gecmis.json")
+    G.kaydet(s, getiri, G.gunun_cumlesi(d, s, tarihler), alert)
+    with open(os.path.join(klasor, "data.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    print(f"{ad}: {G.alert_ozeti(alert)}")
+
+
+def sina():
+    hata = 0
+
+    def bak(ad, sonuc, beklenen):
+        nonlocal hata
+        hata += sonuc != beklenen
+        print(("  tamam  " if sonuc == beklenen else "  HATA   ") + ad + ("" if sonuc == beklenen else f"  → {sonuc}, beklenen {beklenen}"))
+
+    gun = dt.date(2026, 12, 16)  # çarşamba, çevresinde tatil yok
+    hesapla = lambda f=None, bu=gun, **oz: G.alertleri_hesapla(*ornek({**SAKIN, **(f or {})}, bu, **oz)[:2], ESIK)
+    kisa = lambda a: ([(x["metrik"], x["tur"]) for x in a["liste"]], [x["metrik"] for x in a["kontrolsuz"]])
+
+    print("Eşik: eşitse alert var, bir adım altındaysa yok")
+    adim = {"tahvil": "0.001", "faiz": "0.1", "cds": "0.1", "piyasa": "0.01"}
+    for ad in ESIK:
+        for tur, e in ESIK[ad].items():
+            f = Decimal(adim[G.cumle_turu(ad)]) * (1 if e > 0 else -1)
+            if ad == "USD/TRY":  # 4 ondalıklı kapanış: eşiğe en yakın iki komşu değer
+                ust, alt = e + f, e - f
+            else:
+                ust, alt = e, e - f
+            bak(f"{ad} {tur} {e}", [x["tur"] for x in hesapla({ad: ust})["liste"] if x["metrik"] == ad], [tur])
+            bak(f"{ad} {tur} {alt} çıkmaz", kisa(hesapla({ad: alt})), ([], []))
+    d, s, _ = ornek(SAKIN, gun)
+    gunler = sorted(s["USD/TRY"])
+    s["USD/TRY"][gunler[-2]], s["USD/TRY"][gunler[-1]] = 50.0, 50.075
+    next(x for x in d["markets"] if x["name"] == "USD/TRY").update(value="50,08", change="%0,15", dir="up")
+    bak("USD/TRY tam %0,15 (50,0000 → 50,0750)", kisa(G.alertleri_hesapla(d, s, ESIK)), ([("USD/TRY", "red")], []))
+    s["USD/TRY"][gunler[-1]] = 50.0749  # listede yine %0,15 yazar
+    bak("USD/TRY %0,1498: listede %0,15 yazsa da çıkmaz", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], []))
+
+    print("Eksik ve eski veri")
+    d, s, _ = ornek({**SAKIN, "TL 2Y": 304}, gun, sil={"TL 2Y": 1})
+    gunler = sorted(s["TL 2Y"])
+    s["TL 2Y"][gunler[-2]], s["TL 2Y"][gunler[-1]] = 40.38, 43.42
+    next(x for x in d["rates"] if x["name"] == "TL 2Y").update(value="%43,42", change="304 bp", dir="up")
+    a = G.alertleri_hesapla(d, s, ESIK)
+    bak("arada gün eksik: alert yok, büyük fark notta yazar", (a["liste"], [(x["metrik"], x["fark"]) for x in a["kontrolsuz"]]), ([], [("TL 2Y", "+304 bp")]))
+    bak("arada gün eksik, fark küçük: yalnız not", [(x["metrik"], x["fark"]) for x in hesapla(sil={"TL 10Y": 1})["kontrolsuz"]], [("TL 10Y", None)])
+    bak("eski veri", kisa(hesapla({"S&P 500": 0}, eski={"S&P 500": 1})), ([], ["S&P 500"]))
+    bak("eski tahvil bülteni", kisa(hesapla(eski={x: 1 for x in G.TAHVIL})), ([], G.TAHVIL))
+    bak("günlük değişim yazılmamış (Brent kontrat değişimi)", kisa(hesapla({"Brent": 9}, degisimsiz=["Brent"])), ([], ["Brent"]))
+    d, s, _ = senaryo("eksik-red", gun)
+    a = G.alertleri_hesapla(d, s, ESIK)
+    bak("CDS bir iş günü geride olabilir, tarihi yazar", [x["metin"] for x in a["liste"]], ["CDS 14.12 +24,1 bp"])
+    bak("CDS iki iş günü geride olamaz", kisa(hesapla(eski={"CDS": 2})), ([], ["CDS"]))
+    d, s, _ = ornek({**SAKIN, "BIST 100": -4}, gun)
+    next(x for x in d["markets"] if x["name"] == "BIST 100").update(value="–", change="", dir="flat")
+    bak("listede değer yoksa alert de yok", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], ["BIST 100"]))
+    d, s, _ = ornek({**SAKIN, "TL 2Y": 120}, gun)
+    next(x for x in d["rates"] if x["name"] == "TL 2Y").update(change="20 bp")
+    bak("liste ile geçmiş uyuşmuyorsa alert yok", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], ["TL 2Y"]))
+    d, s, _ = ornek({**SAKIN, "GDZ Elektrik": -1.5}, gun)
+    d["bultenGunu"] = gun.isoformat()
+    for x in G.TAHVIL:
+        s[x][gun.isoformat()] = s[x][max(s[x])]
+    bak("aynı sabah yeni bülten gelince onun farkına bakılır", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], []))
+
+    print("Tatiller")
+    hafta = [dt.date(2025, 12, 23) + dt.timedelta(i) for i in range(365)]
+    kapali = lambda f: [g.isoformat() for g in hafta if g.weekday() < 5 and f(g)]
+    bak("Borsa İstanbul 2026", kapali(G.tr_tatili), "2026-01-01 2026-03-20 2026-04-23 2026-05-01 2026-05-19 2026-05-27 2026-05-28 2026-05-29 2026-07-15 2026-10-29".split())
+    bak("New York 2026", kapali(G.abd_tatili), "2025-12-25 2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26".split())
+    bak("Brent 2026", kapali(G.ice_tatili), "2025-12-25 2026-01-01 2026-04-03".split())
+    for ad, bu in (("bayram sonrası ilk sabah", dt.date(2027, 3, 15)), ("Noel sonrası", dt.date(2026, 12, 28)), ("yılbaşı sonrası", dt.date(2027, 1, 4)), ("Kutsal Cuma sonrası", dt.date(2027, 3, 29))):
+        bak(f"{ad}: tatil eksik gün sayılmaz", kisa(hesapla(bu=bu)), ([], []))
+
+    print("Sıra ve kayıt")
+    a = hesapla(SENARYO["karışık"]["farklar"])
+    bak("önce red, sonra eşiğini en çok aşan", [x["metrik"] for x in a["liste"]], ["TLREF", "CDS", "GDZ Elektrik", "BIST 100", "Brent", "USD 5Y", "S&P 500"])
+    bak("bir değer en çok bir alert", len({x["metrik"] for x in a["liste"]}), len(a["liste"]))
+    bak("altın alert üretmez", kisa(hesapla({"Altın": -10})), ([], []))
+    bak("kayıtta metrik, tür, değişim, eşik ve tarih var", all(set(x) >= {"metrik", "tur", "degisim", "birim", "esik", "tarih"} for x in a["liste"]), True)
+    print(f"\n{hata} hata" if hata else "\nHepsi tamam")
+    sys.exit(1 if hata else 0)
+
+
+if __name__ == "__main__":
+    yaz_klasore(sys.argv[1], sys.argv[2]) if len(sys.argv) == 3 else sina()

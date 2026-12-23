@@ -1,0 +1,17 @@
+{
+ "aciklama": "Alert eşikleri. Artı sayı yükselişi, eksi sayı düşüşü yakalar: günlük değişim sayıya eşitse veya onu aşıyorsa alert çıkar. Birim tahvilde puan, faiz ve CDS'te baz puan, diğerlerinde yüzde. Listede olmayan değer alert üretmez.",
+ "esikler": {
+  "GDZ Elektrik": {"red": -1.00, "green": 1.00},
+  "ADM Elektrik": {"red": -1.00, "green": 1.00},
+  "Aydem Yen.": {"red": -1.00, "green": 1.00},
+  "TLREF": {"red": 25, "green": -25},
+  "USD 5Y": {"red": 10, "green": -10},
+  "TL 2Y": {"red": 100, "green": -100},
+  "TL 10Y": {"red": 75, "green": -75},
+  "CDS": {"red": 20, "green": -20},
+  "BIST 100": {"red": -3.0, "green": 3.0},
+  "S&P 500": {"red": -2.5, "green": 2.5},
+  "USD/TRY": {"red": 0.15, "green": -0.05},
+  "Brent": {"red": 4.0, "green": -4.0}
+ }
+}
