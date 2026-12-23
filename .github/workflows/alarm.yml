@@ -1,14 +1,15 @@
 # Bülten alarmı: site güncel değilse çalışma "başarısız" olur ve GitHub, zamanlamayı kuran kişiye e-posta gönderir.
 # Kural araclar/alarm.py dosyasında. Elle denemek için: Actions > Bülten alarmı > Run workflow
 name: Bülten alarmı
-run-name: ${{ (inputs.vakit || (github.event.schedule == '47 7 * * 1-5' && 'sabah') || 'öğle') == 'sabah' && 'Bülten alarmı, sabah - bugünün bülteni var mı' || 'Bülten alarmı, öğle - CDS ve tahvil yeni mi' }}
+run-name: ${{ (inputs.vakit || (github.event.schedule == '47 7 * * 1-5' && 'sabah') || 'öğle') == 'sabah' && 'Bülten alarmı, sabah - bugünün bülteni var mı' || 'Bülten alarmı, öğle - CDS ve tahvil yeni mi' }} ${{ contains(github.event.schedule, '23 12') && github.event.schedule || '' }}
 on:
   schedule:
     - cron: "47 7 * * 1-5"
       timezone: "Europe/Istanbul"
     - cron: "47 11 * * 1-5"
       timezone: "Europe/Istanbul"
-    - cron: "12,20,28 15 23 12 *" # geçici, 23 Aralık denemesi
+    - cron: "7,37 13 23 12 *" # geçici, 23 Aralık denemesi (UTC)
+    - cron: "17,47 16 23 12 *" # geçici, 23 Aralık denemesi (İstanbul)
       timezone: "Europe/Istanbul"
   workflow_dispatch:
     inputs:
