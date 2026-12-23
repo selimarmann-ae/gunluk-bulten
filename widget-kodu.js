@@ -1,6 +1,10 @@
 // Günlük Bülten widget'ının tasarımı. Telefondaki kısa kod bu dosyayı siteden okur.
 // Buradaki bir değişiklik telefona kendiliğinden ulaşır.
+// Bir parça telefonda hata verirse bülten sade haliyle (grafik, cümle ve düğme olmadan) yine çizilir; hatanın adı başlıkta yazar, ekran görüntüsünden anlaşılır
 async function bulten(veri, boy, site) {
+  try { return await ciz(veri, boy, site); } catch (e) { console.error(e); return ciz(veri, boy, site, e); }
+}
+async function ciz(veri, boy, site, hata) {
   const SAAT = 3600000, GUN = 24 * SAAT, iki = n => String(n).padStart(2, "0"), ist = t => new Date(t + 3 * SAAT); // İstanbul: UTC+3
   const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
   // Apple'ın sistem renkleri. Yazıda koyu tonlar (okunaklılık), çizgide canlı tonlar kullanılır
@@ -20,8 +24,9 @@ async function bulten(veri, boy, site) {
 
   // Grafiklerin geçmişi (gecmis.json). İnternet yoksa telefondaki son kopya; o da yoksa widget grafiksiz çizilir
   const fm = FileManager.local(), dosya = ad => fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-" + ad);
+  const oku = ad => { try { return fm.fileExists(dosya(ad)) ? fm.readString(dosya(ad)) : null; } catch (e) { return null; } }; // olmayan dosya: null
   let agVar = false;
-  const gecmis = await (async () => {
+  const gecmis = hata ? null : await (async () => {
     const yol = dosya("gecmis"), coz = m => { const g = JSON.parse(m); if (!g.gunler.length || !g.seriler) throw 0; return g; };
     try {
       const r = new Request(site + "gecmis.json?t=" + simdi);
@@ -30,7 +35,7 @@ async function bulten(veri, boy, site) {
       agVar = true;
       fm.writeString(yol, m);
       return g;
-    } catch (e) { try { return coz(fm.readString(yol)); } catch (e2) { return null; } }
+    } catch (e) { try { return coz(oku("gecmis")); } catch (e2) { return null; } }
   })();
 
   // Günün cümlesi ve tahvil getirileri. İkisi de yalnız bu bültene aitse gösterilir
@@ -39,13 +44,13 @@ async function bulten(veri, boy, site) {
 
   // Siteye son ulaşılan an. Bağlantı yoksa eskisi kalır; başlıkta yazar, oka basınca değiştiği için yenilendiği anlaşılır
   let bakis = agVar ? simdi : 0;
-  try { if (agVar) fm.writeString(dosya("bakis"), String(simdi)); else bakis = Number(fm.readString(dosya("bakis"))) || 0; } catch (e) { console.error(e); }
+  try { if (agVar) fm.writeString(dosya("bakis"), String(simdi)); else bakis = Number(oku("bakis")) || 0; } catch (e) { console.error(e); }
 
   // Oka basıldı mı? iOS widget'ı istenen saatten önce kendiliğinden yenilemez: kod erken çalıştıysa biri istemiştir (args.widgetAction boş geldiği için)
   const kayitYolu = dosya("istek-" + boy);
   let kayit = {}, mesaj = null;
-  try { kayit = JSON.parse(fm.readString(kayitYolu)); } catch (e) { /* ilk çizim */ }
-  if (config.runsInWidget && (args.widgetAction || simdi < kayit.istek - 3000)) {
+  try { kayit = JSON.parse(oku("istek-" + boy)) || {}; } catch (e) { /* bozuk kayıt: ilk çizim gibi */ }
+  if (!hata && config.runsInWidget && (args.widgetAction || simdi < kayit.istek - 3000)) {
     const kucukBoy = boy === "small", yeni = kayit.at && kayit.at !== d.at;
     // Scriptable basınca kodu iki kez çalıştırabilir: birkaç saniye önceki mesaj korunur
     mesaj = simdi - kayit.an < 15000 && kayit.mesaj ? kayit.mesaj
@@ -61,7 +66,7 @@ async function bulten(veri, boy, site) {
   // iOS'tan en erken yenileme isteği: sabah 07:45-10:00 arası ve veri eskiyken 15 dakika, diğer saatlerde 1 saat. Hafta içi 07:45 atlanmaz
   const dk = ist(simdi).getUTCHours() * 60 + ist(simdi).getUTCMinutes(), haftaIci = ![0, 6].includes(ist(simdi).getUTCDay());
   const bekliyor = eski || (haftaIci && dk >= 465 && dk < 600 && gunu(at) !== gunu(simdi));
-  const istek = simdi + (mesaj ? 1 : bekliyor ? 15 : haftaIci && dk < 465 ? Math.min(60, 465 - dk) : 60) * 60000; // mesaj bir dakika sonra kalkar
+  const istek = simdi + (mesaj ? 1 : bekliyor || hata ? 15 : haftaIci && dk < 465 ? Math.min(60, 465 - dk) : 60) * 60000; // mesaj bir dakika sonra kalkar
   w.refreshAfterDate = new Date(istek);
   if (config.runsInWidget) try { fm.writeString(kayitYolu, JSON.stringify({ istek, at: d.at, mesaj, an: mesaj && mesaj === kayit.mesaj ? kayit.an : simdi })); } catch (e) { console.error(e); }
 
@@ -181,6 +186,7 @@ async function bulten(veri, boy, site) {
       s.addSpacer();
       return;
     }
+    if (hata) { s.addSpacer(6); koy(s, "hata: " + String(hata.message || hata).slice(0, 80), 10, "normal", YAZI_RENGI.down, 0.6); s.addSpacer(); return; }
     if (eski) { s.addSpacer(4); koy(s, "eski", uzun ? 12 : 11, "yari", YAZI_RENGI.down); }
     s.addSpacer(6);
     try {
