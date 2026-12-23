@@ -35,8 +35,8 @@ def spk(klasor, bas, t):
     liste = []
     for yil in (bugun().year, bugun().year - 1):  # yılın ilk bülteni çıkana kadar yeni yılın sayfası boş olabilir
         if indir(SPK.format(yil), f"{t}/spk{yil}"):
-            liste = bulten_listesi(oku(f"{t}/spk{yil}"))
-        if liste:
+            liste += bulten_listesi(oku(f"{t}/spk{yil}"))
+        if len(liste) > 1 and liste[-1]["tarih"] < bas:  # yıl başında önceki yılın son bültenleri de gerekir
             break
     if not liste:
         raise ValueError("SPK bülten listesi okunamadı")
@@ -47,7 +47,7 @@ def spk(klasor, bas, t):
             raise ValueError(f"SPK {b['no']} PDF'i indirilemedi")
         r = subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True)
         icerik, sayfa = r.stdout, r.stdout.count("\f")
-        if len(icerik) < 800 * max(1, sayfa) or b["no"] not in icerik[:3000]:  # taranmış, yarım veya başka bir belge
+        if len(icerik) < 400 or any(len(s.strip()) < 300 for s in icerik.split("\f")[:sayfa - 1]) or b["no"] not in icerik[:3000]:  # taranmış, yarım veya başka bir belge
             raise ValueError(f"SPK {b['no']} PDF'inden metin okunamadı ({sayfa} sayfa, {len(icerik)} karakter)")
         # Her sayfanın altındaki adres satırları ve geniş boşluklar atılır, tablo sütunları arasında üç boşluk kalır
         icerik = "".join(f"\n=== sayfa {i} ===\n{s}" for i, s in enumerate(icerik.split("\f")[:sayfa], 1))
@@ -61,12 +61,22 @@ def spk(klasor, bas, t):
 def enerji(bas, t):
     if not indir(ENERJI + "rss", f"{t}/rss"):
         raise ValueError("Enerji Günlüğü akışı okunamadı")
-    hepsi = []
-    for h in xml.parse(f"{t}/rss").getroot().iter("item"):
-        an, url = email.utils.parsedate_to_datetime(h.findtext("pubDate")).astimezone(IST), (h.findtext("link") or "").strip()
+    hepsi, akis, atlanan = [], oku(f"{t}/rss"), 0
+    if "</rss>" not in akis:
+        raise ValueError("Enerji Günlüğü akışı yarım geldi")
+    ust = akis[:akis.find("<item")]
+    for parca in re.findall(r"<item\b.*?</item>", akis, re.S):  # her haber ayrı okunur: bozuk biri bütün listeyi düşürmesin
+        try:
+            h = xml.fromstring((ust + parca + "</channel></rss>").encode()).find(".//item")
+            an, url = email.utils.parsedate_to_datetime(h.findtext("pubDate")).astimezone(IST), (h.findtext("link") or "").strip()
+        except (xml.ParseError, ValueError, TypeError, AttributeError):
+            atlanan += 1
+            continue
         ozet = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(h.findtext("description") or ""))).strip()
         if url.startswith(ENERJI):
             hepsi.append({"an": an.strftime("%Y-%m-%d %H:%M"), "baslik": re.sub(r"\s+", " ", h.findtext("title") or "").strip(), "ozet": ozet, "url": url, "yazar": url.endswith("yy.htm")})
+    if atlanan:
+        gunluk.append(f"Enerji Günlüğü akışında {atlanan} bozuk satır atlandı")
     if not hepsi:
         raise ValueError("Enerji Günlüğü akışı boş")
     hepsi.sort(key=lambda h: h["an"], reverse=True)
