@@ -2,18 +2,12 @@
 // Buradaki bir değişiklik telefona kendiliğinden ulaşır.
 // Bir parça telefonda hata verirse bülten sade haliyle (grafik, cümle ve düğme olmadan) yine çizilir; hatanın adı başlıkta yazar, ekran görüntüsünden anlaşılır
 async function bulten(veri, boy, site) {
-  // Ana ekrandaki son dört çalışma telefona yazılır: başı, sonu, sonucu. Uygulamada açınca önizlemenin en altında görünür.
+  // Ana ekrandaki son dört çalışma telefona yazılır: başı, sonu, boyu, sonucu. Uygulamada açınca önizlemenin en altında görünür. Boy önemli:
+  // telefonda birden çok bülten widget'ı olabilir, hepsi buraya yazar.
   // Kod sonuna kadar çalışmış ama ana ekran eski kalmışsa sorun kodda değil, çizimin ekrana gelmesindedir
   const fm = FileManager.local(), yol = fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-iz"), iz = { bas: Date.now(), boy, ayar: args.widgetParameter || "" };
   const oncekiler = () => { try { return [].concat(fm.fileExists(yol) ? JSON.parse(fm.readString(yol)) : []).filter(z => z && z.bas && z.bas !== iz.bas); } catch (e) { return []; } };
   const not = ek => { if (config.runsInWidget) try { fm.writeString(yol, JSON.stringify([Object.assign(iz, ek), ...oncekiler()].slice(0, 4))); } catch (e) { console.error(e); } };
-  // Düğmeye basınca Scriptable kodu iki kez çalıştırır: önce işlem için (args.widgetAction dolu), sonra ekrana çizmek için (boş). İlkinin çizimi
-  // ekrana gelmez: hemen biter ki yenileme çabuk olsun ve widget'a ayrılan az bellek asıl çizime kalsın. Art arda iki kez böyle bitmez: ikinci
-  // çalışma işlem dolu gelse bile bülteni çizer, widget bu yazıda takılı kalamaz
-  if (config.runsInWidget && args.widgetAction && args.widgetAction.id === "yenile" && (oncekiler()[0] || {}).sonuc !== "düğme") {
-    not({ son: Date.now(), sonuc: "düğme" });
-    const w = new ListWidget(); w.addText("Yenileniyor"); w.refreshAfterDate = new Date(); return w;
-  }
   const dene = async b => {
     try { return await ciz(veri, b, site, null, iz); } catch (e) { console.error(e); iz.hata = String(e.message || e).slice(0, 60); return ciz(veri, b, site, e, iz); }
   };
@@ -92,11 +86,11 @@ async function ciz(veri, boy, site, hata, iz) {
   let bakis = agVar ? simdi : 0;
   try { if (agVar) fm.writeString(dosya("bakis"), String(simdi)); else bakis = Number(oku("bakis")) || 0; } catch (e) { console.error(e); }
 
-  // Oka basıldı mı? iOS widget'ı istenen saatten önce kendiliğinden yenilemez: kod erken çalıştıysa biri istemiştir (çizim çalışmasında args.widgetAction boştur)
+  // Oka basıldı mı? iOS widget'ı istenen saatten önce kendiliğinden yenilemez: kod erken çalıştıysa biri istemiştir (args.widgetAction telefonda hep boş geliyor)
   const kayitYolu = dosya("istek-" + boy);
   let kayit = {}, mesaj = null;
   try { kayit = JSON.parse(oku("istek-" + boy)) || {}; } catch (e) { /* bozuk kayıt: ilk çizim gibi */ }
-  if (!hata && config.runsInWidget && simdi < kayit.istek - 3000) {
+  if (!hata && config.runsInWidget && (args.widgetAction || simdi < kayit.istek - 3000)) {
     const kucukBoy = boy === "small", yeni = kayit.at && kayit.at !== d.at;
     // Scriptable basınca kodu iki kez çalıştırabilir: birkaç saniye önceki mesaj korunur
     mesaj = simdi - kayit.an < 15000 && kayit.mesaj ? kayit.mesaj
