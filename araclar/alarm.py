@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Canlı sitedeki bülten güncel mi? Değilse çıkış kodu 1 olur, GitHub Actions "başarısız" der ve e-posta gider.
 Kullanım: python3 araclar/alarm.py sabah|öğle [data.json adresi veya yolu]
-sabah: bugünün bülteni sitede olmalı. öğle: buna ek olarak CDS ve tahvil bülteni de yeni olmalı."""
+sabah: bugünün bülteni sitede olmalı. öğle: buna ek olarak CDS ve tahvil fiyatları da son iş gününün kapanışı olmalı."""
 import datetime as dt, json, os, re, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
-from gecmis import bugun, onceki_gun, tr_tatili  # noqa: E402
+from gecmis import bugun, fiyat_gunu, onceki_gun, tr_tatili  # noqa: E402
 
 
 def oku(yer):
@@ -34,9 +34,10 @@ def sorunlar(d, vakit, bu):
         cds = next((r for r in d["rates"] if r["name"].startswith("CDS")), {"name": "", "value": "–"})
         if cds["value"] == "–" or not re.fullmatch(rf"CDS {son_gun[8:]}\.{son_gun[5:7]}", cds["name"]):
             liste.append(f"CDS eski veya boş: {cds['name']} {cds['value']}, beklenen gün {son_gun}")
-        tahvil = son_gun if tr_tatili(bu) else bu.isoformat()  # Gedik bülteni kendi günü sabahı çıkar
+        # Bu sabah çıkan Gedik bülteni son iş gününün (son_gun) kapanışını taşır. Türkiye'de tatil olan gün bülten çıkmaz, eldeki son bülten yeterlidir
+        tahvil = fiyat_gunu(son_gun if tr_tatili(bu) else bu.isoformat())
         if d["bultenGunu"] < tahvil or not all(b["price"] for b in d["bonds"]):
-            liste.append(f"Tahvil fiyatları eski veya boş: Gedik bülteni {d['bultenGunu']}, beklenen {tahvil}")
+            liste.append(f"Tahvil fiyatları eski veya boş: eldeki {d['bultenGunu']} kapanışı, beklenen {tahvil}. Gedik bülteni gelmemiş olabilir")
     return liste
 
 

@@ -2,14 +2,16 @@
 """Alert hesabını örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz.
 Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
-Senaryolar: yok, red, green, karışık, eşik, eksik, eksik-red"""
+Senaryolar: yok, red, green, karışık, eşik, eksik, eksik-red, tahvil-geride"""
 import copy, datetime as dt, json, os, sys
 from decimal import Decimal
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
 sys.dont_write_bytecode = True
+sys.path.insert(1, os.path.join(KOK, "araclar"))
 import gecmis as G  # noqa: E402
+from alarm import sorunlar  # noqa: E402
 
 ESIK = G.esikleri_oku()
 YUZDELI = ("TLREF", "USD 5Y", "TL 2Y", "TL 10Y")
@@ -67,14 +69,27 @@ SENARYO = {
     "green": {"farklar": {"USD 5Y": -15}},
     "karışık": {"farklar": {"CDS": 52, "BIST 100": -4.1, "GDZ Elektrik": -2.183, "TLREF": 135, "USD 5Y": -15, "S&P 500": 3.19, "Brent": -8.67}},
     "eşik": {"farklar": {"TL 2Y": 100, "Aydem Yen.": -1, "BIST 100": 3, "TL 10Y": 74, "CDS": 19.9, "S&P 500": 2.49, "ADM Elektrik": -0.999}},
-    "eksik": {"sil": {"TL 10Y": 1}, "eski": {"GDZ Elektrik": 1, "ADM Elektrik": 1, "Aydem Yen.": 1}},
+    "eksik": {"sil": {"TL 10Y": 1}, "eski": {"GDZ Elektrik": 2, "ADM Elektrik": 2, "Aydem Yen.": 2}},
     "eksik-red": {"farklar": {"CDS": 24.1, "TL 2Y": 304}, "sil": {"TL 2Y": 1}, "eski": {"CDS": 1}},
+    "tahvil-geride": {},  # sabah 08:00: Gedik bülteni daha çıkmadı, elde bir önceki iş gününün fiyatı var
 }
+
+
+def tahvil_geride(farklar, bu, n=1, saat="04:40"):
+    """Tahviller n iş günü geride. farklar: elde kalan son günün farkı, puan"""
+    d, s, g = ornek(SAKIN, bu, eski={ad: n for ad in G.TAHVIL})
+    for ad in G.TAHVIL:
+        once, son = sorted(s[ad])[-2:]
+        s[ad][once] = round(s[ad][son] - farklar.get(ad, SAKIN[ad]), 3)
+    d["at"] = d["at"].replace("T04:40", "T" + saat)
+    return d, s, g
 
 
 def senaryo(ad, bu):
     oz = copy.deepcopy(SENARYO[ad])
     farklar = {**SAKIN, **oz.pop("farklar", {})}
+    if ad == "tahvil-geride":
+        return tahvil_geride({"GDZ Elektrik": -1.303}, bu)
     if ad == "eksik-red":  # CDS bir iş günü geride: büyük fark, elde kalan son günde
         d, s, g = ornek({**farklar, "CDS": 0}, bu, **oz)
         gunler = sorted(s["CDS"])
@@ -140,7 +155,11 @@ def sina():
     bak("arada gün eksik: alert yok, büyük fark notta yazar", (a["liste"], [(x["metrik"], x["fark"]) for x in a["kontrolsuz"]]), ([], [("TL 2Y", "+304 bp")]))
     bak("arada gün eksik, fark küçük: yalnız not", [(x["metrik"], x["fark"]) for x in hesapla(sil={"TL 10Y": 1})["kontrolsuz"]], [("TL 10Y", None)])
     bak("eski veri", kisa(hesapla({"S&P 500": 0}, eski={"S&P 500": 1})), ([], ["S&P 500"]))
-    bak("eski tahvil bülteni", kisa(hesapla(eski={x: 1 for x in G.TAHVIL})), ([], G.TAHVIL))
+    for saat, beklenen in (("07:59", []), ("08:00", G.TAHVIL)):  # 10:59 ve 11:00 İstanbul
+        bak(f"tahvil bir iş günü geride, {saat} UTC", kisa(G.alertleri_hesapla(*tahvil_geride({}, gun, saat=saat)[:2], ESIK)), ([], beklenen))
+    bak("tahvil iki iş günü geride olamaz", kisa(G.alertleri_hesapla(*tahvil_geride({}, gun, 2)[:2], ESIK)), ([], G.TAHVIL))
+    for saat in ("04:40", "08:40"):
+        bak(f"geride kalan tahvilin alert'i fiyatın gününü yazar, {saat} UTC", [x["metin"] for x in G.alertleri_hesapla(*tahvil_geride({"GDZ Elektrik": -1.5}, gun, saat=saat)[:2], ESIK)["liste"]], ["GDZ 14.12 −1,50 puan"])
     bak("günlük değişim yazılmamış (Brent kontrat değişimi)", kisa(hesapla({"Brent": 9}, degisimsiz=["Brent"])), ([], ["Brent"]))
     d, s, _ = senaryo("eksik-red", gun)
     a = G.alertleri_hesapla(d, s, ESIK)
@@ -158,13 +177,46 @@ def sina():
     d, s, _ = ornek({**SAKIN, "TL 2Y": 120}, gun)
     next(x for x in d["rates"] if x["name"] == "TL 2Y").update(change="20 bp")
     bak("liste ile geçmiş uyuşmuyorsa alert yok", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], ["TL 2Y"]))
-    d, s, _ = ornek({**SAKIN, "GDZ Elektrik": -1.5}, gun)
-    d["bultenGunu"] = gun.isoformat()
+    d, s, _ = tahvil_geride({"GDZ Elektrik": -1.5}, gun)
+    d["bultenGunu"] = "2026-12-15"
     for x in G.TAHVIL:
-        s[x][gun.isoformat()] = s[x][max(s[x])]
+        s[x]["2026-12-15"] = s[x]["2026-12-14"]
     bak("aynı sabah yeni bülten gelince onun farkına bakılır", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], []))
 
+    print("Tahvil fiyatının günü")
+    for yayin, fiyat in (("2026-12-18", "2026-12-17"), ("2026-12-21", "2026-12-18"), ("2026-12-28", "2026-12-24"), ("2027-01-04", "2026-12-31"), ("2027-03-12", "2027-03-11"), ("2027-03-29", "2027-03-25")):
+        bak(f"{yayin} bülteni {fiyat} kapanışını taşır", G.fiyat_gunu(yayin), fiyat)
+    seriler, getiri, _, _ = G.ac()
+    d = json.load(open(G.VERI, encoding="utf-8"))
+    bak("fiyat ve getiri aynı günlerde", [sorted(seriler[x]) == sorted(getiri[x]) for x in G.TAHVIL], [True] * 3)
+    bak("listedeki fiyat, geçmişte aynı günün fiyatı", [G.yaz(seriler[b["name"]].get(d["bultenGunu"], 0), 3) for b in d["bonds"]], [b["price"] for b in d["bonds"]])
+    cumle = lambda d, s: G.gunun_cumlesi(d, s, {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL})
+    for n, saat, beklenen in ((1, "04:40", ""), (1, "08:40", "Tahvillerde yeni fiyat yok."), (2, "04:40", "Tahvillerde yeni fiyat yok.")):
+        bak(f"cümlenin notu: {n} iş günü geride, {saat} UTC", cumle(*tahvil_geride({}, gun, n, saat)[:2])["not"], beklenen)
+    d, s, _ = ornek({**SAKIN, "GDZ Elektrik": -4}, gun)
+    bak("büyük düşüş cümleye girer", "GDZ" in cumle(d, s)["metin"], True)
+    del s["GDZ Elektrik"]["2026-12-14"]
+    bak("arada bülten eksikse girmez, fark tek günün değildir", "GDZ" in cumle(d, s)["metin"], False)
+
+    print("Öğle alarmı")
+    def alarm(bu, bulten, saat="08:40"):
+        x = ornek(SAKIN, bu)[0]
+        x.update(at=f"{bu}T{saat}:00Z", bultenGunu=bulten)
+        return [y.split(":")[0] for y in sorunlar(x, "öğle", bu)]
+    for bu, bulten, beklenen, ad in (
+        (dt.date(2026, 12, 24), "2026-12-23", [], "o sabahın bülteni geldi"),
+        (dt.date(2026, 12, 24), "2026-12-22", ["Tahvil fiyatları eski veya boş"], "bülten gelmedi"),
+        (dt.date(2026, 12, 28), "2026-12-24", [], "Noel sonrası"),
+        (dt.date(2027, 1, 4), "2026-12-31", [], "yılbaşı sonrası"),
+        (dt.date(2027, 3, 12), "2027-03-11", [], "bayram sonrası"),
+    ):
+        bak(f"{bu}, tahvil {bulten}: {ad}", alarm(bu, bulten), beklenen)
+
     print("Tatiller")
+    satirlar = {f"2026-11-{g}": 4.7 for g in (24, 25, 26, 27)} | {f"2026-12-{g}": 4.8 for g in (23, 24, 25, 28)} | {"2026-12-31": 4.8, "2027-01-01": 4.8, "2027-01-04": 4.9}
+    for ad, silinen in (("USD 5Y", ["2026-11-26", "2026-12-25", "2027-01-01"]), ("BIST 100", ["2027-01-01"]), ("Altın", ["2026-12-25", "2027-01-01"]), ("USD/TRY", [])):
+        bak(f"{ad}: doviz.com'un tatil satırı yazılmaz", sorted(set(satirlar) - set(G.acik_gunler(ad, satirlar))), silinen)
+    bak("geçmişte kapalı güne ait değer yok", {ad: sorted(set(s) - set(G.acik_gunler(ad, s))) for ad, s in G.ac()[0].items() if set(s) - set(G.acik_gunler(ad, s))}, {})
     hafta = [dt.date(2025, 12, 23) + dt.timedelta(i) for i in range(365)]
     kapali = lambda f: [g.isoformat() for g in hafta if g.weekday() < 5 and f(g)]
     bak("Borsa İstanbul 2026", kapali(G.tr_tatili), "2026-01-01 2026-03-20 2026-04-23 2026-05-01 2026-05-19 2026-05-27 2026-05-28 2026-05-29 2026-07-15 2026-10-29".split())
@@ -177,8 +229,8 @@ def sina():
     for bu, son in ((dt.date(2026, 12, 28), "2026-12-24"), (dt.date(2027, 1, 4), "2026-12-31")):
         d, s, _ = ornek(SAKIN, bu)
         bak(f"{bu}: altının son günü {son}", max(s["Altın"]), son)
-        cumle = G.gunun_cumlesi(d, s, {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL})
-        bak(f"{bu}: tatil ertesinde cümle var", bool(cumle and cumle["metin"]), True)
+        c = cumle(d, s)
+        bak(f"{bu}: tatil ertesinde cümle var", bool(c and c["metin"]), True)
 
     print("Sıra ve kayıt")
     a = hesapla(SENARYO["karışık"]["farklar"])

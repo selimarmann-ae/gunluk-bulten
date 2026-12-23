@@ -10,8 +10,9 @@ const bugun = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), gun = 
 h(Object.keys(d).join() === "at,gun,bultenGunu,bonds,rates,news,markets", "Alanlar sırayla at, gun, bultenGunu, bonds, rates, news, markets olmalı");
 h(ham.length < 16000, "Dosya 16000 karakteri aşıyor");
 const at = Date.parse(d.at); h(/Z$/.test(d.at || "") && at <= Date.now() + 6e4 && at > Date.now() - 3 * 36e5, "at şu anın UTC zamanı olmalı: " + d.at);
-for (const k of ["gun", "bultenGunu"]) { h(/^\d{4}-\d\d-\d\d$/.test(d[k] || "") && gun(d[k]) >= (k === "gun" ? 1 : 0), k + " geçmiş bir YYYY-AA-GG olmalı: " + d[k]); h(![0, 6].includes(new Date(d[k]).getUTCDay()), k + " hafta sonuna denk geliyor"); }
-u(gun(d.gun) <= 4, "gun 4 günden eski: " + d.gun); h(gun(d.bultenGunu) <= 5 || (d.bonds || []).every(b => !b.price), "Gedik bülteni 5 günden eski (" + d.bultenGunu + "): üç fiyatı da boş yaz");
+// bultenGunu: tahvil fiyatlarının ait olduğu kapanış günü, bültenin yayımlandığı gün değil. Bugün olamaz
+for (const k of ["gun", "bultenGunu"]) { h(/^\d{4}-\d\d-\d\d$/.test(d[k] || "") && gun(d[k]) >= 1, k + " geçmiş bir YYYY-AA-GG olmalı: " + d[k]); h(![0, 6].includes(new Date(d[k]).getUTCDay()), k + " hafta sonuna denk geliyor"); }
+u(gun(d.gun) <= 4, "gun 4 günden eski: " + d.gun); u(gun(d.bultenGunu) <= 5, "Tahvil fiyatları 5 günden eski (" + d.bultenGunu + " kapanışı). Fiyatları silme, tarihleriyle kalırlar");
 const adlar = (l, a) => JSON.stringify((l || []).map(x => x.name.replace(/^CDS \d\d\.\d\d$/, "CDS"))) === JSON.stringify(a);
 h(adlar(d.bonds, ["GDZ Elektrik", "ADM Elektrik", "Aydem Yen."]), "Tahvil adları veya sırası yanlış");
 h(adlar(d.rates, ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS"]), "Faiz adları veya sırası yanlış");

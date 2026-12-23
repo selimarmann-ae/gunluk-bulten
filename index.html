@@ -285,9 +285,9 @@ const BILGI={
  "CDS":{kisa:"Türkiye, 5 yıl",ac:"Türkiye 5 yıllık risk primi, baz puan",tur:"bp",kat:1,hane:1,enAz:10,notr:true,kaynak:"Kaynak: BMD Araştırma günlük notu (hibya.com). 18 Aralık 2026 ve öncesi Investing.com."},
  "BIST 100":{ac:"Borsa İstanbul",tur:"yuzde",hane:0,oran:.02,kaynak:DOVIZ},"S&P 500":{ac:"ABD borsası",tur:"yuzde",hane:0,oran:.02,kaynak:"Kaynak: Investing.com, gün sonu değerleri."},"USD/TRY":{ac:"Serbest piyasa",tur:"yuzde",hane:2,oran:.012,notr:true,kaynak:DOVIZ},
  "Brent":{ac:"Dolar, varil",tur:"yuzde",hane:2,oran:.03,notr:true,kaynak:"ICE Brent, en yakın vadeli kontrat. Kontrat ay sonunda değişir, o gün çizgide basamak olabilir. Kaynak: basın haberleri."},"Altın":{ac:"Dolar, ons",tur:"yuzde",hane:2,oran:.02,notr:true,kaynak:DOVIZ}};
-const TAHVIL_KAYNAK="Alış fiyatı. Kaynak: Gedik Yatırım Eurobond Fiyat Bülteni.",RENK=["var(--seri1)","var(--seri2)","var(--seri3)"];
+const TAHVIL_KAYNAK="Alış fiyatı, yatırımcının tahvili satın alırken ödediği fiyattır (ask). Kaynak: Gedik Yatırım Eurobond Fiyat Bülteni.",RENK=["var(--seri1)","var(--seri2)","var(--seri3)"];
 const GETIRI=" getirisi"; // "GDZ Elektrik getirisi": aynı tahvilin yıllık alış getirisi, gecmis.json'un "getiriler" bölümünden
-for(const ad of["GDZ Elektrik","ADM Elektrik","Aydem Yen."])BILGI[ad+GETIRI]={ac:BILGI[ad].ac,tur:"puan",hane:2,on:"%",enAz:1.5,notr:true,kaynak:"Yıllık alış getirisi. Kaynak: Gedik Yatırım Eurobond Fiyat Bülteni."};
+for(const ad of["GDZ Elektrik","ADM Elektrik","Aydem Yen."])BILGI[ad+GETIRI]={ac:BILGI[ad].ac,tur:"puan",hane:2,on:"%",enAz:1.5,notr:true,kaynak:"Yıllık alış getirisi, yatırımcının satın alma fiyatına (ask) göredir. Kaynak: Gedik Yatırım Eurobond Fiyat Bülteni."};
 const DONEMDE=["1 haftada","1 ayda"],DONEMI=["1 hafta","1 ay"];
 const $=s=>document.querySelector(s),yaz=v=>typeof v==="string"?v.trim():"",liste=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];
 const el=(ad,sinif,...ic)=>{const e=document.createElement(ad);if(sinif)e.className=sinif;e.append(...ic.filter(x=>x!=null));return e};
@@ -468,7 +468,7 @@ function yazilar(){
  satirlar.forEach(s=>{if(!s.w)return;const g=s.tahvil?goster_(s):s;if(s.tahvil){akit(s.b,g.deger);if(g.deger==="–")return s.fark.replaceChildren()}
   if(!g.guncel)return s.fark.replaceChildren();
   const w=g.w[donem.k],f=fark(g.ad,w[0].v,w.at(-1).v);farkYaz(s.fark,g.ad,f,(s.tahvil?DONEMDE:DONEMI)[donem.k]+" ","",s.tahvil);s.renk?.()});
- $("#tahvilGunu").textContent=(getiriVar&&kip.k?"Alış getirisi":"Alış fiyatı")+(bultenGunu?", "+bultenGunu+" bülteni":"");
+ $("#tahvilGunu").textContent=(getiriVar&&kip.k?"Alış getirisi":"Alış fiyatı")+(bultenGunu?", "+bultenGunu+" kapanışı":"");
  tahvilG?.renk();if(acik){acik.g?.renk();acik.yaz();document.querySelectorAll(".ozet tr").forEach(r=>[...r.children].forEach((h,k)=>h.classList.toggle("secili",k===donem.k+1)))}}
 function satir(r){
  const ad=kok(yaz(r.name)),b=BILGI[ad],w=b&&pencereler(ad),yon=r.change&&(r.dir==="up"||r.dir==="down")?r.dir:"flat",s={ad,w,gosterilen:yaz(r.name),deger:yaz(r.value)||"–",guncel:tutuyor(ad,yaz(r.value)),fark:el("span","fark")},yer=el("span","yer");

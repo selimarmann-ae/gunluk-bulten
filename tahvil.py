@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Gedik Eurobond Fiyat Bülteni'nden üç tahvilin alış fiyatını okur.
+"""Gedik Eurobond Fiyat Bülteni'nden üç tahvilin alış fiyatını okur. Bülten, üstündeki günün piyasası açılmadan hazırlanır:
+fiyatlar bir önceki iş gününün kapanışıdır. Çıktıda "bultenGunu" fiyatların günü (21.12 bülteni için 2026-12-18), "yayin" bültenin üstündeki tarihtir.
 Kullanım: python3 tahvil.py            en yeni bülteni bulur, indirir, JSON yazar
           python3 tahvil.py dosya.txt  sınama: hazır metni okur
 Çıkış kodu 0: üç fiyat da okundu. 1: okunamadı, nedeni "hata" alanında."""
@@ -24,7 +25,7 @@ def indir(adres, dosya):
 
 
 def bultenler(metin):
-    """Sayfadaki bülten PDF'leri: {YYYY-AA-GG: adres}"""
+    """Sayfadaki bülten PDF'leri: {yayın günü, YYYY-AA-GG: adres}"""
     metin = html.unescape(metin.replace("\\/", "/").replace("\\u002F", "/"))
     bulunan = {}
     for m in re.finditer(r"https://cdn\.gedik\.com/[A-Za-z0-9/_.%-]*?/(\d{4})/(\d\d)/(\d\d)/Eurobond_Bulten_[A-Za-z0-9_.%-]*?\.pdf", urllib.parse.unquote(metin)):
@@ -75,6 +76,8 @@ def bitir(hata=None, **alan):
 def main():
     if len(sys.argv) > 1:
         bitir(fiyatlar=fiyatlar(open(sys.argv[1], encoding="utf-8").read()))
+    sys.dont_write_bytecode = True
+    from gecmis import fiyat_gunu  # takvimler gecmis.py'de; o da bu dosyayı kullandığı için burada çağrılır
     with tempfile.TemporaryDirectory() as t:
         hepsi = {}
         for i, adres in enumerate(LISTELER):
@@ -101,7 +104,7 @@ def main():
                     if birlesik.setdefault(ad, fiyat) != fiyat:
                         bitir(f"{ad} iki okumada farklı çıktı: {birlesik[ad]} ve {fiyat}", tarih=tarih)
             if len(birlesik) == 3:
-                bitir(bultenGunu=tarih, bonds=[{"name": x[0], "price": birlesik[x[0]]} for x in TAHVILLER], pdf=hepsi[tarih])
+                bitir(bultenGunu=fiyat_gunu(tarih), yayin=tarih, bonds=[{"name": x[0], "price": birlesik[x[0]]} for x in TAHVILLER], pdf=hepsi[tarih])
             gunluk.append(f"{tarih}: yalnız {sorted(birlesik)} okundu")
         bitir("PDF'ten üç fiyat okunamadı")
 

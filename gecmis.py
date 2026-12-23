@@ -67,6 +67,13 @@ def tablo(sayfa, adres, bitis):
     return sonuc
 
 
+def acik_gunler(ad, seri):
+    """Değerin kendi piyasasının kapalı olduğu günler çıkarılır: doviz.com o günlere de satır yazabiliyor
+    (26 Kasım 2026'da, Şükran Günü'nde ABD faizine yazdı)"""
+    kapali = TAKVIM.get(ad, tr_tatili)
+    return {g: v for g, v in seri.items() if not kapali(dt.date.fromisoformat(g))}
+
+
 def sicrama(ad, seri):
     """Bir günde olamayacak kadar büyük hareketin tarihi, yoksa None"""
     _, tur, sinir = DOVIZ[ad]
@@ -126,8 +133,10 @@ def oku():
                 if not indir(adres, f"{t}/s"):
                     raise ValueError("sayfa açılmadı")
                 with open(f"{t}/s", encoding="utf-8", errors="replace") as f:
-                    yeni = tablo(f.read(), adres, bitis)
-                birlesik = {**seriler[ad], **yeni}
+                    yeni = acik_gunler(ad, tablo(f.read(), adres, bitis))
+                if len(yeni) < 2:
+                    raise ValueError("tabloda yeterli gün yok")
+                birlesik = {**acik_gunler(ad, seriler[ad]), **yeni}
                 if g := sicrama(ad, {k: v for k, v in birlesik.items() if k >= min(yeni)}):
                     raise ValueError(f"{g} gününde olağan dışı sıçrama")
             except (ValueError, IndexError) as e:
@@ -168,6 +177,11 @@ def ice_tatili(g):
     return (g.month, g.day) in ((1, 1), (12, 25)) or (g.month in (3, 4) and abd_tatili(g))
 
 
+def tahvil_tatili(g):
+    """Eurobond fiyatı oluşmayan iş günleri, ICE ile aynı: yılbaşı, Noel ve Kutsal Cuma. Türkiye tatillerinde Londra açıktır"""
+    return ice_tatili(g)
+
+
 def altin_tatili(g):
     """Altının işlem görmediği iş günleri: yılbaşı ve Noel"""
     return (g.month, g.day) in ((1, 1), (12, 25))
@@ -190,6 +204,12 @@ def onceki_gun(g, kapali=lambda x: False):
     return g.isoformat()
 
 
+def fiyat_gunu(yayin):
+    """Gedik bültenindeki fiyatların günü. Bülten, üstündeki günün piyasası açılmadan hazırlanır, bir önceki iş gününün kapanışını taşır:
+    21.12.2026 Pazartesi bülteni -> 2026-12-18. Fiyat ve getiri geçmişe hep bu günle yazılır, yayın günüyle değil"""
+    return onceki_gun(dt.date.fromisoformat(yayin), tahvil_tatili)
+
+
 def eksik_bultenler(seriler, getiri):
     """Son 12 iş gününde fiyatı veya getirisi eksik kalmış Gedik bülteni varsa indirip okur. En yeni bültenin getirisi de buradan gelir"""
     ilk, gunler, eklenen, uyari = seriler[TAHVIL[0]], [], [], []
@@ -201,11 +221,12 @@ def eksik_bultenler(seriler, getiri):
             gunler.append(gun)
         gun = onceki_gun(dt.date.fromisoformat(gun))
     with tempfile.TemporaryDirectory() as t:
-        liste = {}
+        yayinlar = {}
         for adres in LISTELER if gunler else []:
             if indir(adres, f"{t}/l"):
                 with open(f"{t}/l", encoding="utf-8", errors="replace") as f:
-                    liste.update(bultenler(f.read()))
+                    yayinlar.update(bultenler(f.read()))
+        liste = {fiyat_gunu(y): yayinlar[y] for y in sorted(yayinlar)}  # {fiyatların günü: adres}
         for gun in [x for x in gunler if x in liste][:4]:
             if not indir(liste[gun], f"{t}/b.pdf"):
                 continue
@@ -217,7 +238,7 @@ def eksik_bultenler(seriler, getiri):
                 getiri[ad][gun] = v
             for ad in TAHVIL:
                 if seriler[ad].setdefault(gun, sayi(fiyat[ad])) != sayi(fiyat[ad]):
-                    uyari.append(f"{ad}: listede {yaz(seriler[ad][gun], 3)}, {gun} bülteninde {fiyat[ad]}")
+                    uyari.append(f"{ad}: listede {yaz(seriler[ad][gun], 3)}, {gun} kapanışı bültende {fiyat[ad]}")
             eklenen.append(gun)
     return eklenen, uyari
 
@@ -256,7 +277,7 @@ def gunun_cumlesi(d, seriler, tarihler):
     for ad in SIRA:
         tur, gunler = cumle_turu(ad), sorted(seriler[ad])
         if tur == "tahvil":
-            if len(gunler) < 2 or gunler[-1] < son_gun:
+            if len(gunler) < 2 or gunler[-1] < son_gun or gun_eksik(gunler[-2], gunler[-1], tahvil_tatili):  # arada bülten eksikse fark tek günün değildir
                 continue
             fark = seriler[ad][gunler[-1]] - seriler[ad][gunler[-2]]
             miktar = yaz(abs(fark), 2) + " puan"
@@ -280,7 +301,10 @@ def gunun_cumlesi(d, seriler, tarihler):
         adaylar = [f"{a}{a_ek}.", f"{a}."]
         if b:
             adaylar = ([f"{a}{a_ek}. {b}{b_ek}.", f"{a}{a_ek}. {b}."] if a_ek or b_ek else []) + [f"{a}, {b}."] + adaylar
-    not_ = "" if max(seriler[TAHVIL[0]], default="") >= son_gun else "Tahvillerde yeni fiyat yok."
+    tahvil_gunu = onceki_gun(bugun(d["at"]), tahvil_tatili)
+    if not gelmis_olmali(d["at"]):  # o sabahın bülteni daha çıkmamış olabilir
+        tahvil_gunu = onceki_gun(dt.date.fromisoformat(tahvil_gunu), tahvil_tatili)
+    not_ = "" if max(seriler[TAHVIL[0]], default="") >= tahvil_gunu else "Tahvillerde yeni fiyat yok."
     return {"at": d["at"], "metin": next((x for x in adaylar if len(x) + len(not_) <= 83), adaylar[-1]), "not": not_}  # widget'ta iki satıra sığar
 
 
@@ -288,9 +312,15 @@ def gunun_cumlesi(d, seriler, tarihler):
 # eşitse veya onu aşıyorsa alert vardır. Kapanışlardan biri eksik veya eskiyse o değer alert üretmez, "kontrolsuz" listesine
 # girer ve widget'ta "kontrol edilemedi" yazar. Hesap yuvarlanmamış kapanışlarla, ondalık aritmetikle yapılır.
 KISA_AD = {"GDZ Elektrik": "GDZ", "ADM Elektrik": "ADM", "BIST 100": "BIST", "S&P 500": "S&P"}
-CDS_SAATI = 11  # CDS notu bu saate kadar gelmiş olmalı (İstanbul). Öncesinde bir iş günü geride olması olağandır
+GELME_SAATI = 11  # Gedik bülteni ve CDS notu bu saate kadar gelmiş olmalı (İstanbul). Öncesinde bir iş günü geride olmaları olağandır
 BIRIM = {"tahvil": "puan", "faiz": "bp", "cds": "bp", "piyasa": "%"}
-TAKVIM = {"S&P 500": abd_tatili, "USD 5Y": abd_tatili, "Brent": ice_tatili, "USD/TRY": lambda g: False, "Altın": altin_tatili}  # kalanı Türkiye
+TAKVIM = {**dict.fromkeys(TAHVIL, tahvil_tatili), "S&P 500": abd_tatili, "USD 5Y": abd_tatili, "Brent": ice_tatili, "USD/TRY": lambda g: False, "Altın": altin_tatili}  # kalanı Türkiye
+
+
+def gelmis_olmali(at):
+    """O sabahın Gedik bülteni ve CDS notu bu saatte elde olmalı mı? Türkiye'de tatil olan gün ikisi de çıkmaz"""
+    an = dt.datetime.fromisoformat(at.replace("Z", "+00:00")) + dt.timedelta(hours=3)
+    return an.hour >= GELME_SAATI and not tr_tatili(an.date())
 
 
 def esikleri_oku():
@@ -324,14 +354,14 @@ def fark_metni(ad, tur, fark):
 def alertleri_hesapla(d, seriler, esikler):
     """Dönen: {"at", "liste": alert'ler (önce red, sonra eşiğini en çok aşan), "kontrolsuz": bakılamayan değerler ve nedeni}"""
     bu, liste, kontrolsuz = bugun(d["at"]), [], []
-    cds_gec = (dt.datetime.fromisoformat(d["at"].replace("Z", "+00:00")) + dt.timedelta(hours=3)).hour >= CDS_SAATI
+    gec = gelmis_olmali(d["at"])
     satirlar = {re.sub(r" \d\d\.\d\d$", "", x["name"]): x for x in d["rates"] + d["markets"]}
     for ad in [x for x in SIRA if x in esikler]:
         tur, kapali, s = cumle_turu(ad), TAKVIM.get(ad, tr_tatili), seriler[ad]
         satir = next((b for b in d["bonds"] if b["name"] == ad), {}) if tur == "tahvil" else satirlar.get(ad, {})
         listede, gunler = sayi(satir.get("price" if tur == "tahvil" else "value")), sorted(s)
-        beklenen = onceki_gun(bu, kapali)
-        en_eski = onceki_gun(dt.date.fromisoformat(beklenen), kapali) if ad == "CDS" else beklenen  # CDS notu bir iş günü geriden gelir
+        beklenen, sabah_gelir = onceki_gun(bu, kapali), tur in ("tahvil", "cds")
+        en_eski = onceki_gun(dt.date.fromisoformat(beklenen), kapali) if sabah_gelir else beklenen  # Gedik bülteni ve CDS notu sabah çıkana kadar bir iş günü geridedir
         neden = fark = None
         if listede is None or len(gunler) < 2:
             neden = "veri yok"
@@ -353,13 +383,13 @@ def alertleri_hesapla(d, seriler, esikler):
                     neden = "günlük değişim yazılmamış"  # Brent'te kontratın değiştiği gün de böyledir
                 elif abs(abs(fark) - Decimal(str(yazan))) > (Decimal("0.011") if tur == "piyasa" else Decimal("0.11")):
                     neden = "değişim geçmişle uyuşmuyor"
-        if ad == "CDS" and cds_gec and not neden and not alert and son < beklenen:  # alert varsa şeritte tarihiyle kalır
+        if sabah_gelir and gec and not neden and not alert and son < beklenen:  # alert varsa şeritte tarihiyle kalır
             neden = f"son veri {son}"
         if neden:
             buyuk = neden.endswith("gün eksik") and alert
             kontrolsuz.append({"metrik": ad, "neden": neden, "fark": fark_metni(ad, tur, fark) if buyuk else None})
         elif alert:
-            e, gecikti = esikler[ad][alert], ad == "CDS" and son < beklenen
+            e, gecikti = esikler[ad][alert], sabah_gelir and son < beklenen
             tarihli = KISA_AD.get(ad, ad) + (f" {son[8:]}.{son[5:7]}" if gecikti else "")
             liste.append({"metrik": ad, "tur": alert, "degisim": float(round(fark, 4)), "birim": BIRIM[tur], "esik": float(e), "tarih": son, "onceki": once,
                           "kat": float(round(fark / e, 3)), "metin": f"{tarihli} {fark_metni(ad, tur, fark)}"})
@@ -387,6 +417,8 @@ def ekle():
     gun_of = {"S&P 500": abd, "USD 5Y": abd, "Brent": ice, "USD/TRY": kuresel, "Altın": onceki_gun(bu, altin_tatili)}
     for b in d["bonds"]:
         if v := sayi(b["price"]):
+            if seriler[b["name"]].get(d["bultenGunu"], v) != v:  # aynı kapanışı taşıyan daha yeni bülten (Noel sonrası): getiri de ondan okunur
+                getiri[b["name"]].pop(d["bultenGunu"], None)
             seriler[b["name"]][d["bultenGunu"]] = v
     for r in d["rates"] + d["markets"]:
         ad, v = re.sub(r" \d\d\.\d\d$", "", r["name"]), sayi(r["value"])

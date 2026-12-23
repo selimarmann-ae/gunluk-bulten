@@ -111,11 +111,12 @@ async function ciz(veri, boy, site, hata, iz) {
   w.url = site;
   // iOS'tan en erken yenileme isteği. iOS günde sınırlı sayıda yenileme verir, çoğu yeni verinin geldiği sabaha ayrılır (saatler İstanbul):
   // - bülten bekleniyorsa 15 dakika, 12:30'dan sonra ve hafta sonu 1 saat (o saatlerde görev çalışmaz)
-  // - bugünün bülteni varsa saatte bir. Tahvil bülteni veya CDS eskiyse 09:45, 10:45 ve 11:45'te: görevin yayınları 40 geçe siteye çıkar
+  // - bugünün bülteni varsa saatte bir. Tahvil fiyatı veya CDS son iş gününe ait değilse 09:45, 10:45 ve 11:45'te: görevin yayınları 40 geçe siteye çıkar.
+  //   bultenGunu tahvil fiyatlarının kapanış günüdür; o sabahın Gedik bülteni gelince gun ile aynı olur
   // - 12:30'dan sonra 4 saatte bir. Gece ve hafta sonu bir sonraki iş günü 07:05'te
   const dk = ist(simdi).getUTCHours() * 60 + ist(simdi).getUTCMinutes(), haftaIci = ![0, 6].includes(ist(simdi).getUTCDay()), SABAH = 425, OGLEN = 750;
   const bekliyor = eski || yarim || (haftaIci && dk >= SABAH && dk < 600 && gunu(at) !== gunu(simdi));
-  const cds = faizler.map(r => / (\d\d)\.(\d\d)$/.exec(yazi(r.name))).find(Boolean), eksik = yazi(d.bultenGunu) < gunu(simdi) || (!!cds && yazi(d.gun).slice(5) !== cds[2] + "-" + cds[1]);
+  const cds = faizler.map(r => / (\d\d)\.(\d\d)$/.exec(yazi(r.name))).find(Boolean), eksik = yazi(d.bultenGunu) < yazi(d.gun) || (!!cds && yazi(d.gun).slice(5) !== cds[2] + "-" + cds[1]);
   const sabah = (() => { let t = simdi - (dk - SABAH) * 60000 - simdi % 60000; if (t <= simdi) t += GUN; while ([0, 6].includes(ist(t).getUTCDay())) t += GUN; return t; })();
   const yayin = eksik && [585, 645, 705].find(t => t > dk + 2 && t - dk <= 60); // 09:45, 10:45, 11:45
   const ara = m => simdi + m * 60000;

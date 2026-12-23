@@ -32,6 +32,8 @@ bak("üst üste basınca da doğru getiride durur",ayni(await degerler(),"getiri
 bak("ABD farkı",ayni(await s.evaluate(()=>[...document.querySelectorAll("#makas b")].map(b=>b.textContent.replace(" puan",""))),"makas"),(await s.locator("#makas b").allTextContents()).join("  "));
 await s.locator(".tahvil").first().tap();await s.waitForTimeout(700);bak("getirideyken pencere getiriyi gösterir",await s.locator("#aAd").textContent()==="GDZ Elektrik getirisi"&&await s.locator("#aDeger").textContent()===beklenen[0].getiri);await s.locator("#kapat").tap();await s.waitForTimeout(600);
 await s.locator("#kip label").nth(0).tap();await s.waitForTimeout(1000);bak("fiyata döner",ayni(await degerler(),"fiyat"));
+{const yazan=await s.locator("#tahvilGunu").textContent();bak("yanındaki tarih fiyatın kapanış günü",yazan===await s.evaluate(()=>"Alış fiyatı, "+gunAy(JSON.parse(sonVeri)[0].bultenGunu)+" kapanışı"),yazan)}
+await s.locator(".tahvil").first().tap();await s.waitForTimeout(700);bak("kaynak notu alışın yatırımcının alım fiyatı olduğunu söyler",/\(ask\)/.test(await s.locator("#aKaynak").textContent()),await s.locator("#aKaynak").textContent());await s.locator("#kapat").tap();await s.waitForTimeout(600);
 
 console.log("Yerinde büyüyen grafik");await s.evaluate(()=>scrollTo(0,500));await s.waitForTimeout(200);const kucuk=await boy(s,"TL 2Y");await satir(s,"TL 2Y").locator(".satir").tap();await s.waitForTimeout(120);const yari=await boy(s,"TL 2Y");await satir(s,"TL 2Y").locator(".satir").tap();await s.waitForTimeout(50);const yari2=await boy(s,"TL 2Y");await s.waitForTimeout(800);
 bak("yarıda geri çevrilince olduğu yerden döner",yari>kucuk+20&&Math.abs(yari2-yari)<70&&await boy(s,"TL 2Y")===kucuk,`${kucuk} > ${yari} > ${yari2} > ${await boy(s,"TL 2Y")}`);
