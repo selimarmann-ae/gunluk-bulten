@@ -330,7 +330,7 @@ async function ciz(veri, boy, site, hata, iz) {
       if (u) koy(etiketli(s, 64, sat, u.tur, true), yazi(b.price) || "–", 13, "yari", BEYAZ); else hucre(s, 64, sat, yazi(b.price) || "–", 14, "yari", YAZI, true);
     } else for (const b of tahviller) {
       const s = kutu(w, en, sat), sol = kutu(s, en - 48, sat, true);
-      sol.addSpacer(); hucre(sol, en - 48, 14, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), 11, "orta", GRI); hucre(sol, en - 48, 18, yazi(b.price) || "–", 15, "yari", YAZI); sol.addSpacer();
+      const dar = sat < 30; sol.addSpacer(); hucre(sol, en - 48, dar ? 12 : 14, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), dar ? 10 : 11, "orta", GRI); hucre(sol, en - 48, dar ? 16 : 18, yazi(b.price) || "–", dar ? 13 : 15, "yari", YAZI); sol.addSpacer();
       grafik(s, yazi(b.name), 48, Math.min(24, sat - 6));
     }
     if (dip) dipNot(en, dip);
