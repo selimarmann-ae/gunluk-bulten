@@ -2,11 +2,20 @@
 // Buradaki bir değişiklik telefona kendiliğinden ulaşır.
 // Bir parça telefonda hata verirse bülten sade haliyle (grafik, cümle ve düğme olmadan) yine çizilir; hatanın adı başlıkta yazar, ekran görüntüsünden anlaşılır
 async function bulten(veri, boy, site) {
-  // Ana ekrandaki her çalışmanın başı ve sonu telefona yazılır. Uygulamada açınca önizlemenin başlığında görünür: tamam, yarıda kaldı veya hata
-  const fm = FileManager.local(), yol = fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-iz"), iz = { bas: Date.now() };
-  const not = ek => { if (config.runsInWidget) try { fm.writeString(yol, JSON.stringify(Object.assign(iz, ek))); } catch (e) { console.error(e); } };
+  // Ana ekrandaki son dört çalışma telefona yazılır: başı, sonu, sonucu. Uygulamada açınca önizlemenin en altında görünür.
+  // Kod sonuna kadar çalışmış ama ana ekran eski kalmışsa sorun kodda değil, çizimin ekrana gelmesindedir
+  const fm = FileManager.local(), yol = fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-iz"), iz = { bas: Date.now(), boy, ayar: args.widgetParameter || "" };
+  const oncekiler = () => { try { return [].concat(fm.fileExists(yol) ? JSON.parse(fm.readString(yol)) : []).filter(z => z && z.bas && z.bas !== iz.bas); } catch (e) { return []; } };
+  const not = ek => { if (config.runsInWidget) try { fm.writeString(yol, JSON.stringify([Object.assign(iz, ek), ...oncekiler()].slice(0, 4))); } catch (e) { console.error(e); } };
+  // Düğmeye basınca Scriptable kodu iki kez çalıştırır: önce işlem için (args.widgetAction dolu), sonra ekrana çizmek için (boş). İlkinin çizimi
+  // ekrana gelmez: hemen biter ki yenileme çabuk olsun ve widget'a ayrılan az bellek asıl çizime kalsın. Art arda iki kez böyle bitmez: ikinci
+  // çalışma işlem dolu gelse bile bülteni çizer, widget bu yazıda takılı kalamaz
+  if (config.runsInWidget && args.widgetAction && args.widgetAction.id === "yenile" && (oncekiler()[0] || {}).sonuc !== "düğme") {
+    not({ son: Date.now(), sonuc: "düğme" });
+    const w = new ListWidget(); w.addText("Yenileniyor"); w.refreshAfterDate = new Date(); return w;
+  }
   const dene = async b => {
-    try { return await ciz(veri, b, site); } catch (e) { console.error(e); iz.hata = String(e.message || e).slice(0, 60); return ciz(veri, b, site, e); }
+    try { return await ciz(veri, b, site, null, iz); } catch (e) { console.error(e); iz.hata = String(e.message || e).slice(0, 60); return ciz(veri, b, site, e, iz); }
   };
   // Uygulamada önizleme en uzun boyda açılır (iOS 27); widget'ın çizimi gerçek boyuyla denenmiş olur
   if (config.runsInApp && boy === "large") try {
@@ -24,7 +33,7 @@ async function bulten(veri, boy, site) {
   not({ son: Date.now() });
   return w;
 }
-async function ciz(veri, boy, site, hata) {
+async function ciz(veri, boy, site, hata, iz) {
   const SAAT = 3600000, GUN = 24 * SAAT, iki = n => String(n).padStart(2, "0"), ist = t => new Date(t + 3 * SAAT); // İstanbul: UTC+3
   const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
   // Apple'ın sistem renkleri. Yazıda koyu tonlar (okunaklılık), çizgide canlı tonlar kullanılır
@@ -83,11 +92,11 @@ async function ciz(veri, boy, site, hata) {
   let bakis = agVar ? simdi : 0;
   try { if (agVar) fm.writeString(dosya("bakis"), String(simdi)); else bakis = Number(oku("bakis")) || 0; } catch (e) { console.error(e); }
 
-  // Oka basıldı mı? iOS widget'ı istenen saatten önce kendiliğinden yenilemez: kod erken çalıştıysa biri istemiştir (args.widgetAction boş geldiği için)
+  // Oka basıldı mı? iOS widget'ı istenen saatten önce kendiliğinden yenilemez: kod erken çalıştıysa biri istemiştir (çizim çalışmasında args.widgetAction boştur)
   const kayitYolu = dosya("istek-" + boy);
   let kayit = {}, mesaj = null;
   try { kayit = JSON.parse(oku("istek-" + boy)) || {}; } catch (e) { /* bozuk kayıt: ilk çizim gibi */ }
-  if (!hata && config.runsInWidget && (args.widgetAction || simdi < kayit.istek - 3000)) {
+  if (!hata && config.runsInWidget && simdi < kayit.istek - 3000) {
     const kucukBoy = boy === "small", yeni = kayit.at && kayit.at !== d.at;
     // Scriptable basınca kodu iki kez çalıştırabilir: birkaç saniye önceki mesaj korunur
     mesaj = simdi - kayit.an < 15000 && kayit.mesaj ? kayit.mesaj
@@ -96,6 +105,7 @@ async function ciz(veri, boy, site, hata) {
       : eski ? { m: kucukBoy ? "Yeni yok" : "Yeni veri yok", s: "clock", y: "flat" }
       : { m: "Güncel", s: "checkmark", y: "up" };
   }
+  if (!hata) iz.sonuc = mesaj ? mesaj.m : agVar ? "tamam" : "ağ yok";
 
   const w = new ListWidget();
   w.backgroundColor = ZEMIN;
@@ -215,7 +225,8 @@ async function ciz(veri, boy, site, hata) {
   const IC = 16, USTU = 14, SERIT_ALERT = uzun ? 44 : boy === "small" ? 34 : 36, UST = alertli ? 5 : IC; // alert şeridinin üstü ve boyu; başlığın üstündeki boşluk
   const SERIT_YERI = alertli ? USTU + SERIT_ALERT + UST - IC : 0; // şeridin başlıktan önce kapladığı ek yer
   const tarih = at ? ist(at).getUTCDate() + " " + AYLAR[ist(at).getUTCMonth()] : "Bülten";
-  w.setPadding(0, IC, IC, IC); // üst boşluk başlığın içinde: düğmenin dokunma alanı widget'ın kenarına kadar uzar
+  const onizleme = config.runsInApp && uzun;
+  w.setPadding(0, IC, onizleme ? 3 : IC, IC); // üst boşluk başlığın içinde: düğmenin dokunma alanı widget'ın kenarına kadar uzar
   const notYaz = (yer, en, punto) => { const m = notlar.find(m => enOf(m, punto) <= en) || notlar[notlar.length - 1]; koy(yer, m, Math.max(8, Math.min(punto, en / enOf(m, 1))), "normal", GRI, 0.8); };
   const dipNot = (en, yuk) => { const s = kutu(w, en, yuk); s.bottomAlignContent(); notYaz(s, en - 8, 10); s.addSpacer(); };
   // Alert şeridi, widget'ın en üstünde: önce toplam ve dağılım, altında metrikler. Sığmayanlar "+2" diye yazılır, toplam her zaman doğrudur.
@@ -261,7 +272,7 @@ async function ciz(veri, boy, site, hata) {
   };
   if (alertli) { w.addSpacer(USTU); alertSeridi((boy === "small" ? kucuk : genis) - 2 * IC); }
   // Başlık: bültenin günü, yenile oku, siteye son bakılan saat. Tamamı yenile düğmesidir (Scriptable 1.8).
-  // setAction yalnız ölçülü ve arka planlı kutuda çalışır; args.widgetAction telefonda boş gelir, basıldığı koddan anlaşılmaz
+  // setAction yalnız ölçülü ve arka planlı kutuda çalışır
   const baslik = (yer, en, yuk) => {
     const dis = kutu(yer, en, UST + yuk, true), o = uzun ? 13 : 11, notu = !alertli && notlar.length && (boy === "medium" || (uzun && en > 200)); // not başlığın sağına yalnız bu boylarda sığar
     dis.backgroundColor = new Color("#FFFFFF", 0.01); // görünmez
@@ -296,15 +307,8 @@ async function ciz(veri, boy, site, hata) {
       }
     } catch (e) { console.error(e); } // düğme desteklenmiyorsa ok çizilmez, saat yine yazar
     if (bakis && !(notu && !uzun)) koy(s, iki(ist(bakis).getUTCHours()) + ":" + iki(ist(bakis).getUTCMinutes()), uzun ? 12 : 11, "normal", GRI);
-    if (config.runsInApp && uzun) { // yalnız önizlemede: ana ekrandaki son çalışma
-      let z = null;
-      try { z = JSON.parse(oku("iz")); } catch (e) { /* bozuk kayıt */ }
-      const saat = z ? iki(ist(z.bas).getUTCHours()) + ":" + iki(ist(z.bas).getUTCMinutes()) : "";
-      s.addSpacer(8);
-      koy(s, !z ? "ana ekran: kayıt yok" : "ana ekran " + saat + (z.hata ? " hata: " + z.hata : z.son ? " tamam" : " yarıda kaldı"), 11, "normal", GRI, 0.6);
-    }
     s.addSpacer();
-    if (notu) notYaz(s, en - 8 - enOf(tarih, uzun ? 15 : 12) - 9 - o - (uzun ? enOf("00:00", 12) : 0) - (config.runsInApp && uzun ? 120 : 0), 10);
+    if (notu) notYaz(s, en - 8 - enOf(tarih, uzun ? 15 : 12) - 9 - o - (uzun ? enOf("00:00", 12) : 0), 10);
   };
 
   if (boy === "small") {
@@ -398,5 +402,13 @@ async function ciz(veri, boy, site, hata) {
   }
   cizgi(en, olcu[2]); serit(piyasalar, olcu[1]);
   if (DIP) dipNot(en, DIP);
+  if (onizleme) { // alt boşlukta: ana ekranın son yenilemeleri
+    let z = [];
+    try { z = [].concat(JSON.parse(oku("iz")) || []).filter(x => x && x.bas).sort((a, b) => b.bas - a.bas); } catch (e) { /* bozuk kayıt */ }
+    const an = t => [ist(t).getUTCHours(), ist(t).getUTCMinutes(), ist(t).getUTCSeconds()].map(iki).join(":"), ayri = new Set(z.map(x => x.ayar || "")).size > 1;
+    const s = kutu(w, en, 13);
+    koy(s, "Ana ekran: " + (z.map(x => an(x.bas) + (x.boy && x.boy !== boy ? " " + x.boy : "") + (ayri ? " [" + (x.ayar || "") + "]" : "") + " " + (x.hata ? "hata: " + x.hata : x.son ? x.sonuc || "tamam" : "yarıda kaldı")).join(", ") || "kayıt yok"), 9, "normal", GRI, 0.5);
+    s.addSpacer();
+  }
   return w;
 }

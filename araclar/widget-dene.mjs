@@ -1,5 +1,5 @@
 // Widget'ı telefonsuz çizer: Scriptable'ı taklit eder, telefon-kodu.js dosyasını gerçek zincirle çalıştırır, sonucu PNG yazar.
-// Kullanım: node araclar/widget-dene.mjs çıktı.png [small|medium|large|extraLargePortrait|accessoryRectangular] [ekran boyu: 956 932 912 896 874 852 844 812 736 667] [açık|koyu] [Parameter, örneğin 1H] [eski|boş|geçmişyok|ağyok|düğme|düğme-yeni|düğme-eski|düğme-ağyok|eskisürüm|uzuncümle|kısacümle|cümlesiz|getirisiz|okumahatası|çökme|uygulama]
+// Kullanım: node araclar/widget-dene.mjs çıktı.png [small|medium|large|extraLargePortrait|accessoryRectangular] [ekran boyu: 956 932 912 896 874 852 844 812 736 667] [açık|koyu] [Parameter, örneğin 1H] [eski|boş|geçmişyok|ağyok|düğme|düğme-tek|düğme-hep|düğme-yeni|düğme-eski|düğme-ağyok|eskisürüm|uzuncümle|kısacümle|cümlesiz|getirisiz|okumahatası|çökme|uygulama|uygulama-kayıtlı]
 // Alert'leri örnek veriyle denemek için: python3 araclar/alert-dene.py karışık /tmp/ornek && VERI=/tmp/ornek node araclar/widget-dene.mjs çıktı.png
 // Çıktıda "tasan" ve "kesilen" boş olmalı; "kisalan" yalnız uzun haber notları olabilir. Yazı tipi Inter, gerçek telefondaki SF Pro biraz daha dardır.
 import fs from "node:fs";import path from "node:path";import{KLASOR as klasor,tarayici}from"./ortak.mjs";
@@ -38,7 +38,10 @@ let sonuc,agYok=senaryo==="ağyok";const Script={setWidget:w=>sonuc=w,complete()
 const konsol={...console,error:e=>{uyari.push("KOD HATASI: "+(e?.stack||e));}};
 const G={Size,Point,Rect,Color,Font,Path,DrawContext,SFSymbol,ListWidget,Device,FileManager,Request,Script,config,args};Object.assign(globalThis,G);
 const kod=fs.readFileSync(path.join(klasor,"telefon-kodu.js"),"utf8");const calis=()=>new (Object.getPrototypeOf(async function(){}).constructor)("console",kod)(konsol);await calis();
-if(senaryo.startsWith("düğme")){if(senaryo.endsWith("yeni"))depo["/L/gunluk-bulten-istek-"+aile]=depo["/L/gunluk-bulten-istek-"+aile].replace(/"at":"[^"]*"/,'"at":"2026-01-01T00:00:00Z"');agYok=senaryo.endsWith("ağyok");await calis()} // basınca kod yeniden çalışır; telefonda args.widgetAction boş gelir
+// Oka basınca Scriptable kodu iki kez çalıştırır: işlem için (args.widgetAction dolu, çizimi ekrana gelmez), sonra çizim için (boş). "tek": yalnız ikincisi; "hep": işlem ikincide de dolu, bülten yine çizilmeli
+const bas=async tek=>{if(!tek){args.widgetAction={id:"yenile"};await calis();if(sonuc.ic.length>1)uyari.push("düğmenin ilk çalışması boşuna çizdi");if(senaryo!=="düğme-hep")args.widgetAction=null;await new Promise(r=>setTimeout(r,5))}await calis()};
+if(senaryo.startsWith("düğme")){if(senaryo.endsWith("yeni"))depo["/L/gunluk-bulten-istek-"+aile]=depo["/L/gunluk-bulten-istek-"+aile].replace(/"at":"[^"]*"/,'"at":"2026-01-01T00:00:00Z"');agYok=senaryo.endsWith("ağyok");await bas(senaryo.endsWith("tek"))}
+if(senaryo==="uygulama-kayıtlı"){await bas();Object.assign(config,{widgetFamily:null,runsInApp:true,runsInWidget:false});await calis()} // ana ekran çizildi, oka basıldı, sonra uygulamada önizleme açıldı
 const OLC={956:[170,364,382],932:[170,364,382],912:[170,364,382],896:[169,360,379],874:[162,342,358],852:[158,338,354],844:[158,338,354],812:[155,329,345],736:[157,348,351],667:[148,321,324]}[ekran];
 const [w,h]={small:[OLC[0],OLC[0]],medium:[OLC[1],OLC[0]],large:[OLC[1],OLC[2]],extraLargePortrait:ekran==="844"?[342,552]:[OLC[1],2*OLC[2]-OLC[0]],accessoryRectangular:[160,72],accessoryCircular:[72,72],accessoryInline:[234,26]}[aile];
 sonuc.size=new Size(w,h);
