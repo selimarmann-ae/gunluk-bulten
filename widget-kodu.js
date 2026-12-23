@@ -36,13 +36,29 @@ async function bulten(veri, boy, site) {
   let bakis = agVar ? simdi : 0;
   try { if (agVar) fm.writeString(dosya("bakis"), String(simdi)); else bakis = Number(fm.readString(dosya("bakis"))) || 0; } catch (e) { console.error(e); }
 
+  // Oka basıldı mı? iOS widget'ı istenen saatten önce kendiliğinden yenilemez: kod erken çalıştıysa biri istemiştir (args.widgetAction boş geldiği için)
+  const kayitYolu = dosya("istek-" + boy);
+  let kayit = {}, mesaj = null;
+  try { kayit = JSON.parse(fm.readString(kayitYolu)); } catch (e) { /* ilk çizim */ }
+  if (config.runsInWidget && (args.widgetAction || simdi < kayit.istek - 3000)) {
+    const kucukBoy = boy === "small", yeni = kayit.at && kayit.at !== d.at;
+    // Scriptable basınca kodu iki kez çalıştırabilir: birkaç saniye önceki mesaj korunur
+    mesaj = simdi - kayit.an < 15000 && kayit.mesaj ? kayit.mesaj
+      : !agVar ? { m: kucukBoy ? "Ağ yok" : "Bağlantı yok", s: "wifi.slash", y: "flat" }
+      : yeni ? { m: kucukBoy ? "Yeni" : "Yeni bülten", s: "checkmark", y: "up" }
+      : eski ? { m: kucukBoy ? "Yeni yok" : "Yeni veri yok", s: "clock", y: "flat" }
+      : { m: "Güncel", s: "checkmark", y: "up" };
+  }
+
   const w = new ListWidget();
   w.backgroundColor = ZEMIN;
   w.url = site;
   // iOS'tan en erken yenileme isteği: sabah 07:45-10:00 arası ve veri eskiyken 15 dakika, diğer saatlerde 1 saat. Hafta içi 07:45 atlanmaz
   const dk = ist(simdi).getUTCHours() * 60 + ist(simdi).getUTCMinutes(), haftaIci = ![0, 6].includes(ist(simdi).getUTCDay());
   const bekliyor = eski || (haftaIci && dk >= 465 && dk < 600 && gunu(at) !== gunu(simdi));
-  w.refreshAfterDate = new Date(simdi + (bekliyor ? 15 : haftaIci && dk < 465 ? Math.min(60, 465 - dk) : 60) * 60000);
+  const istek = simdi + (mesaj ? 1 : bekliyor ? 15 : haftaIci && dk < 465 ? Math.min(60, 465 - dk) : 60) * 60000; // mesaj bir dakika sonra kalkar
+  w.refreshAfterDate = new Date(istek);
+  if (config.runsInWidget) try { fm.writeString(kayitYolu, JSON.stringify({ istek, at: d.at, mesaj, an: mesaj && mesaj === kayit.mesaj ? kayit.an : simdi })); } catch (e) { console.error(e); }
 
   // Yerleşim parçaları. Her kutunun ölçüsü bellidir, böylece hiçbir satır diğerini itmez
   const KALIN = { normal: "regularSystemFont", orta: "mediumSystemFont", yari: "semiboldSystemFont" };
@@ -147,6 +163,19 @@ async function bulten(veri, boy, site) {
     dis.addSpacer(IC);
     const s = kutu(dis, en, yuk);
     koy(s, tarih, uzun ? 15 : 12, "yari");
+    if (mesaj) { // oka basıldı: ok ve saat bir dakikalığına yeşil bir etikete dönüşür, geçişi iOS canlandırır
+      s.addSpacer(boy === "small" ? 4 : 6);
+      const etiket = s.addStack(), up = mesaj.y === "up", p = 11;
+      etiket.layoutHorizontally(); etiket.centerAlignContent();
+      etiket.setPadding(uzun ? 3 : 1, 6, uzun ? 3 : 1, 7);
+      etiket.cornerRadius = 10; etiket.backgroundColor = up ? renk("#34C759", "#30D158", 0.16, 0.2) : renk("#767680", "#767680", 0.14, 0.3);
+      const im = SFSymbol.named(mesaj.s); im.applySemiboldWeight();
+      const i = etiket.addImage(im.image); i.imageSize = new Size(p - 1, p - 1); i.tintColor = YAZI_RENGI[mesaj.y];
+      etiket.addSpacer(3); koy(etiket, mesaj.m, p, "yari", YAZI_RENGI[mesaj.y]);
+      if (typeof dis.setAction === "function") try { dis.setAction("Bülteni yenile", { id: "yenile" }); } catch (e) { console.error(e); }
+      s.addSpacer();
+      return;
+    }
     if (eski) { s.addSpacer(4); koy(s, "eski", uzun ? 12 : 11, "yari", YAZI_RENGI.down); }
     s.addSpacer(6);
     try {
