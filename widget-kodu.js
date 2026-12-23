@@ -268,7 +268,7 @@ async function ciz(veri, boy, site, hata, iz) {
   // Başlık: bültenin günü, yenile oku, siteye son bakılan saat. Tamamı yenile düğmesidir (Scriptable 1.8).
   // setAction yalnız ölçülü ve arka planlı kutuda çalışır
   const baslik = (yer, en, yuk) => {
-    const dis = kutu(yer, en, UST + yuk, true), o = uzun ? 13 : 11, notu = !alertli && notlar.length && boy === "medium"; // not başlığa yalnız orta boyda yazılır
+    const dis = kutu(yer, en, UST + yuk, true), o = uzun ? 13 : 11, notu = !alertli && notlar.length && boy === "medium" && !(eski && mesaj); // not başlığa yalnız orta boyda yazılır; kırmızı "eski" ve sonuç varken sığmaz
     dis.backgroundColor = new Color("#FFFFFF", 0.01); // görünmez
     dis.addSpacer(UST);
     const s = kutu(dis, en, yuk);
@@ -291,7 +291,8 @@ async function ciz(veri, boy, site, hata, iz) {
       } catch (e) { console.error(e); }
     };
     if (sagda) s.addSpacer(); else { s.addSpacer(6); ok(); }
-    if (mesaj) {
+    const isaretli = mesaj && !(notu && en < 165); // dar ekranda sonucu yalnız renk gösterir
+    if (isaretli) {
       const im = SFSymbol.named(mesaj.s); im.applySemiboldWeight();
       const i = s.addImage(im.image); i.imageSize = new Size(p - 2, p - 2); i.tintColor = YAZI_RENGI[mesaj.y]; s.addSpacer(3);
       if (sonuc) { koy(s, sonuc, p, "yari", YAZI_RENGI[mesaj.y]); s.addSpacer(4); }
@@ -299,7 +300,7 @@ async function ciz(veri, boy, site, hata, iz) {
     if (an) koy(s, an, p, mesaj ? "yari" : "normal", mesaj ? YAZI_RENGI[mesaj.y] : GRI);
     if (sagda) { ok(); return; }
     s.addSpacer();
-    if (notu) notYaz(s, en - 8 - enOf(gunAdi, 12) - 9 - o - (mesaj ? p + 1 : 0) - enOf(an, p) - (eski ? 4 + enOf("eski", 11) : 0), 10);
+    if (notu) notYaz(s, en - 8 - enOf(gunAdi, 12) - 9 - o - (isaretli ? p + 1 : 0) - enOf(an, p) - (eski ? 4 + enOf("eski", 11) : 0), 10);
   };
 
   if (boy === "small") {
