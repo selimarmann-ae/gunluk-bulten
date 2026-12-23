@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Grafiklerin geçmişini tutar: gecmis.json
+"""Grafiklerin geçmişini, tahvillerin getirisini ve günün cümlesini tutar: gecmis.json
 Kullanım: python3 gecmis.py        doviz.com'dan 7 değerin son bir ayını okur, geçmişi yeniler, günün değerlerini yazar
-          python3 gecmis.py ekle   data.json bittikten sonra: kalan değerleri geçmişe ekler, liste ile grafiği karşılaştırır
+          python3 gecmis.py ekle   data.json bittikten sonra: kalan değerleri ve getirileri ekler, günün cümlesini yazar, liste ile grafiği karşılaştırır
 Bozuk veya şüpheli veri dosyaya hiç yazılmaz, eski geçmiş kalır.
 Çıkış kodu 0: dosya sağlam. 1: hiçbir şey eklenemedi, nedeni "hata" alanında."""
 import datetime as dt, html, json, os, re, subprocess, sys, tempfile
 from decimal import ROUND_HALF_UP, Decimal
+from statistics import median
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, KLASOR)
 sys.dont_write_bytecode = True
-from tahvil import LISTELER, TAHVILLER, bultenler, fiyatlar, gunluk, indir  # noqa: E402
+from tahvil import LISTELER, TAHVILLER, bultenler, fiyatlar, getiriler, gunluk, indir  # noqa: E402
 
 GECMIS, VERI = os.path.join(KLASOR, "gecmis.json"), os.path.join(KLASOR, "data.json")
 SAKLA = 66  # iş günü, yaklaşık üç ay
@@ -25,7 +26,8 @@ DOVIZ = {
     "USD/TRY": ("https://kur.doviz.com/serbest-piyasa/amerikan-dolari/tarihsel-veri", "piyasa", 0.12),
     "Altın": ("https://altin.doviz.com/ons/tarihsel-veri", "piyasa", 0.15),
 }
-SIRA = [t[0] for t in TAHVILLER] + ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS", "BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]
+TAHVIL = [t[0] for t in TAHVILLER]
+SIRA = TAHVIL + ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS", "BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]
 
 
 def bugun(at=None):
@@ -88,20 +90,21 @@ def degisim(tur, son, once):
 
 
 def ac():
-    """gecmis.json -> {ad: {gün: değer}}"""
+    """gecmis.json -> değerler {ad: {gün: değer}}, tahvil getirileri {ad: {gün: %}}, günün cümlesi"""
     try:
         with open(GECMIS, encoding="utf-8") as f:
             d = json.load(f)
-        return {ad: {g: v for g, v in zip(d["gunler"], d["seriler"].get(ad, [])) if v is not None} for ad in SIRA}
+        oku_ = lambda grup, ad: {g: v for g, v in zip(d["gunler"], d.get(grup, {}).get(ad, [])) if v is not None}
+        return {ad: oku_("seriler", ad) for ad in SIRA}, {ad: oku_("getiriler", ad) for ad in TAHVIL}, d.get("cumle")
     except (OSError, ValueError, KeyError):
-        return {ad: {} for ad in SIRA}
+        return {ad: {} for ad in SIRA}, {ad: {} for ad in TAHVIL}, None
 
 
-def kaydet(seriler):
+def kaydet(seriler, getiri, cumle):
     gunler = sorted({g for s in seriler.values() for g in s if dt.date.fromisoformat(g).weekday() < 5})[-SAKLA:]
-    satir = lambda ad: "  " + json.dumps(ad, ensure_ascii=False) + ": " + json.dumps([seriler[ad].get(g) for g in gunler], separators=(",", ":"))
+    grup = lambda s: "{\n" + ",\n".join("  " + json.dumps(ad, ensure_ascii=False) + ": " + json.dumps([v.get(g) for g in gunler], separators=(",", ":")) for ad, v in s.items()) + "\n }"
     metin = ('{\n "at": "' + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + '",\n "gunler": ' + json.dumps(gunler, separators=(",", ":"))
-             + ',\n "seriler": {\n' + ",\n".join(satir(ad) for ad in SIRA) + "\n }\n}\n")
+             + ',\n "seriler": ' + grup(seriler) + ',\n "getiriler": ' + grup(getiri) + ',\n "cumle": ' + json.dumps(cumle, ensure_ascii=False) + "\n}\n")
     json.loads(metin)
     with open(GECMIS + ".yeni", "w", encoding="utf-8") as f:
         f.write(metin)
@@ -116,7 +119,7 @@ def bitir(hata=None, **alan):
 
 def oku():
     """Sabahın ilk adımı: doviz.com tabloları"""
-    seriler, degerler, okunamayan, bitis = ac(), {}, {}, bugun()
+    (seriler, getiri, cumle), degerler, okunamayan, bitis = ac(), {}, {}, bugun()
     with tempfile.TemporaryDirectory() as t:
         for ad, (adres, tur, _) in DOVIZ.items():
             try:
@@ -136,7 +139,7 @@ def oku():
             degerler[ad] = {"value": ("%" if tur == "faiz" else "") + yaz(yeni[son], 2), "change": metin, "dir": yon, "tarih": son, "onceki": once}
     if not degerler:
         bitir("doviz.com okunamadı", okunamayan=okunamayan)
-    kaydet(seriler)
+    kaydet(seriler, getiri, cumle)
     bitir(degerler=degerler, okunamayan=okunamayan)
 
 
@@ -167,37 +170,102 @@ def onceki_gun(g, kapali=lambda x: False):
     return g.isoformat()
 
 
-def eksik_tahviller(seriler):
-    """Son 12 iş gününde atlanmış Gedik bülteni varsa indirip okur"""
-    ilk = seriler[TAHVILLER[0][0]]
+def eksik_bultenler(seriler, getiri):
+    """Son 12 iş gününde fiyatı veya getirisi eksik kalmış Gedik bülteni varsa indirip okur. En yeni bültenin getirisi de buradan gelir"""
+    ilk, gunler, eklenen, uyari = seriler[TAHVIL[0]], [], [], []
     if not ilk:
-        return []
-    son, gunler = dt.date.fromisoformat(max(ilk)), []
-    g = son
-    for _ in range(12):
-        g = dt.date.fromisoformat(onceki_gun(g))
-        if g.isoformat() not in ilk and g.isoformat() > min(ilk):
-            gunler.append(g.isoformat())
-    eklenen = []
+        return eklenen, uyari
+    gun = max(ilk)
+    for _ in range(13):
+        if gun >= min(ilk) and any(gun not in s[ad] for s in (seriler, getiri) for ad in TAHVIL):
+            gunler.append(gun)
+        gun = onceki_gun(dt.date.fromisoformat(gun))
     with tempfile.TemporaryDirectory() as t:
-        if not gunler or not indir(LISTELER[-1], f"{t}/l"):
-            return []
-        with open(f"{t}/l", encoding="utf-8", errors="replace") as f:
-            liste = bultenler(f.read())
+        liste = {}
+        for adres in LISTELER if gunler else []:
+            if indir(adres, f"{t}/l"):
+                with open(f"{t}/l", encoding="utf-8", errors="replace") as f:
+                    liste.update(bultenler(f.read()))
         for gun in [x for x in gunler if x in liste][:4]:
-            if indir(liste[gun], f"{t}/b.pdf"):
-                r = subprocess.run(["pdftotext", "-layout", f"{t}/b.pdf", "-"], capture_output=True, text=True)
-                bulunan = fiyatlar(r.stdout)
-                if len(bulunan) == len(TAHVILLER):
-                    for ad, fiyat in bulunan.items():
-                        seriler[ad][gun] = sayi(fiyat)
-                    eklenen.append(gun)
-    return eklenen
+            if not indir(liste[gun], f"{t}/b.pdf"):
+                continue
+            metin = subprocess.run(["pdftotext", "-layout", f"{t}/b.pdf", "-"], capture_output=True, text=True).stdout
+            fiyat = fiyatlar(metin)
+            if len(fiyat) < len(TAHVIL):
+                continue
+            for ad, v in getiriler(metin, gun).items():
+                getiri[ad][gun] = v
+            for ad in TAHVIL:
+                if seriler[ad].setdefault(gun, sayi(fiyat[ad])) != sayi(fiyat[ad]):
+                    uyari.append(f"{ad}: listede {yaz(seriler[ad][gun], 3)}, {gun} bülteninde {fiyat[ad]}")
+            eklenen.append(gun)
+    return eklenen, uyari
+
+
+# Günün cümlesi. Bugün hangi hareket olağan dışıydı? Cümleyi kural yazar: her hareket, o değerin son bir aydaki
+# olağan günlük hareketine bölünür. Bir ayın en yükseği veya en düşüğü ile tahviller ek puan alır, en çok iki değer söylenir.
+CUMLE_ADI = {"GDZ Elektrik": "GDZ", "ADM Elektrik": "ADM", "Aydem Yen.": "Aydem Yenilenebilir", "USD 5Y": "ABD 5 yıllık faizi",
+             "TL 2Y": "2 yıllık TL faizi", "TL 10Y": "10 yıllık TL faizi", "USD/TRY": "Dolar/TL"}
+KUCUK = {"tahvil": 0.4, "faiz": 8, "cds": 4, "piyasa": 0.8}  # puan, baz puan, baz puan, yüzde: bundan küçük hareket söylenmez
+
+
+def cumle_turu(ad):
+    return "tahvil" if ad in TAHVIL else "cds" if ad == "CDS" else "faiz" if DOVIZ.get(ad, ("", ""))[1] == "faiz" else "piyasa"
+
+
+def hareket(tur, once, son):
+    return (son / once - 1) * 100 if tur == "piyasa" else (son - once) * (100 if tur == "faiz" else 1)
+
+
+def onem(tur, fark, seri):
+    """seri: {gün: değer}, son gün dahil. Dönen: (önem puanı, cümlenin eki)"""
+    son = max(seri)
+    ay = [seri[g] for g in sorted(seri) if g >= (dt.date.fromisoformat(son) - dt.timedelta(31)).isoformat()]
+    if len(ay) < 8:
+        return 0, ""
+    olagan = max(median(abs(hareket(tur, a, b)) for a, b in zip(ay[:-2], ay[1:-1])), KUCUK[tur] / 2)
+    ek = "" if len(ay) < 13 or abs(fark) < KUCUK[tur] / 2 else ", bir ayın en yükseğinde" if ay[-1] >= max(ay) else ", bir ayın en düşüğünde" if ay[-1] <= min(ay) else ""
+    buyuk = abs(fark) >= KUCUK[tur]
+    return (abs(fark) / olagan if buyuk else 0) + (1.2 if ek else 0) + (0.8 if buyuk and tur == "tahvil" else 0), ek
+
+
+def gunun_cumlesi(d, seriler, tarihler):
+    """tarihler: {ad: data.json'daki değerin günü}. Yalnız son iş gününe ait yeni değerler söylenir. Yeterli veri yoksa None"""
+    son_gun, olaylar, yeni = onceki_gun(bugun(d["at"])), [], 0
+    for ad in SIRA:
+        tur, gunler = cumle_turu(ad), sorted(seriler[ad])
+        if tur == "tahvil":
+            if len(gunler) < 2 or gunler[-1] < son_gun:
+                continue
+            fark = seriler[ad][gunler[-1]] - seriler[ad][gunler[-2]]
+            miktar = yaz(abs(fark), 2) + " puan"
+        else:  # sayı listedekiyle aynı olsun diye data.json'dan alınır
+            r = next((x for x in d["rates"] + d["markets"] if re.sub(r" \d\d\.\d\d$", "", x["name"]) == ad), None)
+            if not r or not r["change"] or tarihler.get(ad, "") < son_gun or not gunler or gunler[-1] != tarihler[ad]:
+                continue
+            yeni += 1
+            fark = sayi(r["change"].replace(" bp", "")) * (-1 if r["dir"] == "down" else 1)
+            miktar = r["change"].replace(" bp", " baz puan")
+        puan, ek = onem(tur, fark, seriler[ad])
+        if puan >= 1.3:
+            olaylar.append((puan, f"{CUMLE_ADI.get(ad, ad)} {miktar} {'yükseldi' if fark > 0 else 'düştü'}", ek))
+    olaylar.sort(key=lambda o: -o[0])
+    if not olaylar and yeni < 6:
+        return None
+    if not olaylar:
+        adaylar = ["Sakin bir gün, hiçbir değer olağanın dışına çıkmadı.", "Sakin bir gün."]
+    else:
+        (_, a, a_ek), (_, b, b_ek) = (olaylar + [(0, "", "")])[:2]
+        adaylar = [f"{a}{a_ek}.", f"{a}."]
+        if b:
+            adaylar = ([f"{a}{a_ek}. {b}{b_ek}.", f"{a}{a_ek}. {b}."] if a_ek or b_ek else []) + [f"{a}, {b}."] + adaylar
+    not_ = "" if max(seriler[TAHVIL[0]], default="") >= son_gun else "Tahvillerde yeni fiyat yok."
+    return {"at": d["at"], "metin": next((x for x in adaylar if len(x) + len(not_) <= 83), adaylar[-1]), "not": not_}  # widget'ta iki satıra sığar
 
 
 def ekle():
-    """Son adım: data.json'daki günün değerleri"""
-    seriler, uyari = ac(), []
+    """Son adım: data.json'daki günün değerleri, tahvillerin getirisi ve günün cümlesi"""
+    (seriler, getiri, _), uyari, tarihler = ac(), [], {}
     with open(VERI, encoding="utf-8") as f:
         d = json.load(f)
     bu = bugun(d["at"])
@@ -216,18 +284,27 @@ def ekle():
             g, a = map(int, r["name"][-5:].split("."))
             t = dt.date(bu.year, a, g)
             gun = (t if t <= bu else dt.date(bu.year - 1, a, g)).isoformat()
-        s = seriler[ad]
+        s, tarihler[ad] = seriler[ad], gun
         if ad not in DOVIZ or not s or max(s) < gun:
             s[gun] = v
         elif abs(v / s[max(s)] - 1) > 0.002:  # doviz.com'dan okunan geçmiş esastır, liste ondan sapmamalı
             uyari.append(f"{ad}: listede {r['value']}, grafiğin son günü ({max(s)}) {yaz(s[max(s)], 2)}")
-    eklenen = eksik_tahviller(seriler)
-    gunler = kaydet(seriler)
+    eklenen, bulten_uyari = eksik_bultenler(seriler, getiri)
+    uyari += bulten_uyari
+    for b in d["bonds"]:
+        if b["price"] and d["bultenGunu"] not in getiri[b["name"]]:
+            uyari.append(f"{b['name']}: {d['bultenGunu']} getirisi okunamadı, boş kalır")
+    try:
+        cumle = gunun_cumlesi(d, seriler, tarihler)
+    except (ValueError, TypeError, KeyError, ZeroDivisionError) as e:  # cümle yazılamazsa bülten cümlesiz çıkar
+        cumle = None
+        uyari.append(f"günün cümlesi yazılamadı: {e!r}")
+    gunler = kaydet(seriler, getiri, cumle)
     son_ay = [g for g in gunler if g >= (dt.date.fromisoformat(gunler[-1]) - dt.timedelta(31)).isoformat()]
     for ad in SIRA:
         if len([g for g in son_ay if g in seriler[ad]]) < 2:
             uyari.append(f"{ad}: son bir ayda iki günden az veri var, grafiği çizilmez")
-    bitir(ozet={ad: f"son {max(seriler[ad], default='yok')}, bir ayda {sum(g in seriler[ad] for g in son_ay)} gün" for ad in SIRA}, eklenen_bultenler=eklenen, uyari=uyari)
+    bitir(ozet={ad: f"son {max(seriler[ad], default='yok')}, bir ayda {sum(g in seriler[ad] for g in son_ay)} gün" for ad in SIRA}, cumle=cumle, eklenen_bultenler=eklenen, uyari=uyari)
 
 
 if __name__ == "__main__":

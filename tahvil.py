@@ -3,7 +3,7 @@
 Kullanım: python3 tahvil.py            en yeni bülteni bulur, indirir, JSON yazar
           python3 tahvil.py dosya.txt  sınama: hazır metni okur
 Çıkış kodu 0: üç fiyat da okundu. 1: okunamadı, nedeni "hata" alanında."""
-import html, json, re, subprocess, sys, tempfile, urllib.parse
+import datetime as dt, html, json, re, subprocess, sys, tempfile, urllib.parse
 
 LISTELER = [
     "https://gedik.com/analiz/rapor-ve-analizler/yurt-disi-piyasa-rapor-ve-analizleri?categoryName=Eurobond-Fiyat-B%C3%BClteni",
@@ -45,6 +45,25 @@ def fiyatlar(metin):
                     sonuc[ad] = f"{a:.3f}".replace(".", ",")
                     break
             break
+    return sonuc
+
+
+def getiriler(metin, tarih):
+    """Alış getirileri (yıllık, %): {ad: sayı}. "pdftotext -layout" metninde alış fiyatının solundaki sayıdır.
+    Satış getirisiyle ve kuponla vadeden yapılan kaba hesapla sınanır; tutmayan yazılmaz."""
+    sonuc, alislar = {}, fiyatlar(metin)
+    for ad, bas, vade, kupon in TAHVILLER:
+        satir = next((x for x in metin.splitlines() if bas in x and vade in x and kupon in x), "")
+        s = [float(x) for x in re.findall(r"(?<![\d./,])\d{1,3}\.\d{3}(?![\d./,])", satir)]  # kupon, getiri, alış, satış, satış getirisi
+        alis = float(alislar.get(ad, "0").replace(",", "."))
+        i = s.index(alis) if alis in s else 0
+        if i < 2 or len(s) < i + 3:
+            continue
+        getiri, satis_getirisi = s[i - 1], s[i + 2]
+        yil = (dt.datetime.strptime(vade, "%d/%m/%Y").date() - dt.date.fromisoformat(tarih)).days / 365.25
+        kaba = (float(kupon) + (100 - alis) / yil) / (100 + alis) * 200
+        if 0 < getiri < satis_getirisi < getiri + 3 and abs(getiri - kaba) < max(2, kaba * 0.15):
+            sonuc[ad] = getiri
     return sonuc
 
 
