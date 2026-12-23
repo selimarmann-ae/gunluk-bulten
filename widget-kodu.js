@@ -2,7 +2,27 @@
 // Buradaki bir değişiklik telefona kendiliğinden ulaşır.
 // Bir parça telefonda hata verirse bülten sade haliyle (grafik, cümle ve düğme olmadan) yine çizilir; hatanın adı başlıkta yazar, ekran görüntüsünden anlaşılır
 async function bulten(veri, boy, site) {
-  try { return await ciz(veri, boy, site); } catch (e) { console.error(e); return ciz(veri, boy, site, e); }
+  // Ana ekrandaki her çalışmanın başı ve sonu telefona yazılır. Uygulamada açınca önizlemenin başlığında görünür: tamam, yarıda kaldı veya hata
+  const fm = FileManager.local(), yol = fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-iz"), iz = { bas: Date.now() };
+  const not = ek => { if (config.runsInWidget) try { fm.writeString(yol, JSON.stringify(Object.assign(iz, ek))); } catch (e) { console.error(e); } };
+  const dene = async b => {
+    try { return await ciz(veri, b, site); } catch (e) { console.error(e); iz.hata = String(e.message || e).slice(0, 60); return ciz(veri, b, site, e); }
+  };
+  // Uygulamada önizleme en uzun boyda açılır (iOS 27); widget'ın çizimi gerçek boyuyla denenmiş olur
+  if (config.runsInApp && boy === "large") try {
+    const w = await dene("extraLargePortrait");
+    if (typeof w.presentExtraLargePortrait === "function") {
+      const goster = async () => {
+        try { await w.presentExtraLargePortrait(); } catch (e) { console.error(e); await (await dene("large")).presentLarge(); }
+      };
+      w.presentLarge = goster;
+      if (w.presentLarge === goster) return w;
+    }
+  } catch (e) { console.error(e); }
+  not({});
+  const w = await dene(boy);
+  not({ son: Date.now() });
+  return w;
 }
 async function ciz(veri, boy, site, hata) {
   const SAAT = 3600000, GUN = 24 * SAAT, iki = n => String(n).padStart(2, "0"), ist = t => new Date(t + 3 * SAAT); // İstanbul: UTC+3
@@ -200,6 +220,13 @@ async function ciz(veri, boy, site, hata) {
       }
     } catch (e) { console.error(e); } // düğme desteklenmiyorsa ok çizilmez, saat yine yazar
     if (bakis) koy(s, iki(ist(bakis).getUTCHours()) + ":" + iki(ist(bakis).getUTCMinutes()), uzun ? 12 : 11, "normal", GRI);
+    if (config.runsInApp && uzun) { // yalnız önizlemede: ana ekrandaki son çalışma
+      let z = null;
+      try { z = JSON.parse(oku("iz")); } catch (e) { /* bozuk kayıt */ }
+      const saat = z ? iki(ist(z.bas).getUTCHours()) + ":" + iki(ist(z.bas).getUTCMinutes()) : "";
+      s.addSpacer(8);
+      koy(s, !z ? "ana ekran: kayıt yok" : "ana ekran " + saat + (z.hata ? " hata: " + z.hata : z.son ? " tamam" : " yarıda kaldı"), 11, "normal", GRI, 0.6);
+    }
     s.addSpacer();
   };
 
