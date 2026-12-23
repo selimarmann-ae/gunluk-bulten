@@ -15,6 +15,7 @@ Site: https://selimarmann-ae.github.io/gunluk-bulten/
 | `gecmis.py` | doviz.com'dan 7 değeri ve geçmişini okur; `python3 gecmis.py ekle` günün kalan değerlerini ve getirileri geçmişe ekler, günün cümlesini yazar, alert'leri hesaplar |
 | `kontrol.mjs` | Yayından önce `data.json` denetimi: `node kontrol.mjs` |
 | `araclar/` | Yayından önce deneme: `node araclar/site-dene.mjs`, `node araclar/widget-dene.mjs çıktı.png` ve `python3 araclar/alert-dene.py` (kurallar ve örnek senaryolar) |
+| `.github/workflows/alarm.yml` | Hafta içi 07:47 ve 11:47 alarmı: site güncel değilse GitHub e-posta gönderir. Kuralı `araclar/alarm.py` dosyasında. |
 | `yazi/` | Inter yazı tipi. Yalnız Apple dışı cihazlarda kullanılır; iPhone ve Mac kendi yazı tipini kullanır. |
 
 Sabahın sırası: `tahvil.py`, `gecmis.py`, haberler ve kalan değerler, `kontrol.mjs`, `gecmis.py ekle`, yayın.
