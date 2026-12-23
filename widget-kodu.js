@@ -1,6 +1,6 @@
 // Günlük Bülten widget'ının tasarımı. Telefondaki kısa kod bu dosyayı siteden okur.
 // Buradaki bir değişiklik telefona kendiliğinden ulaşır.
-// Bir parça telefonda hata verirse bülten sade haliyle (grafik, cümle ve düğme olmadan) yine çizilir; hatanın adı başlıkta yazar, ekran görüntüsünden anlaşılır
+// Bir parça telefonda hata verirse bülten sade haliyle (grafik ve cümle olmadan) yine çizilir; hatanın adı başlıkta yazar, ekran görüntüsünden anlaşılır
 async function bulten(veri, boy, site) {
   // Ana ekrandaki son dört çalışma telefona yazılır: başı, sonu, boyu, sonucu. Uygulamada açınca önizlemenin en altında görünür. Boy önemli:
   // telefonda birden çok bülten widget'ı olabilir, hepsi buraya yazar.
@@ -49,17 +49,22 @@ async function ciz(veri, boy, site, hata, iz) {
   const fm = FileManager.local(), dosya = ad => fm.joinPath(fm.libraryDirectory(), "gunluk-bulten-" + ad);
   const oku = ad => { try { return fm.fileExists(dosya(ad)) ? fm.readString(dosya(ad)) : null; } catch (e) { return null; } }; // olmayan dosya: null
   let agVar = false;
+  const oncekiAt = (() => { try { return Date.parse(JSON.parse(oku("veri")).at) || 0; } catch (e) { return 0; } })(); // telefonda saklanan son bülten (telefon-kodu.js yazar)
   const gecmis = hata ? null : await (async () => {
     const yol = dosya("gecmis"), coz = m => { const g = JSON.parse(m); if (!g.gunler.length || !g.seriler) throw 0; return g; };
     try {
       const r = new Request(site + "gecmis.json?t=" + simdi);
-      r.timeoutInterval = 6;
+      r.timeoutInterval = 4;
       const m = await r.loadString(), g = coz(m);
       agVar = true;
       fm.writeString(yol, m);
       return g;
     } catch (e) { try { return coz(oku("gecmis")); } catch (e2) { return null; } }
   })();
+
+  // gecmis.json'un ait olduğu bülten eldekinden yeniyse data.json inememiş demektir. data.json yenilendiyse gecmis.json inmese de siteye ulaşılmıştır
+  const yarim = !!gecmis && [gecmis.cumle, gecmis.alertler].some(x => x && Date.parse(x.at) > at);
+  agVar = (agVar || (!hata && !!oncekiAt && at > oncekiAt)) && !yarim;
 
   // Günün cümlesi ve tahvil getirileri. İkisi de yalnız bu bültene aitse gösterilir
   const cumle = gecmis && gecmis.cumle && gecmis.cumle.at === d.at ? [gecmis.cumle.metin, gecmis.cumle.not].map(yazi).filter(Boolean).join(" ") : "";
@@ -91,23 +96,34 @@ async function ciz(veri, boy, site, hata, iz) {
   let kayit = {}, mesaj = null;
   try { kayit = JSON.parse(oku("istek-" + boy)) || {}; } catch (e) { /* bozuk kayıt: ilk çizim gibi */ }
   if (!hata && config.runsInWidget && (args.widgetAction || simdi < kayit.istek - 3000)) {
-    const kucukBoy = boy === "small", yeni = kayit.at && kayit.at !== d.at;
-    // Scriptable basınca kodu iki kez çalıştırabilir: birkaç saniye önceki mesaj korunur
-    mesaj = simdi - kayit.an < 15000 && kayit.mesaj ? kayit.mesaj
-      : !agVar ? { m: kucukBoy ? "Ağ yok" : "Bağlantı yok", s: "wifi.slash", y: "flat" }
-      : yeni ? { m: kucukBoy ? "Yeni" : "Yeni bülten", s: "checkmark", y: "up" }
-      : eski ? { m: kucukBoy ? "Yeni yok" : "Yeni veri yok", s: "clock", y: "flat" }
+    const kucukBoy = boy === "small", kayitAt = Date.parse(kayit.at) || 0, yeni = kayitAt && at > kayitAt, geri = at < kayitAt; // geri: sunucu eski kopya verdi
+    mesaj = !agVar ? { m: kucukBoy ? "Ağ yok" : "Bağlantı yok", s: "wifi.slash", y: "flat" }
+      : yeni ? { m: kucukBoy ? "Yeni" : "Yeni bülten", s: "checkmark", y: "up", yeni: true }
+      : eski || geri ? { m: kucukBoy ? "Yeni yok" : "Yeni veri yok", s: "clock", y: "flat" }
       : { m: "Güncel", s: "checkmark", y: "up" };
+    // Scriptable basınca kodu iki kez çalıştırabilir: birkaç saniye önceki "Yeni bülten" ikinci çalışmada "Güncel"e dönmesin
+    if (mesaj.m === "Güncel" && kayit.mesaj && kayit.mesaj.yeni && simdi - kayit.an < 15000) mesaj = kayit.mesaj;
   }
   if (!hata) iz.sonuc = mesaj ? mesaj.m : agVar ? "tamam" : "ağ yok";
 
   const w = new ListWidget();
   w.backgroundColor = ZEMIN;
   w.url = site;
-  // iOS'tan en erken yenileme isteği: sabah 07:45-10:00 arası ve veri eskiyken 15 dakika, diğer saatlerde 1 saat. Hafta içi 07:45 atlanmaz
-  const dk = ist(simdi).getUTCHours() * 60 + ist(simdi).getUTCMinutes(), haftaIci = ![0, 6].includes(ist(simdi).getUTCDay());
-  const bekliyor = eski || (haftaIci && dk >= 465 && dk < 600 && gunu(at) !== gunu(simdi));
-  const istek = simdi + (bekliyor || hata || (mesaj && !agVar) ? 15 : haftaIci && dk < 465 ? Math.min(60, 465 - dk) : 60) * 60000;
+  // iOS'tan en erken yenileme isteği. iOS günde sınırlı sayıda yenileme verir, çoğu yeni verinin geldiği sabaha ayrılır (saatler İstanbul):
+  // - bülten bekleniyorsa 15 dakika, 12:30'dan sonra ve hafta sonu 1 saat (o saatlerde görev çalışmaz)
+  // - bugünün bülteni varsa saatte bir. Tahvil bülteni veya CDS eskiyse 09:45, 10:45 ve 11:45'te: görevin yayınları 40 geçe siteye çıkar
+  // - 12:30'dan sonra 4 saatte bir. Gece ve hafta sonu bir sonraki iş günü 07:05'te
+  const dk = ist(simdi).getUTCHours() * 60 + ist(simdi).getUTCMinutes(), haftaIci = ![0, 6].includes(ist(simdi).getUTCDay()), SABAH = 425, OGLEN = 750;
+  const bekliyor = eski || yarim || (haftaIci && dk >= SABAH && dk < 600 && gunu(at) !== gunu(simdi));
+  const cds = faizler.map(r => / (\d\d)\.(\d\d)$/.exec(yazi(r.name))).find(Boolean), eksik = yazi(d.bultenGunu) < gunu(simdi) || (!!cds && yazi(d.gun).slice(5) !== cds[2] + "-" + cds[1]);
+  const sabah = (() => { let t = simdi - (dk - SABAH) * 60000 - simdi % 60000; if (t <= simdi) t += GUN; while ([0, 6].includes(ist(t).getUTCDay())) t += GUN; return t; })();
+  const yayin = eksik && [585, 645, 705].find(t => t > dk + 2 && t - dk <= 60); // 09:45, 10:45, 11:45
+  const ara = m => simdi + m * 60000;
+  const istek = hata || (mesaj && !agVar) ? ara(15)
+    : bekliyor ? ara(haftaIci && dk < OGLEN ? 15 : 60)
+    : !haftaIci || dk < SABAH ? sabah
+    : dk < OGLEN ? ara(yayin ? yayin - dk : 60)
+    : ist(ara(240)).getUTCDay() === ist(simdi).getUTCDay() ? ara(240) : sabah;
   w.refreshAfterDate = new Date(istek);
   if (config.runsInWidget) try { fm.writeString(kayitYolu, JSON.stringify({ istek, at: d.at, mesaj, an: mesaj && mesaj === kayit.mesaj ? kayit.an : simdi })); } catch (e) { console.error(e); }
 
@@ -265,6 +281,8 @@ async function ciz(veri, boy, site, hata, iz) {
     s.addSpacer(pay);
   };
   if (alertli) { w.addSpacer(USTU); alertSeridi((boy === "small" ? kucuk : genis) - 2 * IC); }
+  // Yazılan fiyat geçmişin son değeri mi? Değilse geçmiş geride kalmıştır: fark bu fiyata ait değildir, yazılmaz
+  const tutuyor = (l, fiyat) => !!l && Math.abs(l[l.length - 1].v - Number(fiyat.replace(",", "."))) < 0.0006;
   // Başlık: bültenin günü, yenile oku, siteye son bakılan saat. Tamamı yenile düğmesidir (Scriptable 1.8).
   // setAction yalnız ölçülü ve arka planlı kutuda çalışır
   const baslik = (yer, en, yuk) => {
@@ -274,7 +292,6 @@ async function ciz(veri, boy, site, hata, iz) {
     const s = kutu(dis, en, yuk);
     const gunAdi = notu && mesaj ? tarih.replace(/( \S{3})\S+$/, "$1") : tarih; // orta boyda not ve sonuç bir aradaysa "23 Ara"
     koy(s, gunAdi, uzun ? 15 : 12, "yari");
-    if (hata) { s.addSpacer(6); koy(s, "hata: " + String(hata.message || hata).slice(0, 80), 10, "normal", YAZI_RENGI.down, 0.6); s.addSpacer(); return; }
     if (eski) { s.addSpacer(4); koy(s, "eski", uzun ? 12 : 11, "yari", YAZI_RENGI.down); }
     // Saat ve ok: küçük ve en uzun boyda sağ üstte, diğerlerinde tarihin yanında (sağda sütun başlıkları var). İkisi de hiç kalkmaz.
     // Oka basılınca saatin önüne sonuç gelir ("Güncel 13:53"): iOS sonraki yenilemeyi geciktirse de yazı doğru kalır
@@ -290,6 +307,7 @@ async function ciz(veri, boy, site, hata, iz) {
         if (!sagda) s.addSpacer(3);
       } catch (e) { console.error(e); }
     };
+    if (hata) { s.addSpacer(6); if (!sagda) ok(); koy(s, "hata: " + String(hata.message || hata).slice(0, 80), 10, "normal", YAZI_RENGI.down, 0.6); s.addSpacer(); if (sagda) ok(); return; }
     if (sagda) s.addSpacer(); else { s.addSpacer(6); ok(); }
     const isaretli = mesaj && !(notu && en < 165); // dar ekranda sonucu yalnız renk gösterir
     if (isaretli) {
@@ -322,16 +340,16 @@ async function ciz(veri, boy, site, hata, iz) {
   // Yazı boyları: [ad, değer, değişim] satır yükseklikleriyle. Esnek boşluk telefonda en az 8 birim yer tutar, sütunlar buna göre geniş
   const Y = uzun ? { bas: 20, t: 14, f: 12, ad: 11, d: 14, sat: [15, 19, 16], h: 15, n: 12, hs: [19, 16] } : { bas: 15, t: 13, f: 11, ad: 11, d: 13, sat: [14, 17, 14], h: 13, n: 12, hs: [16, 15] };
   const SERIT = Y.sat[0] + Y.sat[1] + Y.sat[2];
-  // En uzun boyda başlığın altında günün cümlesi, tahvil adının altında getirisi durur. Alert varsa cümle yerini şeride bırakır
-  const cumleli = uzun && (!!cumle || alertli), CUMLE = !cumleli ? 0 : alertli ? SERIT_YERI - 8 : cumle.length > 38 ? 40 : 21;
+  // En uzun boyda başlığın altında günün cümlesi, tahvil adının altında getirisi durur. Alert varsa cümle yerini şeride bırakır; cümle yoksa yalnız onun yeri kapanır
+  const cumleVar = uzun && !!cumle && !alertli, CUMLE = cumle.length > 38 ? 40 : 21;
   // Tahvil tablosu: ad, grafik, alış fiyatı, 1 haftalık ve 1 aylık fark (puan)
   const en = genis - 2 * IC, varMi = tahviller.some(b => pencere(yazi(b.name)));
   const tahvilTablosu = sat => {
-    const [AD, FIYAT, HAFTA, SON] = uzun ? [98, 58, 47, 52] : [92, 54, 45, 50], orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, UST + Y.bas), gunu_ = /^\d{4}-(\d\d)-(\d\d)$/.exec(d.bultenGunu || ""), basliklar = [[cumleli && gunu_ ? "Alış " + gunu_[2] + "." + gunu_[1] : "Alış", cumleli ? 66 : 36], ...(varMi ? [["1 hafta", HAFTA], ["1 ay", SON]] : [])];
+    const [AD, FIYAT, HAFTA, SON] = uzun ? [98, 58, 47, 52] : [92, 54, 45, 50], orta = en - SON - HAFTA - FIYAT - AD, ust = kutu(w, en, UST + Y.bas), gunu_ = /^\d{4}-(\d\d)-(\d\d)$/.exec(d.bultenGunu || ""), basliklar = [[uzun && gunu_ ? "Alış " + gunu_[2] + "." + gunu_[1] : "Alış", uzun ? 66 : 36], ...(varMi ? [["1 hafta", HAFTA], ["1 ay", SON]] : [])];
     ust.bottomAlignContent();
-    if (cumleli) {
+    if (uzun) {
       baslik(ust, en, Y.bas);
-      if (!alertli) {
+      if (cumleVar) {
         w.addSpacer(3);
         const s = kutu(w, en, CUMLE); s.topAlignContent();
         koy(s, cumle, 15, "yari", YAZI, 0.85).lineLimit = 2; s.addSpacer();
@@ -348,14 +366,14 @@ async function ciz(veri, boy, site, hata, iz) {
     for (const b of tahviller) {
       const ad = yazi(b.name), p = yazi(b.price) ? pencere(ad) : null, s = kutu(w, en, sat); // fiyat yoksa fark da yazılmaz
       s.url = adres(ad);
-      if (cumleli && p && getiri(ad)) { // iki satır: ad ve getiri
+      if (uzun && p && getiri(ad)) { // iki satır: ad ve getiri
         const c = kutu(s, AD, sat, true), dar = sat < 32;
         hucre(c, AD, dar ? 15 : 18, ad, dar ? 13 : Y.t, "yari", YAZI); hucre(c, AD, dar ? 13 : 14, "getiri " + getiri(ad), dar ? 10 : 11, "normal", GRI);
       } else hucre(s, AD, sat, ad, Y.t, "yari", YAZI);
       grafik(s, ad, orta, sat - (uzun ? 8 : 4));
       const u = alertOf(ad), g = varMi ? FIYAT : FIYAT + HAFTA + SON;
       if (u) koy(etiketli(s, g, sat, u.tur, true), yazi(b.price) || "–", Y.t - 1, "yari", BEYAZ); else hucre(s, g, sat, yazi(b.price) || "–", Y.t, "yari", YAZI, true);
-      if (varMi) for (const [l, g] of [[p && p.hafta, HAFTA], [p && p.ay, SON]]) { const f = l ? puan(l) : { yon: "flat", metin: "–" }; degisim(s, g, sat, f.metin, f.yon, Y.f, true); }
+      if (varMi) for (const [l, g] of [[p && p.hafta, HAFTA], [p && p.ay, SON]]) { const f = p && tutuyor(l, yazi(b.price)) ? puan(l) : { yon: "flat", metin: "–" }; degisim(s, g, sat, f.metin, f.yon, Y.f, true); }
     }
   };
   // Beşli şerit: ad, değer, günlük değişim, grafik
@@ -377,9 +395,9 @@ async function ciz(veri, boy, site, hata, iz) {
   }
 
   // Büyük boy. Ölçüler: [tahvil satırı, grafik, aralık]. İki haber sığmıyorsa kademe kademe küçülür, biraz küçülmek bir haber daha sığdırıyorsa o seçilir
-  const DIP = notlar.length && !alertli && !cumleli ? 13 : 0, enAzHaber = alertli && !uzun ? 1 : 2; // büyük boyda alert günü iki haberden biri kalkar
-  const HABER = uzun ? 40 : 31.5, ic = yuksek - 2 * IC - DIP, kalan = (sat, g, b) => ic - (cumleli ? CUMLE + 25 : SERIT_YERI) - Y.bas - 2 - 3 * sat - 2 * (SERIT + (g ? g + 3 : 0)) - 3 * (2 * b + 1);
-  const aday = (cumleli ? [[34, 24, 8], [32, 22, 8], [30, 20, 7], [28, 18, 7]] : uzun ? [[36, 28, 9], [34, 26, 9], [32, 22, 8], [28, 18, 7]] : [[22, 16, 7], [21, 15, 6], [20, 14, 6], [19, 13, 5], ...(alertli ? [[19, 0, 5]] : [])]).map(o => (gecmis ? o : [o[0], 0, o[2]])), sigan = o => Math.floor(kalan(...o) / HABER);
+  const DIP = notlar.length && !alertli && !uzun ? 13 : 0, enAzHaber = alertli && !uzun ? 1 : 2; // büyük boyda alert günü iki haberden biri kalkar
+  const HABER = uzun ? 40 : 31.5, ic = yuksek - 2 * IC - DIP, kalan = (sat, g, b) => ic - SERIT_YERI - (uzun ? 17 : 0) - (cumleVar ? CUMLE + 8 : 0) - Y.bas - 2 - 3 * sat - 2 * (SERIT + (g ? g + 3 : 0)) - 3 * (2 * b + 1);
+  const aday = (cumleVar || alertli && uzun ? [[34, 24, 8], [32, 22, 8], [30, 20, 7], [28, 18, 7]] : uzun ? [[36, 28, 9], [34, 26, 9], [32, 22, 8], [28, 18, 7]] : [[22, 16, 7], [21, 15, 6], [20, 14, 6], [19, 13, 5], ...(alertli ? [[19, 0, 5]] : [])]).map(o => (gecmis ? o : [o[0], 0, o[2]])), sigan = o => Math.floor(kalan(...o) / HABER);
   let olcu = sigan(aday[1]) > sigan(aday[0]) ? aday[1] : aday[0];
   if (sigan(olcu) < enAzHaber) olcu = aday.find(o => sigan(o) >= enAzHaber) || aday[aday.length - 1]; // en küçük telefonda alert günü grafikler de kalkar
   const alan = kalan(...olcu), sayi = Math.max(1, Math.min(4, Math.floor(alan / HABER))), pay = Math.floor(alan / sayi);
