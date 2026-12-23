@@ -145,6 +145,12 @@ def sina():
     d, s, _ = senaryo("eksik-red", gun)
     a = G.alertleri_hesapla(d, s, ESIK)
     bak("CDS bir iş günü geride olabilir, tarihi yazar", [x["metin"] for x in a["liste"]], ["CDS 14.12 +24,1 bp"])
+    d["at"] = d["at"].replace("T04:40", "T08:40")  # 11:40 İstanbul
+    bak("CDS alert'i 11:00'den sonra da şeritte kalır", [x["metrik"] for x in G.alertleri_hesapla(d, s, ESIK)["liste"]], ["CDS"])
+    for saat, beklenen in (("07:59", []), ("08:00", ["CDS"])):  # 10:59 ve 11:00 İstanbul
+        d, s, _ = ornek(SAKIN, gun, eski={"CDS": 1})
+        d["at"] = d["at"].replace("T04:40", "T" + saat)
+        bak(f"CDS bir iş günü geride, {saat} UTC", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], beklenen))
     bak("CDS iki iş günü geride olamaz", kisa(hesapla(eski={"CDS": 2})), ([], ["CDS"]))
     d, s, _ = ornek({**SAKIN, "BIST 100": -4}, gun)
     next(x for x in d["markets"] if x["name"] == "BIST 100").update(value="–", change="", dir="flat")
@@ -166,6 +172,13 @@ def sina():
     bak("Brent 2026", kapali(G.ice_tatili), "2025-12-25 2026-01-01 2026-04-03".split())
     for ad, bu in (("bayram sonrası ilk sabah", dt.date(2027, 3, 15)), ("Noel sonrası", dt.date(2026, 12, 28)), ("yılbaşı sonrası", dt.date(2027, 1, 4)), ("Kutsal Cuma sonrası", dt.date(2027, 3, 29))):
         bak(f"{ad}: tatil eksik gün sayılmaz", kisa(hesapla(bu=bu)), ([], []))
+
+    bak("Altın 2026", kapali(G.altin_tatili), ["2025-12-25", "2026-01-01"])
+    for bu, son in ((dt.date(2026, 12, 28), "2026-12-24"), (dt.date(2027, 1, 4), "2026-12-31")):
+        d, s, _ = ornek(SAKIN, bu)
+        bak(f"{bu}: altının son günü {son}", max(s["Altın"]), son)
+        cumle = G.gunun_cumlesi(d, s, {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL})
+        bak(f"{bu}: tatil ertesinde cümle var", bool(cumle and cumle["metin"]), True)
 
     print("Sıra ve kayıt")
     a = hesapla(SENARYO["karışık"]["farklar"])
