@@ -1,6 +1,6 @@
 {
- "at": "2026-12-23T12:01:03Z",
- "gun": "2026-12-22",
+ "at": "2026-12-24T04:40:02Z",
+ "gun": "2026-12-23",
  "bultenGunu": "2026-12-18",
  "bonds": [
   {
@@ -26,20 +26,20 @@
   {
    "name": "USD 5Y",
    "value": "%4,86",
-   "change": "0,9 bp",
-   "dir": "down"
+   "change": "0,6 bp",
+   "dir": "up"
   },
   {
    "name": "TL 2Y",
-   "value": "%41,90",
-   "change": "2 bp",
+   "value": "%41,94",
+   "change": "4 bp",
    "dir": "up"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,53",
-   "change": "3 bp",
-   "dir": "down"
+   "value": "%37,78",
+   "change": "25 bp",
+   "dir": "up"
   },
   {
    "name": "CDS 22.12",
@@ -50,18 +50,13 @@
  ],
  "news": [
   {
-   "title": "Eximbank: 8 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
-  },
-  {
    "title": "EPDK: lisanssıza yeni kural",
    "note": "Santrali olmayan tesisler de bazı gruplarda mahsuplaşacak. 23 Aralık",
    "url": "https://www.enerjigunlugu.net/lisanssiz-ureticilerin-elektrik-hesabina-depo-eklendi-71104h.htm"
   },
   {
-   "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "title": "Eximbank: 8 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
@@ -70,24 +65,24 @@
    "url": "https://www.enerjigunlugu.net/epdk-eski-otoproduktorlere-yuzde-50-satis-sinirini-degistirmedi-71103h.htm"
   },
   {
+   "title": "Ziraat: 2 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
+   "title": "TSKB: 500 mn $ tahvil",
+   "note": "Yurt dışı ihraç için yetki, 22 Aralık. Yeşil olabilir, SPK'ya başvurulacak",
+   "url": "https://www.enerjigunlugu.net/tskb-surdurulebilir-tahvil-yolunu-acti-71110h.htm"
+  },
+  {
    "title": "SASA: 500 mn $ tahvil",
    "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Uludağ: 8,7 mlr TL yatırım",
-   "note": "2026 hedefi. 2025'te 5,5 mlr TL yatırdı, kayıp-kaçak %5,14. 22 Aralık",
-   "url": "https://www.enerjigunlugu.net/uludag-enerjiden-iklim-riskine-karsi-sebeke-yatirimi-71093h.htm"
-  },
-  {
-   "title": "Yeşil tahvilde rapor kuralı",
-   "note": "Yurt dışı ihraçta fon raporu, hazırlanmasından itibaren 3 ayda açıklanacak. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=6"
-  },
-  {
-   "title": "Yenilenebilirin payı %63,6",
-   "note": "Kasım sonunda toplam kurulu güç 129.168 MW. 22 Aralık",
-   "url": "https://www.enerjigunlugu.net/elektrik-kurulu-gucunde-yenilenebilirin-payi-yuzde-636-oldu-71083h.htm"
+   "title": "Aksa Jen.: %51 hisse alımı",
+   "note": "Suudi Gulf Power için anlaşma. Devir, düzenleyici onaylara bağlı. 23 Aralık",
+   "url": "https://www.enerjigunlugu.net/aksa-jenerator-gulf-powerda-cogunlugu-aliyor-71111h.htm"
   },
   {
    "title": "Birleşim G.: 13,7 mn TL ceza",
@@ -95,46 +90,46 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Murat Yen.: 20 MW GES",
-   "note": "Antalya'da 20 MWh depolamalı proje, bedeli 264 mn TL. 22 Aralık",
-   "url": "https://www.enerjigunlugu.net/murat-yenilenebilir-enerji-aksekide-depolamali-ges-kuracak-71082h.htm"
+   "title": "Çevre cezası %27,83 artıyor",
+   "note": "1 Ocak 2027'de başlıyor. Emisyon sınırını aşan izne tabi tesise 2,15 mn TL",
+   "url": "https://www.enerjigunlugu.net/cevre-cezalarinda-yuzde-278-artis-71105h.htm"
   },
   {
-   "title": "Arçelik: 40 mlr TL tahvil",
-   "note": "İhraç tavanı onayı, 22 Aralık. Nitelikli yatırımcıya veya tahsisli",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "IEA: gaz fiyatı düşebilir",
+   "note": "350 mlr m³ ek LNG arzı bekleniyor, 2027'de hızlanacak. 23 Aralık",
+   "url": "https://www.enerjigunlugu.net/birol-lng-arzi-artacak-gaz-fiyatlari-gerileyecek-71102h.htm"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "10.929,59",
-   "change": "%1,52",
-   "dir": "down"
+   "value": "10.949,43",
+   "change": "%0,18",
+   "dir": "up"
   },
   {
    "name": "S&P 500",
-   "value": "7.318,07",
-   "change": "%0,42",
-   "dir": "down"
+   "value": "7.378,44",
+   "change": "%0,82",
+   "dir": "up"
   },
   {
    "name": "USD/TRY",
-   "value": "51,46",
+   "value": "51,48",
    "change": "%0,04",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "93,90",
-   "change": "%3,63",
-   "dir": "up"
+   "value": "90,65",
+   "change": "%3,46",
+   "dir": "down"
   },
   {
    "name": "Altın",
-   "value": "3.599,91",
-   "change": "%0,48",
-   "dir": "down"
+   "value": "3.620,43",
+   "change": "%0,57",
+   "dir": "up"
   }
  ]
 }
