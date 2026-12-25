@@ -1,6 +1,6 @@
 {
- "at": "2026-12-24T08:39:14Z",
- "gun": "2026-12-23",
+ "at": "2026-12-25T03:40:16Z",
+ "gun": "2026-12-24",
  "bultenGunu": "2026-12-18",
  "bonds": [
   {
@@ -25,21 +25,21 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,86",
+   "value": "%4,87",
    "change": "0,6 bp",
    "dir": "up"
   },
   {
    "name": "TL 2Y",
-   "value": "%41,94",
-   "change": "4 bp",
-   "dir": "up"
+   "value": "%41,65",
+   "change": "29 bp",
+   "dir": "down"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,78",
-   "change": "25 bp",
-   "dir": "up"
+   "value": "%37,62",
+   "change": "16 bp",
+   "dir": "down"
   },
   {
    "name": "CDS 23.12",
@@ -50,9 +50,9 @@
  ],
  "news": [
   {
-   "title": "EPDK: lisanssıza yeni kural",
-   "note": "Santrali olmayan tesisler de bazı gruplarda mahsuplaşacak. 23 Aralık",
-   "url": "https://www.enerjigunlugu.net/lisanssiz-ureticilerin-elektrik-hesabina-depo-eklendi-71104h.htm"
+   "title": "TEİAŞ-BOTAŞ: hız genelgesi",
+   "note": "Kamu kurumları iletim yatırımı işlemlerini geciktirmeyecek. Genelge no: 2026/16",
+   "url": "https://www.enerjigunlugu.net/yeni-genelge-enerji-yatirimlarini-hizlandiracak-71131h.htm"
   },
   {
    "title": "Eximbank: 8 mlr $ tahvil",
@@ -60,9 +60,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "EPDK: satış sınırı %50 kaldı",
-   "note": "Eski otoprodüktörlerin 2027'de piyasaya satabileceği üretim. 23 Aralık",
-   "url": "https://www.enerjigunlugu.net/epdk-eski-otoproduktorlere-yuzde-50-satis-sinirini-degistirmedi-71103h.htm"
+   "title": "2016 sayaçlarına muayene",
+   "note": "31 Aralık 2027'ye kadar muayene veya değişim. Son muayenesi 2016 olanlar da dahil",
+   "url": "https://www.enerjigunlugu.net/eski-elektrik-sayaclarina-muayene-sarti-71122h.htm"
   },
   {
    "title": "Ziraat: 2 mlr $ tahvil",
@@ -70,9 +70,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "TSKB: 500 mn $ tahvil",
-   "note": "Yurt dışı ihraç için yetki, 22 Aralık. Yeşil olabilir, SPK'ya başvurulacak",
-   "url": "https://www.enerjigunlugu.net/tskb-surdurulebilir-tahvil-yolunu-acti-71110h.htm"
+   "title": "EPDK: gaz cezası +%27,83",
+   "note": "1 Ocak 2027'de başlıyor. Tutarlar 11,6 mn TL ile 23,2 mn TL arasında",
+   "url": "https://www.enerjigunlugu.net/dogal-gazda-cezalar-yuzde-2783-artti-71134h.htm"
   },
   {
    "title": "SASA: 500 mn $ tahvil",
@@ -80,9 +80,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Aksa Jen.: %51 hisse alımı",
-   "note": "Suudi Gulf Power için anlaşma. Devir, düzenleyici onaylara bağlı. 23 Aralık",
-   "url": "https://www.enerjigunlugu.net/aksa-jenerator-gulf-powerda-cogunlugu-aliyor-71111h.htm"
+   "title": "RNC Avrasya: 100 MW GES",
+   "note": "Niğde Bor'da 1,32 mlr TL'lik yatırım planı. 100 MWh batarya da kurulacak",
+   "url": "https://www.enerjigunlugu.net/rnc-avrasya-nigdede-bir-depolamali-gunes-santrali-daha-kuracak-71115h.htm"
   },
   {
    "title": "Birleşim G.: 13,7 mn TL ceza",
@@ -90,45 +90,45 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Çevre cezası %27,83 artıyor",
-   "note": "1 Ocak 2027'de başlıyor. Emisyon sınırını aşan izne tabi tesise 2,15 mn TL",
-   "url": "https://www.enerjigunlugu.net/cevre-cezalarinda-yuzde-278-artis-71105h.htm"
+   "title": "Enerji: 988 mlr TL yatırım",
+   "note": "Sektörün 2025 harcaması. 609 mlr TL'si bina, 290 mlr TL'si makine ve teçhizat",
+   "url": "https://www.enerjigunlugu.net/enerji-sektorunden-2025te-988-milyar-liralik-yatirim-harcamasi-71129h.htm"
   },
   {
-   "title": "IEA: gaz fiyatı düşebilir",
-   "note": "350 mlr m³ ek LNG arzı bekleniyor, 2027'de hızlanacak. 23 Aralık",
-   "url": "https://www.enerjigunlugu.net/birol-lng-arzi-artacak-gaz-fiyatlari-gerileyecek-71102h.htm"
+   "title": "Rusya-Çin: 2. gaz hattı",
+   "note": "Ocak 2027'de açılacak. Çin'e yıllık boru gazı hedefi toplam 56 mlr m³",
+   "url": "https://www.enerjigunlugu.net/gazpromdan-cine-395-milyar-m-ile-rekor-gaz-ihracati-71126h.htm"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "10.949,43",
-   "change": "%0,18",
+   "value": "11.094,44",
+   "change": "%1,32",
    "dir": "up"
   },
   {
    "name": "S&P 500",
-   "value": "7.378,44",
-   "change": "%0,82",
+   "value": "7.430,93",
+   "change": "%0,71",
    "dir": "up"
   },
   {
    "name": "USD/TRY",
-   "value": "51,48",
-   "change": "%0,04",
+   "value": "51,61",
+   "change": "%0,25",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "90,65",
-   "change": "%3,46",
-   "dir": "down"
+   "value": "90,80",
+   "change": "%0,17",
+   "dir": "up"
   },
   {
    "name": "Altın",
-   "value": "3.620,43",
-   "change": "%0,57",
+   "value": "3.636,69",
+   "change": "%0,45",
    "dir": "up"
   }
  ]
