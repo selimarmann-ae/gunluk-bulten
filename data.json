@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T03:40:16Z",
+ "at": "2026-12-25T06:39:32Z",
  "gun": "2026-12-24",
  "bultenGunu": "2026-12-18",
  "bonds": [
@@ -60,13 +60,23 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
+   "title": "Elektrik cezaları +%27,83",
+   "note": "EPDK tarifesi 1 Ocak 2027'de başlıyor. Tekrarlanan ihlalde ceza ikiye katlanır",
+   "url": "https://www.enerjigunlugu.net/elektrik-piyasasinda-ihlalde-israr-edene-katlamali-ceza-71137h.htm"
+  },
+  {
+   "title": "Ziraat: 2 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
    "title": "2016 sayaçlarına muayene",
    "note": "31 Aralık 2027'ye kadar muayene veya değişim. Son muayenesi 2016 olanlar da dahil",
    "url": "https://www.enerjigunlugu.net/eski-elektrik-sayaclarina-muayene-sarti-71122h.htm"
   },
   {
-   "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "title": "SASA: 500 mn $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
@@ -75,8 +85,8 @@
    "url": "https://www.enerjigunlugu.net/dogal-gazda-cezalar-yuzde-2783-artti-71134h.htm"
   },
   {
-   "title": "SASA: 500 mn $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "title": "Birleşim G.: 13,7 mn TL ceza",
+   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
@@ -85,19 +95,9 @@
    "url": "https://www.enerjigunlugu.net/rnc-avrasya-nigdede-bir-depolamali-gunes-santrali-daha-kuracak-71115h.htm"
   },
   {
-   "title": "Birleşim G.: 13,7 mn TL ceza",
-   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
-  },
-  {
    "title": "Enerji: 988 mlr TL yatırım",
    "note": "Sektörün 2025 harcaması. 609 mlr TL'si bina, 290 mlr TL'si makine ve teçhizat",
    "url": "https://www.enerjigunlugu.net/enerji-sektorunden-2025te-988-milyar-liralik-yatirim-harcamasi-71129h.htm"
-  },
-  {
-   "title": "Rusya-Çin: 2. gaz hattı",
-   "note": "Ocak 2027'de açılacak. Çin'e yıllık boru gazı hedefi toplam 56 mlr m³",
-   "url": "https://www.enerjigunlugu.net/gazpromdan-cine-395-milyar-m-ile-rekor-gaz-ihracati-71126h.htm"
   }
  ],
  "markets": [
