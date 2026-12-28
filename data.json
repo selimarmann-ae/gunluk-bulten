@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T05:39:43Z",
+ "at": "2026-12-28T07:39:15Z",
  "gun": "2026-12-25",
  "bultenGunu": "2026-12-18",
  "bonds": [
@@ -42,10 +42,10 @@
    "dir": "down"
   },
   {
-   "name": "CDS 24.12",
+   "name": "CDS 25.12",
    "value": "281",
-   "change": "0,2 bp",
-   "dir": "up"
+   "change": "0 bp",
+   "dir": "flat"
   }
  ],
  "news": [
