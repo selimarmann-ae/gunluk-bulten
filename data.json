@@ -1,6 +1,6 @@
 {
- "at": "2026-12-25T08:39:08Z",
- "gun": "2026-12-24",
+ "at": "2026-12-28T03:39:53Z",
+ "gun": "2026-12-25",
  "bultenGunu": "2026-12-18",
  "bonds": [
   {
@@ -31,14 +31,14 @@
   },
   {
    "name": "TL 2Y",
-   "value": "%41,65",
-   "change": "29 bp",
+   "value": "%41,61",
+   "change": "4 bp",
    "dir": "down"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,62",
-   "change": "16 bp",
+   "value": "%37,59",
+   "change": "3 bp",
    "dir": "down"
   },
   {
@@ -50,9 +50,9 @@
  ],
  "news": [
   {
-   "title": "TEİAŞ-BOTAŞ: hız genelgesi",
-   "note": "Kamu kurumları iletim yatırımı işlemlerini geciktirmeyecek. Genelge no: 2026/16",
-   "url": "https://www.enerjigunlugu.net/yeni-genelge-enerji-yatirimlarini-hizlandiracak-71131h.htm"
+   "title": "YEKDEM 2027: 575 santral",
+   "note": "Toplam 12.006 MW, 33 tesis depolamalı. Nihai liste, EPDK kararı 24 Aralık",
+   "url": "https://www.enerjigunlugu.net/2027de-575-yenilenebilir-enerji-santraline-destek-71156h.htm"
   },
   {
    "title": "Eximbank: 8 mlr $ tahvil",
@@ -60,9 +60,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Elektrik cezaları +%27,83",
-   "note": "EPDK tarifesi 1 Ocak 2027'de başlıyor. Tekrarlanan ihlalde ceza ikiye katlanır",
-   "url": "https://www.enerjigunlugu.net/elektrik-piyasasinda-ihlalde-israr-edene-katlamali-ceza-71137h.htm"
+   "title": "Serbest tüketici: 300 kWh",
+   "note": "Yıllık sınır 500 kWh'ti, 1 Ocak'ta iniyor. Daha çok abone tedarikçisini seçebilecek",
+   "url": "https://www.enerjigunlugu.net/300-kilovatsaati-gecen-elektrik-sirketini-secebilecek-71165h.htm"
   },
   {
    "title": "Ziraat: 2 mlr $ tahvil",
@@ -70,9 +70,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "2016 sayaçlarına muayene",
-   "note": "31 Aralık 2027'ye kadar muayene veya değişim. Son muayenesi 2016 olanlar da dahil",
-   "url": "https://www.enerjigunlugu.net/eski-elektrik-sayaclarina-muayene-sarti-71122h.htm"
+   "title": "OSB dağıtım bedelleri 2027",
+   "note": "Sanayide kWh başına en çok 102,5 kuruş. Orta gerilim, tek terimli tarife",
+   "url": "https://www.enerjigunlugu.net/sanayi-bolgelerinde-elektrik-dagitim-tarifesi-aciklandi-71161h.htm"
   },
   {
    "title": "SASA: 500 mn $ tahvil",
@@ -80,9 +80,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "EPDK: gaz cezası +%27,83",
-   "note": "1 Ocak 2027'de başlıyor. Tutarlar 11,6 mn TL ile 23,2 mn TL arasında",
-   "url": "https://www.enerjigunlugu.net/dogal-gazda-cezalar-yuzde-2783-artti-71134h.htm"
+   "title": "BOTAŞ iletim: 37,6 mlr TL",
+   "note": "2027 gelir tavanı, 1 Ocak'ta başlıyor. Gelir gereksinimi 59,1 mlr TL hesaplandı",
+   "url": "https://www.enerjigunlugu.net/dogal-gaz-iletiminde-2027-tarifesi-belirlendi-71162h.htm"
   },
   {
    "title": "Birleşim G.: 13,7 mn TL ceza",
@@ -90,22 +90,22 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Petrol stoku: 3 ay ek süre",
-   "note": "EPDK: stok tamamlama tarihi 1 Nisan 2027. Önceki tarih 1 Ocak 2027'ydi",
-   "url": "https://www.enerjigunlugu.net/akaryakit-sirketlerine-stok-tamamlamada-ek-sure-71141h.htm"
+   "title": "Elektrik lisans bedeli 2027",
+   "note": "En çok 17,4 mn TL (dağıtım), 1 Ocak 2027. Yıllık bedel kWh başına 0,015 kuruş",
+   "url": "https://www.enerjigunlugu.net/elektrikte-2027-lisans-bedelleri-aciklandi-71163h.htm"
   },
   {
-   "title": "RNC Avrasya: 100 MW GES",
-   "note": "Niğde Bor'da 1,32 mlr TL'lik yatırım planı. 100 MWh batarya da kurulacak",
-   "url": "https://www.enerjigunlugu.net/rnc-avrasya-nigdede-bir-depolamali-gunes-santrali-daha-kuracak-71115h.htm"
+   "title": "Gaz katılma payı: %0,05",
+   "note": "2026 net satışından, 1 Ocak 2027'de. Lisans başına en çok 369,4 mn TL",
+   "url": "https://www.enerjigunlugu.net/epdk-dogal-gaz-katilma-payini-belirledi-71167h.htm"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "11.094,44",
-   "change": "%1,32",
-   "dir": "up"
+   "value": "11.073,51",
+   "change": "%0,19",
+   "dir": "down"
   },
   {
    "name": "S&P 500",
@@ -115,8 +115,8 @@
   },
   {
    "name": "USD/TRY",
-   "value": "51,61",
-   "change": "%0,25",
+   "value": "51,62",
+   "change": "%0,01",
    "dir": "up"
   },
   {
