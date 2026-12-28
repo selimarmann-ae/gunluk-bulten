@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T03:39:53Z",
+ "at": "2026-12-28T05:39:43Z",
  "gun": "2026-12-25",
  "bultenGunu": "2026-12-18",
  "bonds": [
@@ -90,14 +90,14 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
+   "title": "EPDK: bildirim takvimi yeni",
+   "note": "Dağıtımda Ar-Ge bildirimi nisan ve ekimde. Karar 27 Aralık'ta yürürlüğe girdi",
+   "url": "https://www.enerjigunlugu.net/enerji-sirketlerine-yeni-bildirim-tablolari-71169h.htm"
+  },
+  {
    "title": "Elektrik lisans bedeli 2027",
    "note": "En çok 17,4 mn TL (dağıtım), 1 Ocak 2027. Yıllık bedel kWh başına 0,015 kuruş",
    "url": "https://www.enerjigunlugu.net/elektrikte-2027-lisans-bedelleri-aciklandi-71163h.htm"
-  },
-  {
-   "title": "Gaz katılma payı: %0,05",
-   "note": "2026 net satışından, 1 Ocak 2027'de. Lisans başına en çok 369,4 mn TL",
-   "url": "https://www.enerjigunlugu.net/epdk-dogal-gaz-katilma-payini-belirledi-71167h.htm"
   }
  ],
  "markets": [
