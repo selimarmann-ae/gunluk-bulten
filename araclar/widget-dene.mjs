@@ -5,7 +5,7 @@
 // Çıktıda "tasan" ve "kesilen" boş olmalı; "kisalan" yalnız uzun haber notları olabilir. Yazı tipi Inter, gerçek telefondaki SF Pro biraz daha dardır.
 import fs from "node:fs";import path from "node:path";import{KLASOR as klasor,tarayici}from"./ortak.mjs";
 const [,,cikti="widget.png",aile="large",ekran="844",tema="açık",param="",senaryo=""]=process.argv;
-const SITE="https://selimarmann-ae.github.io/gunluk-bulten/",uyari=[];
+const SITE="https://selimarmann-ae.github.io/gunluk-bulten/",uyari=[];if(process.env.SIMDI){const t=Date.parse(process.env.SIMDI);Date.now=()=>t} // geçmiş bir günü denerken saat de o gün olmalı
 class Size{constructor(w,h){this.width=w;this.height=h}} class Point{constructor(x,y){this.x=x;this.y=y}} class Rect{constructor(x,y,w,h){Object.assign(this,{x,y,width:w,height:h})}}
 class Color{constructor(hex,a=1){this.hex=hex.replace("#","");this.alpha=a}static dynamic(l,d){const c=new Color("#000");c.l=l;c.d=d;return c}static black(){return new Color("#000000")}static white(){return new Color("#FFFFFF")}static clear(){return new Color("#000000",0)}
  css(){if(this.l)return`light-dark(${this.l.css()},${this.d.css()})`;const h=this.hex.length===3?[...this.hex].map(x=>x+x).join(""):this.hex,n=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return`rgb(${n.join(" ")}/${this.alpha})`}}

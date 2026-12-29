@@ -7,7 +7,7 @@ Site: https://selimarmann-ae.github.io/gunluk-bulten/
 | `data.json` | Günün verisi. Hafta içi 07:00 ile 12:00 arasında, yeni veri geldikçe yenilenir. |
 | `gecmis.json` | Grafiklerin geçmişi (13 değerin son üç aya kadarki gün sonu değerleri), tahvillerin ve kıyaslandıkları Hazine tahvillerinin getirisi, günün cümlesi, günün alert'leri ve sıradaki tarihler. Yalnız `gecmis.py` yazar. |
 | `alert-ayar.json` | Alert eşikleri. Eşik değiştirmek için yalnız bu dosyadaki sayı değişir, sonraki güncellemede geçerli olur. |
-| `takvim.json` | Sıradaki tarihler: enflasyon, TCMB ve Fed kararları, kuponlar, erken itfa ve anapara günleri. Yalnız resmî kaynaktan doğrulanan tarih elle yazılır, sonraki güncellemede siteye çıkar. |
+| `takvim.json` | Sıradaki tarihler: enflasyon, TCMB ve Fed kararları, kuponlar, itfa hakkı ve anapara günleri. Yalnız resmî kaynaktan doğrulanan tarih elle yazılır, sonraki güncellemede siteye çıkar. |
 | `index.html` | Site |
 | `widget-kodu.js` | Widget'ın tasarımı. Telefon bunu siteden okur. |
 | `telefon-kodu.js` | Scriptable'a bir kez yapıştırılan kısa kod |

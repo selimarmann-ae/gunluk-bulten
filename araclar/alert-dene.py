@@ -2,7 +2,8 @@
 """Alert hesabını, TR Hazine farkını, günün cümlesini ve sıradaki tarihleri örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz.
 Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
-Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride"""
+Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride. Tarih de yazılabilir (2026-12-02): o sabahın bülteni gerçek geçmişle
+yeniden kurulur, haberler bugünündür; widget'ı çizerken SIMDI=2026-12-02T09:00:00Z de ver"""
 import copy, datetime as dt, json, os, sys
 from decimal import Decimal
 
@@ -108,14 +109,36 @@ def senaryo(ad, bu):
     return ornek(farklar, bu, **oz)
 
 
+def gecmis_gun(bu):
+    """O sabah 11:40'ta eldeki gerçek değerler: bir önceki güne kadarki geçmiş, liste de onun son iki gününden"""
+    kes = lambda grup: {ad: {g: v for g, v in s.items() if g < bu.isoformat()} for ad, s in grup.items()}
+    (seriler, getiri), d = map(kes, G.ac()[:2]), json.load(open(G.VERI, encoding="utf-8"))
+    d.update(at=f"{bu}T08:40:00Z", gun=G.onceki_gun(bu, G.tr_tatili), bultenGunu=max(seriler[G.TAHVIL[0]]))
+    for b in d["bonds"]:
+        b["price"] = G.yaz(seriler[b["name"]][d["bultenGunu"]], 3)
+    for r in d["rates"] + d["markets"]:
+        ad = "CDS" if r["name"].startswith("CDS") else r["name"]
+        once, son = sorted(seriler[ad])[-2:]
+        a, b, tur = seriler[ad][once], seriler[ad][son], G.cumle_turu(ad)
+        metin, yon = G.degisim(tur, b, a) if tur != "cds" else (G.yaz(abs(b - a), 1).removesuffix(",0") + " bp", "up" if b > a else "down" if b < a else "flat")
+        deger = G.yaz(b, 2)
+        r.update(name=f"CDS {son[8:]}.{son[5:7]}" if ad == "CDS" else ad, value=("%" if ad in YUZDELI else "") + (deger.rstrip("0").rstrip(",") if ad == "CDS" else deger), change=metin, dir=yon)
+    return d, seriler, getiri
+
+
 def yaz_klasore(ad, klasor):
-    d, s, getiri = senaryo(ad, G.bugun())
-    d["at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if ad[:2] == "20":
+        bu = dt.date.fromisoformat(ad)
+        d, s, getiri = gecmis_gun(bu)
+    else:
+        bu = G.bugun()
+        d, s, getiri = senaryo(ad, bu)
+        d["at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     tarihler = {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL}
     alert = G.alertleri_hesapla(d, s, ESIK)
     os.makedirs(klasor, exist_ok=True)
     G.GECMIS = os.path.join(klasor, "gecmis.json")
-    G.kaydet(s, getiri, G.gunun_cumlesi(d, s, tarihler, getiri), alert, G.siradaki_tarihler(G.bugun()))
+    G.kaydet(s, getiri, G.gunun_cumlesi(d, s, tarihler, getiri), alert, G.siradaki_tarihler(bu))
     with open(os.path.join(klasor, "data.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(f"{ad}: {G.alert_ozeti(alert)}")
