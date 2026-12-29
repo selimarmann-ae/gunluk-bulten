@@ -6,7 +6,7 @@ Pencere: önceki iş gününün 00:00'ından (İstanbul) şu ana kadar. SPK'da e
 Üç kaynağın metninde haber-ayar.json'daki şirket adları aranır; geçtiği yerler "adiGecen" alanındadır.
 Çıkış kodu 0: üç kaynak da okundu. 1: en az biri okunamadı veya Resmî Gazete'nin bir belgesi süresinde alınamadı, nedeni "hata" alanında; okunanlar yine kullanılır.
 Aynı KLASÖR ile yeniden çalıştırılınca Resmî Gazete'nin okunmuş belgeleri bir daha inmez."""
-import concurrent.futures, datetime as dt, email.utils, html, json, os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as xml
+import concurrent.futures, datetime as dt, email.utils, html, json, os, re, subprocess, sys, tempfile, threading, time, xml.etree.ElementTree as xml
 from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -122,7 +122,8 @@ KURUM = [
     ("Enerji Bakanlığı", r"enerji ve tabii kaynaklar|enerji verimlili|yenilenebilir enerji|nükleer"),
     ("TCMB", r"merkez bankası|zorunlu karşılık|reeskont|menkul kıymet tesis|ödeme hizmet|elektronik para"),
     ("BDDK", r"bankacılık düzenleme|bankaların|banka kart|finansal kiralama, faktoring"),
-    ("Hazine, vergi", r"hazine ve maliye|vergi|gelir idaresi|stopaj|tevkifat|harçlar kanunu|türk parası kıymetini|devlet yardımları hakkında karar"),
+    ("Hazine, vergi", r"hazine ve maliye|vergi|gelir idaresi|stopaj|tevkifat|harçlar kanunu|türk parası kıymetini|devlet yardımları hakkında karar|"
+                      r"kaynak kullanımını destekleme|gecikme zammı|orta vadeli program"),  # KKDF kesintisi, gecikme zammı ve Orta Vadeli Program Cumhurbaşkanı kararıdır, konusu maliyedir
 ]
 YARGI_ATAMA = r"yargı|danıştay|yargıtay|mahkeme|seçim|ilân|ilan|atama"
 BOLUM_ATLA = YARGI_ATAMA + "|milletlerarası|andlaşma"
@@ -271,10 +272,12 @@ def gazete(klasor, bas, t):
     """bas gününden bugüne kadar çıkan sayılar, mükerrerler dahil. Dönen: (kararlar, süresinde alınamayanlar). İlgili karar yoksa ilk liste boştur.
     Alınamayan sayı veya belge sessizce geçilmez: adı "hata" alanına yazılır"""
     basla, bitis, eksik, notlar, belirsiz, yanitsiz, adlar = time.monotonic(), time.monotonic() + RG_SURE, [], [], [], [0], ayar("adlar")
+    kilit = threading.Lock()  # eksik, notlar, belirsiz ve yanitsiz'ı RG_AYNI_ANDA iş parçacığı birlikte günceller
 
     def al(adres, yol):
         kod, y = gazete_al(adres, yol, bitis)
-        yanitsiz[0] += y
+        with kilit:
+            yanitsiz[0] += y
         return kod
 
     def sayi(anahtar):
@@ -286,9 +289,13 @@ def gazete(klasor, bas, t):
         gununki = [{**x, "gun": gun} for x in liste if x["dosya"].startswith(f"{gun:%Y%m%d}")]
         if kod == 404 or liste and not gununki:  # 1 Ocak'ta sayı çıkmaz, sayfada yalnız eski tarihli bir bağlantı durur
             if not ek:
-                notlar.append(f"{ad}: sayı yok")
-        elif not gununki and (yok := f"{ad} {'mükerrer sayısı' if ek else 'fihristi'}") not in eksik:  # yanıt yok veya sayfa okunamadı: çıkmamış sayılmaz
-            eksik.append(yok)
+                with kilit:
+                    notlar.append(f"{ad}: sayı yok")
+        elif not gununki:  # yanıt yok veya sayfa okunamadı: çıkmamış sayılmaz
+            yok = f"{ad} {'mükerrer sayısı' if ek else 'fihristi'}"
+            with kilit:
+                if yok not in eksik:
+                    eksik.append(yok)
         return gununki
 
     def secilir(x):
@@ -297,7 +304,8 @@ def gazete(klasor, bas, t):
         if re.search(BOLUM_ATLA, kucuk(x["bolum"])) or re.search(BASLIK_ATLA, kucuk(x["baslik"])):
             return False
         if re.search(r"cumhurbaşkan|genelge", kucuk(x["bolum"])) and not kurum_bul(x["baslik"]):  # başlığına göre seçilir: içinde kurum adı yazmaz, açmanın yararı yok
-            belirsiz.append(x["baslik"][:90])
+            with kilit:
+                belirsiz.append(x["baslik"][:90])
             return False
         return bool(kurum_bul(x["baslik"]) or re.search(ILGILI, kucuk(x["baslik"])) or not re.search(BASKA, kucuk(x["baslik"])))
 
@@ -309,15 +317,18 @@ def gazete(klasor, bas, t):
         if os.path.exists(on + ".json"):  # aynı KLASÖR ile yeniden çalıştırıldı: okunmuş belge bir daha inmez, süre kalanlara yeter
             return json.loads(oku(on + ".json"))
         sakla = lambda sonuc: (open(on + ".json", "w", encoding="utf-8").write(json.dumps(sonuc, ensure_ascii=False)), sonuc)[1]
-        if al(url, yol) != 200:
-            eksik.append(f"{x['gun'].day} {AYLAR[x['gun'].month - 1]}, {x['baslik'][:80]}")
+        indi = al(url, yol) == 200 and (not yol.endswith(".pdf") or b"%%EOF" in open(yol, "rb").read()[-2048:])  # yarım inen PDF'in sonu yoktur
+        metin, sayfa, taranmis = belge(yol, on, bool(kurum)) if indi else ("", 0, [])
+        if not sayfa:  # inmedi, yarım veya bozuk indi: saklanmaz, aynı KLASÖR ile ikinci çalıştırmada yeniden iner
+            with kilit:
+                eksik.append(f"{x['gun'].day} {AYLAR[x['gun'].month - 1]}, {x['baslik'][:80]}")
             return {**ortak, "sayfa": 0, "metin": None} if kurum else None  # karar bilinir, metni okunamadı: başlığından fazlası yazılmaz
-        metin, sayfa, taranmis = belge(yol, on, bool(kurum))
         icinde = kurum_bul(veren(metin))  # belgenin kendi "... Kurumundan:" satırı başlıktaki sözden güvenilirdir: çek tebliğinin başlığında banka geçer, çıkaran TCMB'dir
         ortak["kurum"] = icinde if icinde and (not kurum or kurum in dict(KURUM)) else kurum
         if not ortak["kurum"]:
             if (taranmis and not veren(metin)) or "cumhurbaşkanlığ" in kucuk(veren(metin)):
-                belirsiz.append(x["baslik"][:90])
+                with kilit:
+                    belirsiz.append(x["baslik"][:90])
             return sakla(None)
         if taranmis and not kurum:  # kurumu ancak açılınca anlaşıldı: resim sayfaları şimdi okunur
             metin = belge(yol, on, True)[0]

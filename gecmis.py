@@ -8,6 +8,7 @@ Kullanım: python3 gecmis.py          doviz.com'dan 7 değerin son bir ayını o
 Bozuk veya şüpheli veri dosyaya hiç yazılmaz, eski geçmiş kalır.
 Çıkış kodu 0: dosya sağlam. 1: hiçbir şey eklenemedi, nedeni "hata" alanında."""
 import datetime as dt, html, json, os, re, subprocess, sys, tempfile
+from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import median
 
@@ -542,10 +543,13 @@ def hafta_tazele(eski, yeni):
 
 def hafta_haberleri(ilk):
     """O hafta ilk kez yayımlanmış haberler, çıktıkları güne göre: data.json'un geçmiş sürümlerinden. haber-ayar.json'da gizlenen konular çıkarılır"""
-    git = lambda *a: subprocess.run(["git", "-C", KLASOR, *a], capture_output=True, text=True).stdout
+    calistir = lambda *a: subprocess.run(["git", "-C", KLASOR, *a], capture_output=True, text=True)
+    git = lambda *a: calistir(*a).stdout
     bas, bitis = dt.date.fromisoformat(ilk), dt.date.fromisoformat(ilk) + dt.timedelta(7)
     if git("rev-parse", "--is-shallow-repository").strip() == "true":  # sığ kopyada geçen haftanın sürümleri yoktur
-        git("fetch", "-q", f"--shallow-since={bas - dt.timedelta(4)}", "origin", "HEAD")
+        r = calistir("fetch", "-q", f"--shallow-since={bas - dt.timedelta(4)}", "origin", "HEAD")
+        if r.returncode:  # adres yazılmaz: içinde erişim anahtarı olabilir, günlük herkese açık repoya gider
+            gunluk.append(f"git fetch başarısız (çıkış kodu {r.returncode}), geçen haftanın haberleri eksik olabilir: " + re.sub(r"\s+", " ", re.sub(r"\S*://\S*|'[^']*'", "…", r.stderr)).strip()[-160:])
     with open(os.path.join(KLASOR, "haber-ayar.json"), encoding="utf-8") as f:
         gizle = [x.lower() for x in json.load(f)["gizle"]]
     haberler, gunun_sonu = {}, {}
@@ -556,16 +560,17 @@ def hafta_haberleri(ilk):
             gunun_sonu[bugun(d["at"])] = d  # her günün yalnız son hali
         except (ValueError, KeyError, TypeError):
             continue
-    for _, d in sorted(gunun_sonu.items()):
-        try:
-            for n in d["news"]:
-                anahtar = n["url"] if n["url"].startswith("https://www.enerjigunlugu.net/") else n["title"] + n["url"]  # SPK'da birkaç haber aynı sayfayı gösterebilir
-                if any(x in (n["title"] + " " + n["note"]).lower() for x in gizle):
-                    continue
-                haberler.setdefault(anahtar, {"gun": bugun(d["at"]).isoformat(), "gunler": set()}).update({k: n[k] for k in ("title", "note", "url")})
-                haberler[anahtar]["gunler"].add(bugun(d["at"]))
-        except (ValueError, KeyError, TypeError):
-            continue
+    listeler = [(gun, [n for n in d.get("news") or [] if isinstance(n, dict) and all(isinstance(n.get(k), str) for k in ("title", "note", "url"))]) for gun, d in sorted(gunun_sonu.items())]
+    # Tekrarı adres belirler: başlığı sonradan düzeltilen haber ikinci kez listelenmez. SPK bülteninin bir sayfasında birkaç haber olabilir;
+    # aynı gün aynı adresi paylaşan haberler de ayrıdır (Resmî Gazete'nin bir PDF'inde iki karar). Bunlarda başlığa da bakılır
+    ortak = {u for _, liste in listeler for u, kac in Counter(n["url"] for n in liste).items() if kac > 1}
+    for gun, liste in listeler:
+        for n in liste:
+            if any(x in (n["title"] + " " + n["note"]).lower() for x in gizle):
+                continue
+            anahtar = n["title"] + n["url"] if n["url"] in ortak or re.match(r"https://([\w-]+\.)*spk\.gov\.tr/", n["url"]) else n["url"]
+            haberler.setdefault(anahtar, {"gun": gun.isoformat(), "gunler": set()}).update({k: n[k] for k in ("title", "note", "url")})
+            haberler[anahtar]["gunler"].add(gun)
     return [{**x, "gunler": len(x["gunler"])} for x in haberler.values() if x["gun"] >= ilk]
 
 
