@@ -2,6 +2,8 @@
 """Grafiklerin geçmişini, tahvillerin ve kıyas Hazine tahvillerinin getirisini, günün cümlesini, alert'leri ve sıradaki tarihleri tutar: gecmis.json
 Kullanım: python3 gecmis.py          doviz.com'dan 7 değerin son bir ayını okur, geçmişi yeniler, günün değerlerini yazar
           python3 gecmis.py ekle     data.json bittikten sonra: kalan değerleri ve getirileri ekler, günün cümlesini yazar, alert'leri hesaplar, liste ile grafiği karşılaştırır
+          python3 gecmis.py hafta    haftanın ilk çalışmasında, "ekle"den sonra: geçen hafta yayımlanmış haberleri numaralı listeler
+          python3 gecmis.py hafta 4 1 7   haftalık özete bu numaraları bu sırayla yazar (en çok 5). Yeni cümle yazılmaz, haberler yayımlandığı gibi geçer
           python3 gecmis.py doldur   gerekirse bir kez: son üç ayın eksik Gedik bültenlerini arşivden okur. Günlük işleyişte gerekmez, "ekle" son günleri kendisi tamamlar
 Bozuk veya şüpheli veri dosyaya hiç yazılmaz, eski geçmiş kalır.
 Çıkış kodu 0: dosya sağlam. 1: hiçbir şey eklenemedi, nedeni "hata" alanında."""
@@ -99,8 +101,8 @@ def degisim(tur, son, once):
 
 
 def ac():
-    """gecmis.json -> değerler {ad: {gün: değer}}, getiriler {ad: {gün: %}}, ek: {"cumle", "alertler", "takvim"}"""
-    ekler = ("cumle", "alertler", "takvim")
+    """gecmis.json -> değerler {ad: {gün: değer}}, getiriler {ad: {gün: %}}, ek: {"cumle", "alertler", "takvim", "hafta"}"""
+    ekler = ("cumle", "alertler", "takvim", "hafta")
     try:
         with open(GECMIS, encoding="utf-8") as f:
             d = json.load(f)
@@ -110,12 +112,12 @@ def ac():
         return {ad: {} for ad in SIRA}, {ad: {} for ad in GETIRILI}, dict.fromkeys(ekler)
 
 
-def kaydet(seriler, getiri, cumle=None, alertler=None, takvim=None):
+def kaydet(seriler, getiri, cumle=None, alertler=None, takvim=None, hafta=None):
     gunler = sorted({g for s in seriler.values() for g in s if dt.date.fromisoformat(g).weekday() < 5})[-SAKLA:]
     grup = lambda s: "{\n" + ",\n".join("  " + json.dumps(ad, ensure_ascii=False) + ": " + json.dumps([v.get(g) for g in gunler], separators=(",", ":")) for ad, v in s.items()) + "\n }"
     metin = ('{\n "at": "' + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + '",\n "gunler": ' + json.dumps(gunler, separators=(",", ":"))
              + ',\n "seriler": ' + grup(seriler) + ',\n "getiriler": ' + grup(getiri)
-             + "".join(f',\n "{ad}": ' + json.dumps(v, ensure_ascii=False) for ad, v in (("cumle", cumle), ("alertler", alertler), ("takvim", takvim))) + "\n}\n")
+             + "".join(f',\n "{ad}": ' + json.dumps(v, ensure_ascii=False) for ad, v in (("cumle", cumle), ("alertler", alertler), ("takvim", takvim), ("hafta", hafta))) + "\n}\n")
     json.loads(metin)
     with open(GECMIS + ".yeni", "w", encoding="utf-8") as f:
         f.write(metin)
@@ -471,9 +473,98 @@ def siradaki_tarihler(bu, kac=8):
     return [{k: t[k] for k in ("gun", "ad", "not")} for t in sorted(tarihler, key=lambda t: t["gun"]) if dt.date.fromisoformat(t["gun"]) >= bu][:kac]
 
 
+# Haftalık özet: haftanın ilk iş gününde sitede en üstte, önceki pazartesi-cuma. Sayılar kuralla hesaplanır: her değerin haftalık hareketi, kendi
+# olağan haftalık hareketine bölünür, en büyük üçü yazılır; üç tahvilin fiyat, getiri ve TR Hazine farkı değişimi ayrıca durur. Cuma kapanışı
+# pazartesi sabahki Gedik bülteniyle gelir, o çalışmada özet kendiliğinden yenilenir.
+def gecen_hafta(bu):
+    """Haftanın ilk iş gününe kadar (o gün dahil) önceki haftanın pazartesisi ve cuması, sonraki günlerde None"""
+    pzt = bu - dt.timedelta(bu.weekday())
+    return (pzt - dt.timedelta(7), pzt - dt.timedelta(3)) if bu.weekday() < 5 and onceki_gun(bu, tr_tatili) < pzt.isoformat() else None
+
+
+def hafta_uclari(seri, ilk, son):
+    """Haftadan önceki son değerin ve haftanın son değerinin günü. Biri yoksa veya öncekinden bir haftadan uzaksa None"""
+    once, bitis = max((g for g in seri if g < ilk), default=None), max((g for g in seri if ilk <= g <= son), default=None)
+    return (once, bitis) if once and bitis and (dt.date.fromisoformat(ilk) - dt.date.fromisoformat(once)).days <= 7 else None
+
+
+def hafta_ozeti(seriler, getiri, bu):
+    h = gecen_hafta(bu)
+    if not h:
+        return None
+    ilk, son = (x.isoformat() for x in h)
+    hareketler, tahviller = [], []
+    for ad in [x for x in SIRA if x not in TAHVIL]:
+        s, tur, uc = seriler[ad], cumle_turu(ad), hafta_uclari(seriler[ad], ilk, son)
+        if not uc:
+            continue
+        gunler = [g for g in sorted(s) if g <= uc[1]]
+        fark = hareket(tur, s[uc[0]], s[uc[1]])
+        olagan = max(median([abs(hareket(tur, s[a], s[b])) for a, b in zip(gunler, gunler[5:])] or [0]), KUCUK[tur] * 1.5)
+        metin = degisim("piyasa", s[uc[1]], s[uc[0]])[0] if tur == "piyasa" else yaz(abs(fark), 1).removesuffix(",0") + " bp"
+        if abs(fark) >= KUCUK[tur] / 2:
+            hareketler.append((abs(fark) / olagan, {"ad": ad, "fark": metin, "yon": "up" if fark > 0 else "down", "gun": uc[1]}))
+    for ad in TAHVIL:
+        uc = hafta_uclari(seriler[ad], ilk, son)
+        satir = {"ad": ad, "gun": uc and uc[1]}
+        for alan, seri in (("fiyat", seriler[ad]), ("getiri", getiri.get(ad, {})), ("hazine", hazine_farki(getiri, ad))):  # üçü de aynı iki kapanıştan
+            satir[alan] = round(seri[uc[1]] - seri[uc[0]], 3) if uc and uc[0] in seri and uc[1] in seri else None
+        tahviller.append(satir)
+    hareketler.sort(key=lambda x: -x[0])
+    return {"gun": bu.isoformat(), "ilk": ilk, "son": son, "hareketler": [x for _, x in hareketler[:3]], "tahviller": tahviller, "haberler": []}
+
+
+def hafta_tazele(eski, yeni):
+    """Yeni hesap yoksa kayıttaki kalır (site onu yalnız kendi gününde gösterir); varsa, o hafta için seçilmiş haberler korunur"""
+    return {**yeni, "haberler": eski["haberler"] if eski and eski["ilk"] == yeni["ilk"] else []} if yeni else eski
+
+
+def hafta_haberleri(ilk):
+    """O hafta ilk kez yayımlanmış haberler, çıktıkları güne göre: data.json'un geçmiş sürümlerinden. haber-ayar.json'da gizlenen konular çıkarılır"""
+    git = lambda *a: subprocess.run(["git", "-C", KLASOR, *a], capture_output=True, text=True).stdout
+    bas, bitis = dt.date.fromisoformat(ilk), dt.date.fromisoformat(ilk) + dt.timedelta(7)
+    if git("rev-parse", "--is-shallow-repository").strip() == "true":  # sığ kopyada geçen haftanın sürümleri yoktur
+        git("fetch", "-q", f"--shallow-since={bas - dt.timedelta(4)}", "origin", "HEAD")
+    with open(os.path.join(KLASOR, "haber-ayar.json"), encoding="utf-8") as f:
+        gizle = [x.lower() for x in json.load(f)["gizle"]]
+    haberler, gunun_sonu = {}, {}
+    aralik = lambda *a: git("log", "--format=%H", *a, "--", "data.json").split()
+    for satir in aralik("-1", f"--until={bas}T00:00:00+03:00") + aralik("--reverse", f"--since={bas}T00:00:00+03:00", f"--until={bitis}T00:00:00+03:00"):  # ilki önceki haftanın son bülteni
+        try:
+            d = json.loads(git("show", f"{satir}:data.json"))
+            gunun_sonu[bugun(d["at"])] = d  # her günün yalnız son hali
+        except (ValueError, KeyError, TypeError):
+            continue
+    for _, d in sorted(gunun_sonu.items()):
+        try:
+            for n in d["news"]:
+                anahtar = n["url"] if n["url"].startswith("https://www.enerjigunlugu.net/") else n["title"] + n["url"]  # SPK'da birkaç haber aynı sayfayı gösterebilir
+                if any(x in (n["title"] + " " + n["note"]).lower() for x in gizle):
+                    continue
+                haberler.setdefault(anahtar, {"gun": bugun(d["at"]).isoformat(), "gunler": set()}).update({k: n[k] for k in ("title", "note", "url")})
+                haberler[anahtar]["gunler"].add(bugun(d["at"]))
+        except (ValueError, KeyError, TypeError):
+            continue
+    return [{**x, "gunler": len(x["gunler"])} for x in haberler.values() if x["gun"] >= ilk]
+
+
+def hafta(secim):
+    seriler, getiri, ek = ac()
+    if not (h := ek["hafta"]) or not gecen_hafta(dt.date.fromisoformat(h["gun"])) or (bugun() - dt.date.fromisoformat(h["gun"])).days > 0:
+        bitir("Bugün haftalık özet yok: yalnız haftanın ilk iş gününde, \"ekle\"den sonra hazırlanır")
+    liste = hafta_haberleri(h["ilk"])
+    if not secim:
+        bitir(hafta=f"{h['ilk']} - {h['son']}", haberler=[{"no": i, "gun": x["gun"], "kac_gun_yayinda": x["gunler"], "title": x["title"], "note": x["note"], "url": x["url"]} for i, x in enumerate(liste, 1)])
+    if len(secim) > 5 or len(set(secim)) < len(secim) or not all(x.isdigit() and 1 <= int(x) <= len(liste) for x in secim):
+        bitir(f"Numaralar 1 ile {len(liste)} arasında, birbirinden farklı ve en çok 5 olmalı")
+    h["haberler"] = [{k: liste[int(x) - 1][k] for k in ("title", "note", "url")} for x in secim]
+    kaydet(seriler, getiri, **ek)
+    bitir(yazilan=[x["title"] for x in h["haberler"]])
+
+
 def ekle():
-    """Son adım: data.json'daki günün değerleri, tahvillerin ve Hazine tahvillerinin getirisi, günün cümlesi, alert'ler ve sıradaki tarihler"""
-    (seriler, getiri, _), uyari, tarihler = ac(), [], {}
+    """Son adım: data.json'daki günün değerleri, tahvillerin ve Hazine tahvillerinin getirisi, günün cümlesi, alert'ler, sıradaki tarihler ve haftalık özet"""
+    (seriler, getiri, ek), uyari, tarihler = ac(), [], {}
     with open(VERI, encoding="utf-8") as f:
         d = json.load(f)
     bu = bugun(d["at"])
@@ -523,13 +614,21 @@ def ekle():
     except (OSError, ValueError, TypeError, KeyError) as e:  # takvim okunamazsa yalnız o satır görünmez
         takvim = None
         uyari.append(f"takvim.json okunamadı: {e!r}")
-    gunler = kaydet(seriler, getiri, cumle, alert, takvim)
+    ozet = ek["hafta"]
+    try:
+        ozet = hafta_tazele(ozet, hafta_ozeti(seriler, getiri, bu))
+    except (ValueError, TypeError, KeyError, ZeroDivisionError) as e:  # özet hesaplanamazsa yalnız o bölüm görünmez
+        uyari.append(f"haftalık özet hesaplanamadı: {e!r}")
+    gunler = kaydet(seriler, getiri, cumle, alert, takvim, ozet)
     son_ay = [g for g in gunler if g >= (dt.date.fromisoformat(gunler[-1]) - dt.timedelta(31)).isoformat()]
     for ad in SIRA:
         if len([g for g in son_ay if g in seriler[ad]]) < 2:
             uyari.append(f"{ad}: son bir ayda iki günden az veri var, grafiği çizilmez")
-    bitir(ozet={ad: f"son {max(seriler[ad], default='yok')}, bir ayda {sum(g in seriler[ad] for g in son_ay)} gün" for ad in SIRA}, cumle=cumle, alert=alert_ozeti(alert), eklenen_bultenler=eklenen, uyari=uyari)
+    bitir(ozet={ad: f"son {max(seriler[ad], default='yok')}, bir ayda {sum(g in seriler[ad] for g in son_ay)} gün" for ad in SIRA}, cumle=cumle, alert=alert_ozeti(alert),
+          hafta=f"{ozet['ilk']} haftasının özeti, {len(ozet['haberler'])} haber seçili" if ozet and ozet["gun"] == bu.isoformat() else "bugün haftalık özet yok", eklenen_bultenler=eklenen, uyari=uyari)
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["hafta"]:
+        hafta(sys.argv[2:])
     {"ekle": ekle, "doldur": doldur}.get("".join(sys.argv[1:]), oku)()

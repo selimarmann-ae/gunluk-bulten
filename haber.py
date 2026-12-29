@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Haberlerin iki kaynağını okur: SPK bültenleri (PDF'in tam metni) ve Enerji Günlüğü.
-Kullanım: python3 haber.py [KLASÖR]   yeni SPK bültenlerini KLASÖR içine metin olarak yazar (yazılmazsa geçici klasör), Enerji Günlüğü'nün haber listesini verir
+"""Haberlerin üç kaynağını okur: SPK bültenleri (PDF'in tam metni), Enerji Günlüğü ve Resmî Gazete'nin ilgili kararları.
+Kullanım: python3 haber.py [KLASÖR]   yeni SPK bültenlerini ve Resmî Gazete kararlarını KLASÖR içine metin olarak yazar (yazılmazsa geçici klasör), Enerji Günlüğü'nün haber listesini verir
           python3 haber.py ADRES      bir Enerji Günlüğü haberinin saatini ve tam metnini verir
 Pencere: önceki iş gününün 00:00'ından (İstanbul) şu ana kadar. SPK'da en az son iki bülten verilir; pencereden eski olanda "yeni" false olur.
-Çıkış kodu 0: iki kaynak da okundu. 1: en az biri okunamadı, nedeni "hata" alanında; okunan kaynak yine kullanılır."""
-import datetime as dt, email.utils, html, json, os, re, subprocess, sys, tempfile, xml.etree.ElementTree as xml
+Üç kaynağın metninde haber-ayar.json'daki şirket adları aranır; geçtiği yerler "adiGecen" alanındadır.
+Çıkış kodu 0: üç kaynak da okundu. 1: en az biri okunamadı, nedeni "hata" alanında; okunan kaynak yine kullanılır."""
+import concurrent.futures, datetime as dt, email.utils, html, json, os, re, subprocess, sys, tempfile, xml.etree.ElementTree as xml
 from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,6 +14,7 @@ from gecmis import AYLAR, bugun, onceki_gun, tr_tatili  # noqa: E402
 from tahvil import gunluk, indir  # noqa: E402
 
 SPK, ENERJI = "https://spk.gov.tr/spk-bultenleri/{}-yili-spk-bultenleri", "https://www.enerjigunlugu.net/"
+GAZETE = "https://www.resmigazete.gov.tr/eskiler/{:%Y/%m/%Y%m%d}{}.htm"  # günün fihristi; ikinci alan mükerrer sayı: M1, M2
 IST = dt.timezone(dt.timedelta(hours=3))
 BOLUM = re.compile(r"^\s*([A-ZÇĞİÖŞÜ])\.\s+([A-ZÇĞİÖŞÜ /,İ]{8,})\s*$", re.M)
 
@@ -21,13 +23,23 @@ def oku(yol):
     return open(yol, encoding="utf-8", errors="replace").read()
 
 
-def gizlenen():
-    """haber-ayar.json: şimdilik gösterilmeyecek haberlerin sözleri. Aynı listeyi kontrol.mjs de uygular"""
+def ayar(alan):
+    """haber-ayar.json: "gizle" şimdilik gösterilmeyecek haberlerin sözleri (kontrol.mjs de uygular), "adlar" metinlerde aranan şirket adları"""
     try:
-        return [str(x) for x in json.loads(oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), "haber-ayar.json")))["gizle"]]
+        return [str(x) for x in json.loads(oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), "haber-ayar.json")))[alan]]
     except (OSError, ValueError, KeyError, TypeError) as e:
-        gunluk.append(f"haber-ayar.json okunamadı, hiçbir haber gizlenmedi: {e!r}")
+        gunluk.append(f"haber-ayar.json: {alan} okunamadı, uygulanmadı: {e!r}")
         return []
+
+
+def kucuk(metin):
+    return metin.replace("İ", "i").replace("I", "ı").lower()
+
+
+def gecen_adlar(metin, adlar):
+    """Metinde geçen şirket adları. "Aydem" gibi tek sözcük, ekiyle de bulunur (Aydem'in)"""
+    m = re.sub(r"\s+", " ", kucuk(metin))
+    return [a for a in adlar if re.search(rf"(?<!\w){re.escape(kucuk(a))}(?!\w)", m)]
 
 
 def bulten_listesi(sayfa):
@@ -91,36 +103,181 @@ def enerji(bas, t):
     hepsi.sort(key=lambda h: h["an"], reverse=True)
     if hepsi[-1]["an"][:10] >= bas:
         gunluk.append(f"Enerji Günlüğü akışı yalnız {hepsi[-1]['an']} anına kadar gidiyor, {bas} gününün daha eski haberleri görülmedi")
-    secilen, gizle = [h for h in hepsi if h["an"][:10] >= bas and not h["yazar"]], gizlenen()  # köşe yazıları alınmaz
+    secilen, gizle = [h for h in hepsi if h["an"][:10] >= bas and not h["yazar"]], ayar("gizle")  # köşe yazıları alınmaz
     kalan = [h for h in secilen if not any(x.lower() in h["baslik"].lower() for x in gizle)]
     if gizle:
         gunluk.append(f"Şimdilik gösterilmeyen konular: {', '.join(gizle)}. {len(secilen) - len(kalan)} haber listeden çıkarıldı; bu konularda haber yazma")
     return [{k: v for k, v in h.items() if k != "yazar"} for h in kalan]
 
 
-class Govde(HTMLParser):
-    """Haberin metni: itemprop="articleBody" kutusu, betikler hariç"""
+# Resmî Gazete: günün fihristinden yalnız EPDK, Enerji Bakanlığı, TCMB, BDDK ve Hazine/vergi kararları alınır, gerisi hiç listelenmez.
+# Kurum önce başlıkta aranır; başlıktan anlaşılmayan yönetmelik, tebliğ ve kararlarda belgenin başındaki "... Kurumundan:" satırına bakılır.
+KURUM = [
+    ("EPDK", r"enerji piyasası düzenleme|(elektrik|doğal ?gaz|petrol|\(?lpg\)?) piyasası|serbest tüketici|şarj hizmeti"),
+    ("Enerji Bakanlığı", r"enerji ve tabii kaynaklar|enerji verimlili|yenilenebilir enerji|nükleer"),
+    ("TCMB", r"merkez bankası|zorunlu karşılık|reeskont|menkul kıymet tesis|ödeme hizmet|elektronik para"),
+    ("BDDK", r"bankacılık düzenleme|bankaların|banka kart|finansal kiralama, faktoring"),
+    ("Hazine, vergi", r"hazine ve maliye|vergi|gelir idaresi|stopaj|tevkifat|harçlar kanunu|türk parası kıymetini|devlet yardımları hakkında karar"),
+]
+BOLUM_ATLA = r"yargı|danıştay|yargıtay|mahkeme|seçim|ilân|ilan|atama|milletlerarası|andlaşma"
+BASLIK_ATLA = r"üniversite|atama|kamulaştır|disiplin amir|personel|görevde yükselme|malvarlığının dondurul|yer değiştirme"
+
+
+class Fihrist(HTMLParser):
+    """Günün fihristi: [{bolum, baslik, dosya}]. Belgeler 20261227-4.pdf biçimindeki bağlantılardır; bölüm adı bağlantısız ve büyük harflidir. Eski ve yeni sayfa düzeni aynı kuralla okunur"""
     def __init__(self):
         super().__init__()
-        self.derin, self.atla, self.parca, self.an = 0, 0, [], ""
+        self.liste, self.bolum, self.yazi, self.dosya = [], "", "", ""
+
+    def satir_bitti(self):
+        y, self.yazi = re.sub(r"\s+", " ", self.yazi).strip(), ""
+        if 4 < len(y) < 80 and not re.search(r"[a-zçğıöşüâîû]", y) and re.search(r"[A-ZÇĞİÖŞÜ]{4}", y):
+            self.bolum = y
+
+    def handle_starttag(self, ad, oz):
+        if ad in ("p", "div", "tr", "td", "br", "li"):
+            self.satir_bitti()
+        elif ad == "a":
+            adres = dict(oz).get("href") or ""
+            m = re.search(r"(?:^|/)(\d{8}(?:M\d+)?-\d+\.(?:html?|pdf))$", adres, re.I)
+            self.dosya = m.group(1) if m and "ilan" not in adres.lower() else ""
+            if self.dosya and not (self.liste and self.liste[-1]["dosya"] == self.dosya):
+                self.satir_bitti()
+                self.liste.append({"bolum": self.bolum, "baslik": "", "dosya": self.dosya})
+
+    def handle_endtag(self, ad):
+        if ad == "a":
+            self.dosya = ""
+        elif ad in ("p", "div", "tr", "td", "li"):
+            self.satir_bitti()
+
+    def handle_data(self, metin):
+        if self.dosya:
+            self.liste[-1]["baslik"] += metin
+        else:
+            self.yazi += metin
+
+
+def coz(yol):
+    """Resmî Gazete sayfaları çoğu zaman windows-1254 yazılır, kodlama sayfanın başındadır"""
+    ham = open(yol, "rb").read()
+    m = re.search(rb"charset=[\"']?([\w-]+)", ham[:3000], re.I)
+    for kod in ([m.group(1).decode()] if m else []) + ["utf-8", "cp1254"]:
+        try:
+            return ham.decode("cp1254" if kod.lower() == "iso-8859-9" else kod)
+        except (UnicodeDecodeError, LookupError):
+            pass
+    return ham.decode("utf-8", "replace")
+
+
+def fihrist(sayfa):
+    f = Fihrist()
+    f.feed(sayfa)
+    f.close()
+    return [{**x, "baslik": re.sub(r"\s+", " ", x["baslik"]).strip(" –—-\u00a0")} for x in f.liste]
+
+
+def kurum_bul(metin):
+    m = kucuk(re.sub(r"\s+", " ", metin))
+    return next((ad for ad, soz in KURUM if re.search(soz, m)), "")
+
+
+def veren(metin):
+    """Belgenin başındaki "Enerji Piyasası Düzenleme Kurumundan:" satırı"""
+    m = re.search(r"^\s*([A-ZÇĞİÖŞÜ][^\n:]{4,140}?)[dt][ae]n\s*:\s*$", metin[:2500], re.M)
+    return re.sub(r"\s+", " ", m.group(1)) if m else ""
+
+
+def goruntu_oku(pdf, sayfalar, on):
+    """Taranmış sayfalar: resmi KLASÖR'e yazılır (sayıyı gözle doğrulamak için), metni tesseract ile okunur. Tesseract yoksa metin boş kalır"""
+    def bir(i):
+        subprocess.run(["pdftoppm", "-r", "150", "-gray", "-png", "-f", str(i), "-l", str(i), "-singlefile", pdf, f"{on}-s{i:02d}"], capture_output=True)
+        try:
+            return i, subprocess.run(["tesseract", f"{on}-s{i:02d}.png", "-", "-l", "tur", "--psm", "4"], capture_output=True, text=True, timeout=90).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return i, ""
+    with concurrent.futures.ThreadPoolExecutor(4) as h:
+        return dict(h.map(bir, sayfalar))
+
+
+def belge(yol, on, oku_goruntu):
+    """Dönen: (metin, sayfa sayısı, taranmış sayfalar). PDF'te metni olmayan sayfa taranmıştır"""
+    if yol.endswith(".pdf"):
+        sayfalar = subprocess.run(["pdftotext", "-layout", yol, "-"], capture_output=True, text=True).stdout.split("\f")[:-1]
+        bos = [i for i, s in enumerate(sayfalar, 1) if len(re.sub(r"\s|Resmî Gazete|Sayı|\d", "", s)) < 120]
+        if bos and oku_goruntu:
+            for i, m in goruntu_oku(yol, bos, on).items():
+                sayfalar[i - 1] = sayfalar[i - 1].strip() + "\n" + m
+        return "\n".join(f"=== sayfa {i}{' (taranmış)' if i in bos else ''} ===\n{s.strip()}" for i, s in enumerate(sayfalar, 1)), len(sayfalar), bos
+    g = Govde(hepsi=True)
+    g.feed(coz(yol))
+    return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t\u00a0]+", " ", "".join(g.parca))).strip(), 1, []
+
+
+def gazete(klasor, bas, t):
+    """bas gününden bugüne kadar çıkan sayılar, mükerrerler dahil. İlgili karar yoksa liste boştur"""
+    sonuc, gun, bakilan, atlanan = [], dt.date.fromisoformat(bas), 0, []
+    while gun <= bugun():
+        for ek in ["", *(f"M{i}" for i in range(1, 9))]:
+            once = len(gunluk)
+            if not indir(GAZETE.format(gun, ek), f"{t}/f") or not (liste := fihrist(coz(f"{t}/f"))):
+                if ek:
+                    del gunluk[once:]  # o gün mükerrer sayı yok, hata değildir
+                break
+            bakilan += 1
+            for x in liste:
+                if re.search(BOLUM_ATLA, kucuk(x["bolum"])) or re.search(BASLIK_ATLA, kucuk(x["baslik"])):
+                    continue
+                kurum, adres = kurum_bul(x["baslik"]), GAZETE.format(gun, "").rsplit("/", 1)[0] + "/" + x["dosya"]
+                uzanti, on = x["dosya"].rsplit(".", 1)[1].lower()[:3], os.path.join(klasor, "rg-" + x["dosya"].rsplit(".", 1)[0])
+                if not indir(adres, f"{t}/d.{uzanti}"):
+                    if kurum:  # karar bilinir, metni okunamadı: başlığından fazlası yazılmaz
+                        sonuc.append({"tarih": gun.isoformat(), "kurum": kurum, "baslik": x["baslik"], "url": adres, "sayfa": 0, "metin": None})
+                    else:
+                        atlanan.append(x["baslik"][:90])
+                    continue
+                if gunluk[-1].endswith("-> 200"):
+                    gunluk.pop()
+                metin, sayfa, taranmis = belge(f"{t}/d.{uzanti}", on, bool(kurum))
+                kurum = kurum or kurum_bul(veren(metin))
+                if not kurum:
+                    if taranmis and not veren(metin):
+                        atlanan.append(x["baslik"][:90])
+                    continue
+                open(on + ".txt", "w", encoding="utf-8").write(metin + "\n")
+                sonuc.append({"tarih": gun.isoformat(), "kurum": kurum, "baslik": x["baslik"], "url": adres, "sayfa": sayfa, "metin": on + ".txt",
+                              **({"taranmis": f"{len(taranmis)} sayfa taranmış resimdir, metni makine okudu. Yazacağın sayıyı {on}-sNN.png resminden doğrula"} if taranmis else {})})
+        gun += dt.timedelta(1)
+    if not bakilan:
+        raise ValueError("Resmî Gazete fihristi okunamadı")
+    if atlanan:
+        gunluk.append("Resmî Gazete'de hangi kurumdan olduğu anlaşılamayan belgeler: " + "; ".join(atlanan))
+    return sonuc
+
+
+class Govde(HTMLParser):
+    """Haberin metni: itemprop="articleBody" kutusu, betikler hariç. hepsi=True ise sayfanın bütün metni"""
+    def __init__(self, hepsi=False):
+        super().__init__()
+        self.derin, self.atla, self.parca, self.an, self.hepsi = int(hepsi), 0, [], "", hepsi
 
     def handle_starttag(self, ad, oz):
         oz = dict(oz)
         if oz.get("itemprop") == "datePublished" and not self.an:
             self.an = oz.get("content", "")
-        if ad == "div":
+        if ad == "div" and not self.hepsi:
             self.derin = self.derin + 1 if self.derin else int(oz.get("itemprop") == "articleBody")
-        elif ad in ("script", "style"):
+        elif ad in ("script", "style", "title"):
             self.atla += 1
-        elif self.derin and ad in ("p", "br", "li", "tr", "h2", "h3"):
+        elif self.derin and ad in ("p", "br", "li", "tr", "h2", "h3", "div"):
             self.parca.append("\n")
         elif self.derin and ad == "td":
             self.parca.append("   ")
 
     def handle_endtag(self, ad):
-        if ad == "div" and self.derin:
+        if ad == "div" and self.derin and not self.hepsi:
             self.derin -= 1
-        elif ad in ("script", "style"):
+        elif ad in ("script", "style", "title"):
             self.atla = max(0, self.atla - 1)
 
     def handle_data(self, metin):
@@ -128,18 +285,53 @@ class Govde(HTMLParser):
             self.parca.append(metin)
 
 
-def haber(adres, t):
+def haber(adres, t, dosya="h"):
     if not adres.startswith(ENERJI):
         raise ValueError("yalnız " + ENERJI + " adresleri açılır")
-    if not indir(adres, f"{t}/h"):
+    if not indir(adres, f"{t}/{dosya}"):
         raise ValueError("haber açılamadı")
-    sayfa, g = oku(f"{t}/h"), Govde()
+    sayfa, g = oku(f"{t}/{dosya}"), Govde()
     g.feed(sayfa)
     metin = re.sub(r"\n\s*\n+", "\n", "".join(g.parca)).strip()
     if len(metin) < 100 or not g.an:
         raise ValueError("haberin metni veya saati bulunamadı")
     b = re.search(r'<meta property="og:title" content="([^"]*)"', sayfa)
     return {"baslik": html.unescape(b.group(1)).strip() if b else "", "an": g.an[:16].replace("T", " "), "metin": metin, "url": adres}
+
+
+def adi_gecenler(cikti, t):
+    """Şirket adlarının geçtiği yerler. SPK ve Resmî Gazete'de belgenin tamamına, Enerji Günlüğü'nde haberlerin tam metnine bakılır.
+    Bugün yayımlanmış bülten varsa yalnız ondan sonra çıkan enerji haberleri açılır, öncekilere o çalışmada bakılmıştır"""
+    adlar, sonuc = ayar("adlar"), []
+    for kaynak, liste in (("SPK", cikti["spk"]), ("Resmî Gazete", cikti["gazete"])):
+        for b in liste if adlar else []:
+            sayfalar = re.split(r"^=== sayfa (\d+).*===$", oku(b["metin"]) if b["metin"] else "", flags=re.M)
+            for i in range(1, len(sayfalar), 2) if len(sayfalar) > 2 else []:
+                if a := gecen_adlar(sayfalar[i + 1], adlar):
+                    sonuc.append({"kaynak": kaynak, "ad": a, "baslik": b.get("no") or b["baslik"], "url": f"{b['url']}#page={sayfalar[i]}", "metin": b["metin"]})
+            if len(sayfalar) < 3 and (a := gecen_adlar(sayfalar[0], adlar)):
+                sonuc.append({"kaynak": kaynak, "ad": a, "baslik": b.get("baslik", ""), "url": b["url"], "metin": b["metin"]})
+    try:
+        at = dt.datetime.fromisoformat(json.loads(oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")))["at"].replace("Z", "+00:00")).astimezone(IST)
+    except (OSError, ValueError, KeyError):
+        at = dt.datetime.min.replace(tzinfo=IST)
+    bakilacak = [h for h in cikti["enerji"] if adlar and (at.date() < bugun() or h["an"] >= (at - dt.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M"))][:45]
+    once, okunan = len(gunluk), 0
+
+    def bir(i_h):
+        i, h = i_h
+        try:
+            return haber(h["url"], t, f"h{i}")["metin"]
+        except (ValueError, OSError):
+            return None
+    with concurrent.futures.ThreadPoolExecutor(4) as havuz:
+        for h, metin in zip(bakilacak, havuz.map(bir, enumerate(bakilacak))):
+            okunan += metin is not None
+            if a := gecen_adlar(" ".join((h["baslik"], h["ozet"], metin or "")), adlar):
+                sonuc.append({"kaynak": "Enerji Günlüğü", "ad": a, "baslik": h["baslik"], "url": h["url"], "an": h["an"]})
+    del gunluk[once:]
+    gunluk.append(f"Şirket adı arandı ({', '.join(adlar) or 'ad yok'}): {len(cikti['spk'])} SPK bülteni, {len(cikti['gazete'])} Resmî Gazete belgesi, {okunan}/{len(bakilacak)} enerji haberi; {len(sonuc)} yerde geçti")
+    return sonuc
 
 
 def main():
@@ -153,8 +345,8 @@ def main():
         else:
             klasor, bas = ek or tempfile.mkdtemp(prefix="haber-"), onceki_gun(bugun(), tr_tatili)
             os.makedirs(klasor, exist_ok=True)
-            cikti = {"bas": bas, "spk": [], "enerji": []}
-            for ad, is_ in (("spk", lambda: spk(klasor, bas, t)), ("enerji", lambda: enerji(bas, t))):
+            cikti = {"bas": bas, "adiGecen": [], "gazete": [], "spk": [], "enerji": []}
+            for ad, is_ in (("spk", lambda: spk(klasor, bas, t)), ("enerji", lambda: enerji(bas, t)), ("gazete", lambda: gazete(klasor, bas, t)), ("adiGecen", lambda: adi_gecenler(cikti, t))):
                 try:
                     cikti[ad] = is_()
                 except Exception as e:

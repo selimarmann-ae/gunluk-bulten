@@ -420,19 +420,20 @@ async function ciz(veri, boy, site, hata, iz) {
   const alan = kalan(...olcu), sayi = Math.max(1, Math.min(4, Math.floor(alan / HABER))), pay = Math.floor(alan / sayi);
   tahvilTablosu(olcu[0]); cizgi(en, olcu[2]); serit(faizler, olcu[1]); cizgi(en, olcu[2]);
   if (!haberler.length) { const s = kutu(w, en, alan); koy(s, "Yeni haber yok", 13, "normal", GRI); s.addSpacer(); }
-  // Haberin başındaki simge kaynağını söyler: SPK bülteni veya Enerji Günlüğü. Sitedeki KAYNAK listesiyle aynı olmalı
-  const KAYNAK = [[/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//, "building.columns.fill", "#0A72E8"], [/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//, "bolt.fill", "#C27400"], [/(?:)/, "newspaper.fill", "#6C6C70"]];
+  // Haberin başındaki simge ne olduğunu söyler: şirket adı ve kredi notu kendi simgesiyle, gerisi kaynağının simgesiyle. Sitedeki KAYNAK listesiyle aynı olmalı
+const haberTuru=n=>{const y=(n.title||"")+" "+(n.note||""),u=n.url||"";return/\b(GDZ|ADM|Aydem)\b/i.test(y)?"sirket":/\b(Fitch|Moody.?s|JCR|S&P(?! 500| Global (?!Ratings)))\b/i.test(y)?"not":/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//.test(u)?"spk":/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//.test(u)?"enerji":/^https:\/\/([\w-]+\.)*resmigazete\.gov\.tr\//.test(u)?"gazete":/eurobond/i.test(n.title||"")?"ihrac":""}; // bu satır index.html, widget-kodu.js ve kontrol.mjs içinde aynıdır
+  const KAYNAK = { sirket: ["building.2.fill", "#4C1D95", "#7C3AED"], not: ["star.fill", "#0F766E"], gazete: ["doc.text.fill", "#3F3F46", "#71717A"], ihrac: ["dollarsign.circle.fill", "#C026A3"], spk: ["building.columns.fill", "#0A72E8"], enerji: ["bolt.fill", "#C27400"], "": ["newspaper.fill", "#6C6C70"] };
   const SIMGE = uzun ? 28 : 24, ARA = uzun ? 10 : 9;
-  const kaynakSimgesi = (yer, adresi) => {
-    const [, ad, zemin] = KAYNAK.find(k => k[0].test(adresi)), k = kutu(yer, SIMGE, SIMGE);
-    k.cornerRadius = uzun ? 7 : 6; k.backgroundColor = new Color(zemin);
+  const kaynakSimgesi = (yer, haber) => {
+    const [ad, zemin, koyu] = KAYNAK[haberTuru(haber)], k = kutu(yer, SIMGE, SIMGE);
+    k.cornerRadius = uzun ? 7 : 6; k.backgroundColor = renk(zemin, koyu || zemin);
     try { const i = k.addImage(SFSymbol.named(ad).image); i.imageSize = new Size(SIMGE * 0.58, SIMGE * 0.58); i.tintColor = BEYAZ; } catch (e) { console.error(e); } // simge yoksa renkli kutu yine ayırt eder
   };
   const yazilan = haberler.slice(0, sayi), artan = yazilan.length ? alan - pay * yazilan.length : 0; // haber azsa ortada dururlar
   if (artan > 1) w.addSpacer(artan / 2);
   for (const n of yazilan) {
     const s = kutu(w, en, pay);
-    kaynakSimgesi(s, n.url || ""); s.addSpacer(ARA);
+    kaynakSimgesi(s, n); s.addSpacer(ARA);
     const sag = s.addStack(); sag.layoutVertically(); sag.spacing = uzun ? 1 : 0;
     koy(sag, yazi(n.title), Y.h, "yari", YAZI); koy(sag, yazi(n.note), Y.n, "normal", GRI, 0.9);
     s.addSpacer();

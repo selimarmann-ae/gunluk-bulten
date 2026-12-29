@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Alert hesabını, TR Hazine farkını, günün cümlesini ve sıradaki tarihleri örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz.
+"""Alert hesabını, TR Hazine farkını, günün cümlesini, sıradaki tarihleri, haftalık özeti ve haber süzgeçlerini örnek veriyle dener. Gerçek data.json ve
+gecmis.json dosyalarına dokunmaz, ağa çıkmaz.
 Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
 Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride. Tarih de yazılabilir (2026-12-02): o sabahın bülteni gerçek geçmişle
 yeniden kurulur, haberler bugünündür; widget'ı çizerken SIMDI=2026-12-02T09:00:00Z de ver"""
-import copy, datetime as dt, json, os, sys
+import copy, datetime as dt, json, os, shutil, subprocess, sys, tempfile
 from decimal import Decimal
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +13,7 @@ sys.path.insert(0, KOK)
 sys.dont_write_bytecode = True
 sys.path.insert(1, os.path.join(KOK, "araclar"))
 import gecmis as G  # noqa: E402
+import haber as H  # noqa: E402
 import tahvil as T  # noqa: E402
 from alarm import sorunlar  # noqa: E402
 
@@ -144,6 +146,48 @@ def yaz_klasore(ad, klasor):
     print(f"{ad}: {G.alert_ozeti(alert)}")
 
 
+# Resmî Gazete örneği: başlıklar gerçek kararlardan, sayfa düzeni eski (tablo, windows-1254) ve yeni (div) fihristten kısaltılmıştır
+RG_ESKI = """<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1254"></head><body><table><tr><td><p>YÜRÜTME VE İDARE BÖLÜMÜ</p><p>YÖNETMELİKLER</p>
+<p>–– <a href="20261228-1.htm">Elektrik Piyasası Yan Hizmetler Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik</a></p><p>–– <a href="20261228-2.htm">Örnek Üniversitesi Enerji Verimliliği Merkezi Yönetmeliği</a></p>
+<p>TEBLİĞLER</p><p>–– <a href="https://www.resmigazete.gov.tr/eskiler/2026/12/20261228-3.htm">Bazı Maddelerin İthaline İlişkin Tebliğ</a></p><p>–– <a href="20261228-4.htm">Katma Değer Vergisi Genel Uygulama Tebliğinde Değişiklik</a></p>
+<p>YARGI BÖLÜMÜ</p><p>–– <a href="20261228-5.htm">Enerji Piyasası Düzenleme Kurumu ile ilgili Danıştay kararı</a></p><p>İLÂN BÖLÜMÜ</p><p><a href="ilanlar/eskiilanlar/2026/12/20261228-6.htm">Yargı İlânları</a></p></td></tr></table></body></html>"""
+RG_YENI = """<html><head><meta charset="utf-8"></head><body><div class="card-title">YÜRÜTME VE İDARE BÖLÜMÜ</div><div>KURUL KARARLARI</div>
+<div class="fihrist-item"><a href="/eskiler/2026/12/20261229-1.pdf">Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı</a></div>
+<div class="fihrist-item"><a href="/eskiler/2026/12/20261229-2.htm">Acele Kamulaştırma Kararı (Enerji iletim hattı)</a></div></body></html>"""
+RG_BELGE = {"20261228-1.htm": "Enerji Piyasası Düzenleme Kurumundan:<p>MADDE 1</p>", "20261228-3.htm": "Ticaret Bakanlığından:<p>MADDE 1</p>",
+            "20261228-4.htm": "Hazine ve Maliye Bakanlığından:<p>GDZ Elektrik için örnek satır</p>", "20261229M1-1.htm": "Türkiye Cumhuriyet Merkez Bankasından:<p>MADDE 1</p>"}
+
+
+def gazete_dene(bugun, dosyalar):
+    """haber.gazete, ağ yerine verilen sayfalarla. dosyalar: {dosya adı: bayt}"""
+    def indir(adres, yol):
+        ad = adres.rsplit("/", 1)[1]
+        H.gunluk.append(f"{adres} -> {200 if ad in dosyalar else 404}")
+        if ad in dosyalar:
+            open(yol, "wb").write(dosyalar[ad])
+        return ad in dosyalar
+    eski, H.indir, H.bugun = (H.indir, H.bugun), indir, lambda: bugun
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            sonuc = H.gazete(t, (bugun - dt.timedelta(1)).isoformat(), t)
+            return sonuc, H.adi_gecenler({"spk": [], "gazete": sonuc, "enerji": []}, t)
+    finally:
+        H.indir, H.bugun = eski
+
+
+def denetle(haberler):
+    """kontrol.mjs'in haberler için verdiği hatalar"""
+    with tempfile.TemporaryDirectory() as t:
+        for x in ("kontrol.mjs", "haber-ayar.json", "takvim.json", "gecmis.json"):
+            shutil.copy(os.path.join(KOK, x), t)
+        d, an = json.load(open(G.VERI, encoding="utf-8")), dt.datetime.now(dt.timezone.utc)
+        dun = G.onceki_gun(G.bugun())
+        d.update(at=an.strftime("%Y-%m-%dT%H:%M:%SZ"), gun=dun, bultenGunu=dun, news=haberler)
+        json.dump(d, open(os.path.join(t, "data.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        r = subprocess.run(["node", os.path.join(t, "kontrol.mjs")], capture_output=True, text=True)
+        return [x[6:].split(":")[0].split(". ")[0] for x in r.stdout.splitlines() if x.startswith("HATA: ")]
+
+
 def sina():
     hata = 0
 
@@ -270,6 +314,106 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("geçen tarih yazılmaz, bugünkü yazılır", [G.siradaki_tarihler(dt.date(2027, 1, g))[0]["gun"] for g in (4, 5)], ["2027-01-04", "2027-01-21"])
     bak("sırayla ve en çok 8", [(len(x), x == sorted(x, key=lambda t: t["gun"])) for x in [G.siradaki_tarihler(dt.date(2026, 12, 29))]], [(8, True)])
     bak("kaynak adresi siteye taşınmaz", sorted(G.siradaki_tarihler(dt.date(2026, 12, 29))[0]), ["ad", "gun", "not"])
+
+    print("Haftalık özet")
+    aralik = lambda *g: G.gecen_hafta(dt.date(*g)) and "/".join(x.isoformat()[5:] for x in G.gecen_hafta(dt.date(*g)))
+    bak("yalnız haftanın ilk iş gününde", [aralik(2026, 12, g) for g in (28, 29, 31)], ["12-21/12-25", None, None])
+    bak("tatil haftasında ilk iş gününe kadar", [aralik(2027, 5, g) for g in (17, 18, 20, 21)], ["05-10/05-14", "05-10/05-14", "05-10/05-14", None])
+    bak("hafta sonunda yok", aralik(2027, 1, 2), None)
+    uc = {"2026-12-11": 1, "2026-12-18": 2, "2026-12-21": 3, "2026-12-24": 4, "2026-12-28": 9}
+    bak("önceki cumadan haftanın son değerine", G.hafta_uclari(uc, "2026-12-21", "2026-12-25"), ("2026-12-18", "2026-12-24"))
+    bak("haftada değer yoksa yazılmaz", G.hafta_uclari({"2026-12-18": 2, "2026-12-28": 9}, "2026-12-21", "2026-12-25"), None)
+    bak("önceki değer çok eskiyse yazılmaz", G.hafta_uclari({"2026-12-04": 2, "2026-12-22": 9}, "2026-12-21", "2026-12-25"), None)
+    pzt, gunler = dt.date(2026, 12, 28), []
+    for _ in range(40):
+        gunler.insert(0, G.onceki_gun(dt.date.fromisoformat(gunler[0]) if gunler else pzt))
+    # her değer günde olağan 1 birim gidip gelir; son hafta istenen kadar oynar
+    taban = {"piyasa": (100, 1.0), "faiz": (40, 0.1), "cds": (280, 2.0), "tahvil": (80, 0.2)}
+    def haftalik(son):
+        s2 = {}
+        for ad in G.SIRA:
+            a, adim = taban[G.cumle_turu(ad)]
+            s2[ad] = {g: a + (adim * 1.5 if i % 7 < 3 else 0) for i, g in enumerate(gunler[:-5])} | {g: a + son.get(ad, 0) * (i + 1) / 5 for i, g in enumerate(gunler[-5:])}
+            s2[ad][gunler[-6]] = a
+        g2 = {ad: {g: 15.0 + (0.25 if ad in G.TAHVIL and g == gunler[-1] else 0) for g in gunler} for ad in [*G.TAHVIL, *G.KIYAS.values()]}
+        return G.hafta_ozeti(s2, g2, pzt)
+    o = haftalik({"CDS": 40, "Brent": -7, "TL 2Y": 0.31, "S&P 500": 1, "GDZ Elektrik": -1.25})
+    bak("kendi olağan haftasına göre en büyük üç hareket", [(x["ad"], x["fark"], x["yon"]) for x in o["hareketler"]], [("CDS", "40 bp", "up"), ("Brent", "%7,00", "down"), ("TL 2Y", "31 bp", "up")])
+    bak("tahviller ayrı yazılır: fiyat, getiri, TR Hazine farkı", [(x["ad"], x["fiyat"], x["getiri"], x["hazine"]) for x in o["tahviller"]][0], ("GDZ Elektrik", -1.25, 0.25, 0.25))
+    bak("hiçbiri oynamadıysa hareket yazılmaz", haftalik({})["hareketler"], [])
+    s2, g2 = {ad: {} for ad in G.SIRA} | {"GDZ Elektrik": {"2026-12-18": 80.0, "2026-12-24": 79.0}}, {ad: {"2026-12-17": 15.0, "2026-12-24": 16.0} for ad in [*G.TAHVIL, *G.KIYAS.values()]}
+    bak("getirisi aynı iki güne ait değilse boş kalır", G.hafta_ozeti(s2, g2, pzt)["tahviller"][0], {"ad": "GDZ Elektrik", "gun": "2026-12-24", "fiyat": -1.0, "getiri": None, "hazine": None})
+    bak("salı özet hesaplanmaz, kayıttaki silinmez", G.hafta_tazele({"ilk": "a"}, G.hafta_ozeti({}, {}, dt.date(2026, 12, 29))), {"ilk": "a"})
+    bak("gün içindeki yeni hesap seçilen haberleri korur", G.hafta_tazele({"ilk": "a", "haberler": [1]}, {"ilk": "a", "son": 2, "haberler": []}), {"ilk": "a", "son": 2, "haberler": [1]})
+    bak("yeni haftada eski haberler kalmaz", G.hafta_tazele({"ilk": "a", "haberler": [1]}, {"ilk": "b", "haberler": []}), {"ilk": "b", "haberler": []})
+    with tempfile.TemporaryDirectory() as t:
+        git = lambda *a, **k: subprocess.run(["git", "-C", t, "-c", "user.name=a", "-c", "user.email=a@example.com", *a], capture_output=True, text=True, check=True, env={**os.environ, **k})
+        git("init", "-q")
+        shutil.copy(os.path.join(KOK, "haber-ayar.json"), t)
+        n = lambda b, no="Not": {"title": b, "note": no, "url": "https://ornek.com/" + b}
+        for an, haberler in (("2026-12-18T08:00", [n("Önceki hafta")]), ("2026-12-21T04:00", [n("Sabah, sonra çıkarıldı"), n("A", "ilk not")]), ("2026-12-21T08:00", [n("A", "son not"), n("PTF 3.000 TL")]),
+                             ("2026-12-24T04:00", [n("B"), n("A", "son not"), n("Önceki hafta")]), ("2026-12-28T04:00", [n("Bu hafta")])):
+            json.dump({"at": an + ":00Z", "news": haberler}, open(os.path.join(t, "data.json"), "w", encoding="utf-8"), ensure_ascii=False)
+            git("add", "-A")
+            git("commit", "-q", "-m", "x", GIT_COMMITTER_DATE=an + ":00+00:00", GIT_AUTHOR_DATE=an + ":00+00:00")
+        eski, G.KLASOR = G.KLASOR, t
+        liste = G.hafta_haberleri("2026-12-21")
+        G.KLASOR = eski
+    bak("geçen hafta ilk kez çıkan haberler: günün son hali, tekrarsız, gizlenen konu çıkarılmış", [(x["title"], x["note"], x["gun"], x["gunler"]) for x in liste], [("A", "son not", "2026-12-21", 2), ("B", "Not", "2026-12-24", 1)])
+
+    print("Haber süzgeçleri")
+    bak("şirket adı ekiyle de bulunur", [H.gecen_adlar(x, ["GDZ Elektrik", "ADM Elektrik", "Aydem"]) for x in ("Aydem'in payları", "AYDEM YENİLENEBİLİR", "Gdz  Elektrik Dağıtım", "ADM\nELEKTRİK")], [["Aydem"], ["Aydem"], ["GDZ Elektrik"], ["ADM Elektrik"]])
+    bak("benzer sözcük şirket sayılmaz", H.gecen_adlar("Aydemir ailesi, ADM kısaltması, GDZ", ["GDZ Elektrik", "ADM Elektrik", "Aydem"]), [])
+    bak("kurum başlıktan bulunur", [H.kurum_bul(x) for x in ("Doğal Gaz Piyasası Lisans Yönetmeliği", "Zorunlu Karşılıklar Hakkında Tebliğ", "Bankaların Kredi İşlemleri", "Gelir Vergisi Genel Tebliği", "Rüzgâr için Nükleer Düzenleme", "Kıyı Kanunu Yönetmeliği")], ["EPDK", "TCMB", "BDDK", "Hazine, vergi", "Enerji Bakanlığı", ""])
+    dosyalar = {"20261228.htm": RG_ESKI.encode("cp1254"), "20261229.htm": RG_YENI.encode(), "20261229M1.htm": RG_YENI.replace("20261229-1.pdf", "20261229M1-1.htm").replace("Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı", "Bazı Tebliğlerde Değişiklik").encode(),
+                **{k: f"<html><meta charset=utf-8><body><p>{v}</body></html>".encode() for k, v in RG_BELGE.items()}}
+    g, adlar = gazete_dene(dt.date(2026, 12, 29), dosyalar)
+    bak("Resmî Gazete: eski ve yeni sayfa düzeni, mükerrer sayı, yalnız ilgili kurumlar", [(x["tarih"][8:], x["kurum"], x["url"].rsplit("/", 1)[1]) for x in g],
+        [("28", "EPDK", "20261228-1.htm"), ("28", "Hazine, vergi", "20261228-4.htm"), ("29", "EPDK", "20261229-1.pdf"), ("29", "TCMB", "20261229M1-1.htm")])
+    bak("üniversite, kamulaştırma, yargı ve başka bakanlığın kararı alınmaz", {x["url"][-6:-4] for x in g} & {"-2", "-3", "-5", "-6"}, set())
+    bak("açılamayan kararın yalnız başlığı verilir", [x["metin"] for x in g if x["url"].endswith("1229-1.pdf")], [None])
+    bak("metinde şirket adı aranır", [(x["kaynak"], x["ad"]) for x in adlar], [("Resmî Gazete", ["GDZ Elektrik"])])
+    bak("ilgili karar yoksa sıfır haber", gazete_dene(dt.date(2026, 12, 29), {"20261229.htm": RG_YENI.replace("Enerji Piyasası Düzenleme Kurulunun", "Örnek Kurulun").encode()})[0], [])
+    try:
+        kapali = gazete_dene(dt.date(2026, 12, 29), {})
+    except ValueError as e:
+        kapali = str(e)
+    bak("Gazete açılmazsa hata verir, sessiz kalmaz", kapali, "Resmî Gazete fihristi okunamadı")
+
+    print("Haber denetimi")
+    n = lambda b, u, no="Not": {"title": b, "note": no, "url": u}
+    spk, en, rg = [lambda i, k=k: n(f"{k[0]} {i}", k[1].format(i)) for k in (("SPK", "https://spk.gov.tr/data/6b/2026-92.pdf#page={}"), ("Enerji", "https://www.enerjigunlugu.net/a-{}h.htm"), ("Karar", "https://www.resmigazete.gov.tr/eskiler/2026/12/20261229-{}.pdf#page=2"))]
+    sirket, kredi, ihrac = n("Fitch: Aydem Yen. notu B", "https://ornek.com/1"), n("Moody's: Türkiye notu", "https://ornek.com/2"), n("X: 500 mn $ eurobond", "https://cdn.gedik.com/b.pdf")
+    bak("altı tür, doğru sırayla geçer", denetle([sirket, kredi, rg(1), spk(1), en(1), ihrac, rg(2), spk(2), en(2)]), [])
+    bak("yalnız iki kaynak da geçer", denetle([en(1), spk(1), en(2), spk(2), spk(3)]), [])
+    bak("haber yoksa geçer", denetle([]), [])
+    for ad, haberler, beklenen in (
+        ("kaynaklar birer birer", [spk(1), spk(2), en(1)], ["Haber sırası yanlış"]),
+        ("şirket adı en başta", [spk(1), sirket], ["Haber sırası yanlış"]),
+        ("tanınmayan site", [n("Yeni santral", "https://ornek.com/3")], ["Haberin türü belli değil"]),
+        ("fihrist değil, kararın kendisi", [n("Karar", "https://www.resmigazete.gov.tr/eskiler/2026/12/20261229.htm")], ["Resmî Gazete adresi haberin kendisine gitmeli (bülten PDF'i, haber sayfası veya kararın belgesi)"]),
+        ("kullanılmayan site", [n("Aydem Yen. notu", "https://www.hibya.com/a")], ["Bu site kaynak olarak kullanılamaz (haber-ayar.json, kaynakOlmaz)"]),
+        ("aynı haber iki kez", [n("Fitch: ADM notu", "https://ornek.com/1"), n("Fitch: GDZ notu", "https://ornek.com/1")], ["Aynı haber sayfası iki kez kullanılmış"]),
+        ("aynı başlık iki kez", [spk(1), en(1), spk(1)], ["Aynı başlık iki kez"]),
+        ("en çok 3 Resmî Gazete", [rg(1), rg(2), rg(3), rg(4)], ["Resmî Gazete haberi en çok 3 olmalı"]),
+        ("gizlenen konu", [n("PTF 3.000 TL", "https://www.enerjigunlugu.net/a-1h.htm")], ["Bu konu şimdilik gösterilmiyor (haber-ayar.json, PTF), haberi listeden çıkar"]),
+        ("S&P 500 kredi notu değildir", [n("S&P 500 rekor kırdı", "https://ornek.com/4")], ["Haberin türü belli değil"]),
+    ):
+        bak(ad, denetle(haberler), beklenen)
+
+    print("Yeni eurobond ihracı")
+    satir_ = lambda ad, vade="15/10/2031", kod="XS1234567890", milyar="0.50": f"{ad}      {kod}   Sr Unsecured   200,000   109   {vade}   9.000   {milyar}   8.767   100.236   99.690   9.021   75.186   USD   NA"
+    once_ = [satir_(f"SIRKET {i} AS", f"{i + 1:02d}/10/2031") for i in range(25)]
+    ad_ = lambda yeni, eski=once_: [(x["ad"], x["vade"], x["kupon"], x["milyar"], x["alisGetirisi"]) for x in T.yeni_ihraclar("\n".join(yeni), "\n".join(eski))]
+    bak("listeye ilk kez giren tahvil", ad_([*once_, satir_("YENI BANKA AS")]), [("YENI BANKA AS", "15/10/2031", "9.000", 0.5, 8.767)])
+    bak("kod değişikliği yeni ihraç değildir", ad_([satir_("SIRKET 0 AS", "01/10/2031", "XS0987654321"), *once_[1:]]), [])
+    bak("50 mn doların altı alınmaz", ad_([*once_, satir_("KUCUK AS", milyar="0.04")]), [])
+    bak("Hazine ihracı şirket ihracı değildir", ad_([*once_, satir_("TÜRKİYE CUMHURİYETİ")]), [])
+    try:
+        bicim = ad_(once_, once_[:3])
+    except ValueError as e:
+        bicim = str(e)
+    bak("bülten okunamadıysa hepsini yeni sanmaz", bicim, "iki bülten karşılaştırılamadı (3 ve 25 tahvil)")
 
     print("Öğle alarmı")
     def alarm(bu, bulten, saat="08:40", cds=None):

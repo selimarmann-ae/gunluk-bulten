@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gedik Eurobond Fiyat Bülteni'nden üç tahvilin alış fiyatını, bunların ve kıyaslandıkları Hazine tahvillerinin getirisini okur. Bülten, üstündeki günün piyasası açılmadan hazırlanır:
 fiyatlar bir önceki iş gününün kapanışıdır. Çıktıda "bultenGunu" fiyatların günü (21.12 bülteni için 2026-12-18), "yayin" bültenin üstündeki tarihtir.
+"yeniIhrac" bir önceki bültende olmayan, 50 mn ve üstü şirket ve banka tahvilleridir: yeni ihracın ipucudur, ihraç günü ayrıca doğrulanır.
 Kullanım: python3 tahvil.py            en yeni bülteni bulur, indirir, JSON yazar
           python3 tahvil.py dosya.txt  sınama: hazır metni okur
 Çıkış kodu 0: üç fiyat da okundu. 1: okunamadı, nedeni "hata" alanında."""
@@ -39,6 +40,24 @@ def bultenler(metin):
     for m in re.finditer(r"https://cdn\.gedik\.com/[A-Za-z0-9/_.%-]*?/(\d{4})/(\d\d)/(\d\d)/Eurobond_Bulten_[A-Za-z0-9_.%-]*?\.pdf", urllib.parse.unquote(metin)):
         bulunan["-".join(m.groups())] = m.group(0)
     return bulunan
+
+
+def ihraclar(metin):
+    """Bültendeki şirket ve banka tahvilleri: {(ad, vade, kupon, para birimi): bilgiler}. Kod (ISIN) anahtar değildir, Gedik değiştirebiliyor"""
+    sonuc = {}
+    for satir in metin.splitlines():
+        m = re.match(r"\s*(\S.*?)\s{2,}[A-Z]{2}[0-9A-Z]{9}\d\s.*?\s(\d\d/\d\d/\d{4})\s+(\d{1,2}\.\d{3})\s+(\d+\.\d+)\s+(\d{1,2}\.\d{3})\s.*?\s([A-Z]{3})\b", satir)
+        if m and not m[1].startswith("TÜRKİYE CUMHURİYETİ"):
+            sonuc[(re.sub(r"\W+", " ", m[1]).strip().upper(), m[2], m[3], m[6])] = {"ad": m[1], "vade": m[2], "kupon": m[3], "milyar": float(m[4]), "para": m[6], "alisGetirisi": float(m[5])}
+    return sonuc
+
+
+def yeni_ihraclar(yeni, eski):
+    """Yeni bültende olup öncekinde olmayanlar. Önceki okunamadıysa veya yarısından azı eşleşiyorsa boş: bülten biçimi değişmiştir"""
+    y, e = ihraclar(yeni), ihraclar(eski)
+    if len(e) < 20 or len(y.keys() & e.keys()) < len(e) / 2:
+        raise ValueError(f"iki bülten karşılaştırılamadı ({len(e)} ve {len(y)} tahvil)")
+    return [y[k] for k in y if k not in e and y[k]["milyar"] >= 0.05]
 
 
 def satirlar(metin, bas, vade, kupon):
@@ -117,7 +136,13 @@ def main():
                     if birlesik.setdefault(ad, fiyat) != fiyat:
                         bitir(f"{ad} iki okumada farklı çıktı: {birlesik[ad]} ve {fiyat}", tarih=tarih)
             if len(birlesik) == 3:
-                bitir(bultenGunu=fiyat_gunu(tarih), yayin=tarih, bonds=[{"name": x[0], "price": birlesik[x[0]]} for x in TAHVILLER], pdf=hepsi[tarih])
+                yeni = []
+                try:  # ipucudur, fiyatların okunmasını durdurmaz
+                    if (once := max((x for x in hepsi if x < tarih), default=None)) and indir(hepsi[once], f"{t}/o.pdf"):
+                        yeni = [{**x, "url": hepsi[tarih]} for x in yeni_ihraclar(*(subprocess.run(["pdftotext", "-layout", f"{t}/{d}.pdf", "-"], capture_output=True, text=True).stdout for d in "bo"))]
+                except ValueError as e:
+                    gunluk.append(f"yeni ihraç: {e}")
+                bitir(yeniIhrac=yeni, bultenGunu=fiyat_gunu(tarih), yayin=tarih, bonds=[{"name": x[0], "price": birlesik[x[0]]} for x in TAHVILLER], pdf=hepsi[tarih])
             gunluk.append(f"{tarih}: yalnız {sorted(birlesik)} okundu")
         bitir("PDF'ten üç fiyat okunamadı")
 

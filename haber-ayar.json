@@ -1,4 +1,8 @@
 {
  "aciklama": "Şimdilik gösterilmeyecek haberler (geçici, 23 Aralık 2026). Başlığında veya notunda bu sözlerden biri geçen haber bültene girmez. Yeniden göstermek için listeyi boşalt: []",
- "gizle": ["PTF", "piyasa takas", "spot elektrik"]
+ "gizle": ["PTF", "piyasa takas", "spot elektrik"],
+ "adlarAciklama": "Kaynakların tam metninde aranan şirket adları. Geçtiği haber kaçmaz ve kendi simgesiyle görünür.",
+ "adlar": ["GDZ Elektrik", "ADM Elektrik", "Aydem"],
+ "kaynakOlmazAciklama": "Haberde kaynak olarak kullanılmayan siteler: kullanım şartları veya sosyal medya olduğu için.",
+ "kaynakOlmaz": ["kap.org.tr", "hibya.com", "ahlatciyatirim.com.tr", "x.com", "twitter.com", "facebook.com", "instagram.com", "youtube.com", "eksisozluk.com"]
 }

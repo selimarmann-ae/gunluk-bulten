@@ -17,8 +17,11 @@ const adlar = (l, a) => JSON.stringify((l || []).map(x => x.name.replace(/^CDS \
 h(adlar(d.bonds, ["GDZ Elektrik", "ADM Elektrik", "Aydem Yen."]), "Tahvil adları veya sırası yanlış");
 h(adlar(d.rates, ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS"]), "Faiz adları veya sırası yanlış");
 h(adlar(d.markets, ["BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]), "Piyasa adları veya sırası yanlış");
-const kaynak = n => /^https:\/\/spk\.gov\.tr\/data\/[0-9a-f]+\/[\w.%-]+\.pdf(#page=\d+)?$/.test(n.url || "") ? "spk" : /^https:\/\/www\.enerjigunlugu\.net\/\S+h\.htm$/.test(n.url || "") ? "enerji" : "";
-let gizle = []; try { gizle = JSON.parse(readFileSync(new URL("haber-ayar.json", import.meta.url), "utf8")).gizle.map(String); } catch { uyari.push("haber-ayar.json okunamadı, gizlenen haber denetlenmedi"); }
+const haberTuru=n=>{const y=(n.title||"")+" "+(n.note||""),u=n.url||"";return/\b(GDZ|ADM|Aydem)\b/i.test(y)?"sirket":/\b(Fitch|Moody.?s|JCR|S&P(?! 500| Global (?!Ratings)))\b/i.test(y)?"not":/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//.test(u)?"spk":/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//.test(u)?"enerji":/^https:\/\/([\w-]+\.)*resmigazete\.gov\.tr\//.test(u)?"gazete":/eurobond/i.test(n.title||"")?"ihrac":""}; // bu satır index.html, widget-kodu.js ve kontrol.mjs içinde aynıdır
+// Haberin türü simgesini ve sırasını belirler. SPK, Enerji Günlüğü ve Resmî Gazete haberi yalnız bu biçimdeki adresten olur
+const ADRES = { spk: /^https:\/\/spk\.gov\.tr\/data\/[0-9a-f]+\/[\w.%-]+\.pdf(#page=\d+)?$/, enerji: /^https:\/\/www\.enerjigunlugu\.net\/\S+h\.htm$/, gazete: /^https:\/\/www\.resmigazete\.gov\.tr\/eskiler\/(\d{4})\/(\d\d)\/\1\2\d\d(M\d+)?-\d+\.(htm|pdf)(#page=\d+)?$/ };
+const TURLER = { sirket: ["Şirket adı", 2], not: ["Kredi notu", 2], gazete: ["Resmî Gazete", 3], ihrac: ["Eurobond ihracı", 2], spk: ["SPK", 6], enerji: ["Enerji Günlüğü", 6] };
+let gizle = [], kaynakOlmaz = []; try { const a = JSON.parse(readFileSync(new URL("haber-ayar.json", import.meta.url), "utf8")); gizle = a.gizle.map(String); kaynakOlmaz = a.kaynakOlmaz.map(String); } catch { uyari.push("haber-ayar.json okunamadı, gizlenen haber ve yasak kaynak denetlenmedi"); }
 const kucuk = s => String(s || "").toLocaleLowerCase("tr"); // haber-ayar.json: şimdilik gösterilmeyecek konular
 const eskisi = (k, ad) => (once?.[k] || []).find(x => x.name.slice(0, 5) === ad.slice(0, 5));
 let bos = 0;
@@ -40,12 +43,17 @@ for (const n of d.news || []) {
   h(n.title && n.title.length <= 30, "Başlık 30 karakteri aşıyor veya boş (" + n.title?.length + "): " + n.title); h(n.note && n.note.length <= 90, "Not 90 karakteri aşıyor veya boş (" + n.note?.length + "): " + n.note);
   h(/^https:\/\/\S+$/.test(n.url || ""), "Haber adresi hatalı: " + n.title);
   const g = gizle.find(x => kucuk(n.title + " " + n.note).includes(kucuk(x))); h(!g, "Bu konu şimdilik gösterilmiyor (haber-ayar.json, " + g + "), haberi listeden çıkar: " + n.title);
-  h(kaynak(n), "Haberin kaynağı yalnız spk.gov.tr/data (bülten PDF'i) veya www.enerjigunlugu.net olabilir: " + n.title);
+  const tur = haberTuru(n), yer = haberTuru({ url: n.url }), site = (/^https:\/\/([^/]+)/.exec(n.url || "") || ["", ""])[1].toLowerCase();
+  h(tur, "Haberin türü belli değil: kaynak SPK, Enerji Günlüğü veya Resmî Gazete olmalı; değilse başlıkta ya da notta GDZ, ADM, Aydem veya derecelendirme kuruluşunun adı, ihraçta başlıkta \"eurobond\" geçmeli: " + n.title);
+  if (ADRES[yer]) h(ADRES[yer].test(n.url), TURLER[yer][0] + " adresi haberin kendisine gitmeli (bülten PDF'i, haber sayfası veya kararın belgesi): " + n.url);
+  h(!kaynakOlmaz.some(x => site === x || site.endsWith("." + x)), "Bu site kaynak olarak kullanılamaz (haber-ayar.json, kaynakOlmaz): " + site);
 }
-// Sıra: iki kaynak birer birer, biri bitince diğerinin kalanı. Widget ilk 1-4 haberi gösterdiği için ikisi de görünür
-const kaynaklar = (d.news || []).map(kaynak), az = Math.min(...["spk", "enerji"].map(k => kaynaklar.filter(x => x === k).length));
-h(kaynaklar.slice(0, 2 * az).every((k, i, l) => i % 2 === 0 || k !== l[i - 1]), "Haberler birer birer sıralanmalı (SPK, enerji, SPK, enerji): " + kaynaklar.join(", "));
-for (const [k, ad] of [["spk", "SPK"], ["enerji", "Enerji Günlüğü"]]) h(kaynaklar.filter(x => x === k).length <= 6, ad + " haberi en çok 6 olmalı");
+const ayni = (d.news || []).map(n => kucuk(n.title).trim()), tekrar = ayni.filter((x, i) => ayni.indexOf(x) !== i); h(!tekrar.length, "Aynı başlık iki kez: " + tekrar.join(", "));
+const adresler = (d.news || []).map(n => n.url || "").filter(x => !ADRES.spk.test(x) && !ADRES.gazete.test(x)); h(new Set(adresler).size === adresler.length, "Aynı haber sayfası iki kez kullanılmış");
+// Sıra: önce şirket adı, sonra kredi notu; kalan kaynaklar tur tur, her turda birer haber. Widget ilk 1-4 haberi gösterdiği için hepsi görünür
+const turler = (d.news || []).map(haberTuru), kacinci = turler.map((t, i) => t === "sirket" ? -2 : t === "not" ? -1 : turler.slice(0, i).filter(x => x === t).length);
+h(kacinci.every((s, i) => !i || s >= kacinci[i - 1]), "Haber sırası yanlış. Önce şirket adı, sonra kredi notu, sonra kaynaklar birer birer (Resmî Gazete, SPK, enerji, Resmî Gazete, SPK, enerji): " + turler.join(", "));
+for (const [k, [ad, cok]] of Object.entries(TURLER)) h(turler.filter(x => x === k).length <= cok, ad + " haberi en çok " + cok + " olmalı");
 // takvim.json: hatası bülteni durdurmaz, yalnız uyarır. Tarih tahmin edilmez, resmî kaynaktan doğrulanınca eklenir
 try {
   const t = JSON.parse(readFileSync(new URL("takvim.json", import.meta.url), "utf8")), l = t.tarihler, kalan = l.filter(x => x.gun >= bugun);
