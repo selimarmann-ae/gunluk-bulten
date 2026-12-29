@@ -336,7 +336,7 @@ async function ciz(veri, boy, site, hata, iz) {
     if (alertli) for (const b of tahviller) { // şeride yer açmak için ad ve fiyat tek satır, grafik yok
       const s = kutu(w, en, sat), u = alertOf(yazi(b.name));
       hucre(s, en - 64, sat, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), 12, "orta", GRI);
-      if (u) koy(etiket(sagHucre(s, 64, sat), u.tur), yazi(b.price) || "–", 13, "yari", BEYAZ); else hucre(s, 64, sat, yazi(b.price) || "–", 14, "yari", YAZI, true);
+      if (u) koy(etiket(sagHucre(s, 64, sat), u.tur, sat < 18 ? 0 : 1), yazi(b.price) || "–", 13, "yari", BEYAZ); else hucre(s, 64, sat, yazi(b.price) || "–", 14, "yari", YAZI, true);
     } else for (const b of tahviller) {
       const s = kutu(w, en, sat), sol = kutu(s, en - 48, sat, true);
       const dar = sat < 30; sol.addSpacer(); hucre(sol, en - 48, dar ? 12 : 14, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), dar ? 10 : 11, "orta", GRI); hucre(sol, en - 48, dar ? 16 : 18, yazi(b.price) || "–", dar ? 13 : 15, "yari", YAZI); sol.addSpacer();
