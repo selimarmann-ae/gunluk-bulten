@@ -275,6 +275,7 @@ details li span:first-child{color:var(--ikincil)}
  .satir .orta{grid-area:2/1/3/4;display:flex;align-items:center;gap:.75rem}
  .satir .yer{flex:1;min-width:0;height:2.25rem}.satir .orta .fark{flex:none;margin:0}
  .ozet th,.ozet td{padding-inline:.5rem}
+ .haftalik table{font-size:.8235rem}
 }
 @container (max-width:17.5em){ /* haftalık tabloda ad kendi satırında, üç değer altında */
  .haftalik tr{display:grid;grid-template-columns:1fr 1fr 1.35fr}
@@ -723,9 +724,10 @@ kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";ac
 /* ---- Günün özeti: telefonda paylaşım menüsü açılır (WhatsApp, e-posta, kopyala), bilgisayarda panoya kopyalanır. Metinde kişi adı ve bağlantı yoktur ---- */
 function ozetMetni(d){
  const z=ist(Date.parse(d.at)),isaret=yon=>yon==="up"?"+":yon==="down"?"−":"",deger=r=>yaz(r.name)+" "+yaz(r.value)+(yaz(r.change)&&isaret(r.dir)?" ("+isaret(r.dir)+yaz(r.change)+")":""),satir=l=>liste(l).filter(r=>yaz(r.name)&&yaz(r.value)).map(deger).join("; ");
- const haftalik=ad=>{const s=satirlar.find(x=>x.ad===ad&&x.tahvil),w=s?.guncel&&pencereler(ad)?.[0],f=w&&fark(ad,w[0].v,w.at(-1).v);return f?" ("+isaret(f.yon)+f.sayi+")":""},tahvil=liste(d.bonds).filter(b=>yaz(b.price)),red=alertler.filter(a=>a.tur==="red").length,green=alertler.length-red;
+ const hafta=$("#hafta").hidden?null:liste(gecmis.hafta.tahviller); // "Geçen hafta" kartı varken metin de onun sayılarını yazar
+ const haftalik=ad=>{const s=satirlar.find(x=>x.ad===ad&&x.tahvil),w=s?.guncel&&pencereler(ad)?.[0],h=hafta?.find(t=>t.ad===ad&&typeof t.fiyat==="number"),f=hafta?h&&fark(ad,0,h.fiyat):w&&fark(ad,w[0].v,w.at(-1).v);return f?" ("+isaret(f.yon)+f.sayi+")":""},tahvil=liste(d.bonds).filter(b=>yaz(b.price)),red=alertler.filter(a=>a.tur==="red").length,green=alertler.length-red;
  const bas=alertler.length?alertler.length+" alert ("+[red&&red+" red",green&&green+" green"].filter(Boolean).join(", ")+"): "+alertler.map(a=>yaz(a.metin)).join("; "):gecmis?.cumle?.at===d.at?yaz(gecmis.cumle.metin):"",faiz=satir(d.rates),piyasa=satir(d.markets),haberler=liste(d.news).slice(0,2).map(n=>yaz(n.title)).filter(Boolean);
- return["Günlük Bülten, "+z.getUTCDate()+" "+AYLAR[z.getUTCMonth()]+" "+GUNLER[z.getUTCDay()],bas,tahvil.length?"Tahviller"+(bultenGunu?", "+bultenGunu+" kapanışı ve 1 haftalık değişim":"")+": "+tahvil.map(b=>yaz(b.name)+" "+yaz(b.price)+haftalik(yaz(b.name))).join("; "):"",
+ return["Günlük Bülten, "+z.getUTCDate()+" "+AYLAR[z.getUTCMonth()]+" "+GUNLER[z.getUTCDay()],bas,tahvil.length?"Tahviller"+(bultenGunu?", "+bultenGunu+" kapanışı ve "+(hafta?"geçen haftaki":"1 haftalık")+" değişim":"")+": "+tahvil.map(b=>yaz(b.name)+" "+yaz(b.price)+haftalik(yaz(b.name))).join("; "):"",
   faiz&&"Faiz ve risk: "+faiz,piyasa&&"Piyasalar: "+piyasa,haberler.length?"Haberler: "+haberler.join("; "):""].filter(Boolean).join("\n")}
 const menulu=!!navigator.share&&matchMedia("(hover:none) and (pointer:coarse)").matches,PAYLAS={hazir:menulu?["Paylaş","M12 14.5V3.8M8.2 7.2L12 3.500l3.800 3.700M8 10.500H5.800V20h12.400v-9.500H16"]:["Özeti kopyala","M9 8.500h10.500V20H9zM15 8.500V4H4.500v11.500H9"],tamam:["Kopyalandı","M5 12.800l4.500 4.400L19 7.300"],olmadi:["Kopyalanamadı","M12 5v8.500M12 18v.1"]};
 function paylasYaz(k="hazir"){const b=$("#paylas"),[ad,yol]=PAYLAS[k];b.hidden=false;b.classList.toggle("kopya",!menulu);b.replaceChildren(cz("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},cz("path",{d:yol})),el("span","",ad));b.setAttribute("aria-label",k==="hazir"?menulu?"Günün özetini paylaş":"Günün özetini kopyala":ad);$("#paylasSonuc").textContent=k==="hazir"?"":ad}

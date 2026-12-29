@@ -154,6 +154,7 @@ console.log("Geçen hafta");{const n=i=>({title:"EPDK: örnek karar "+i,note:"Ka
  bak("başlık, hareketler ve tahviller yazılır",/^Geçen hafta\|21–25 Aralık\|En büyük 3 hareket\|/.test(metin)&&["TL 2Y|20 bp","S&P 500|%1,78","24 Aralık","GDZ Elektrik|12,36|","0,22"].every(x=>metin.includes(x))&&!k.h.length,k.h.join()||metin.slice(0,150));
  bak("okunamayan değer – görünür, yerine sayı yazılmaz",(await k.locator(".haftalik tbody tr").first().locator("td").nth(2).innerText()).trim()==="–");
  bak("renk: tahvil ve borsa yeşil kırmızı, faiz ve CDS nötr",(await k.locator("#hafta .uc b").evaluateAll(l=>l.map(e=>e.className.split(" ")[1]))).join()==="notr,up,notr"&&await k.locator(".haftalik tbody .fark").first().evaluate(e=>e.classList.contains("down")));
+ bak("paylaşılan metin karttaki haftalık değişimi yazar",await k.evaluate(()=>/geçen haftaki değişim: GDZ Elektrik [\d,]+ \(−12,36\); ADM Elektrik [\d,]+ \(−0,66\); Aydem Yen\. [\d,]+ \(\+0,22\)/.test(ozetMetni(veri))));
  bak("beş haberle bir telefon ekranına sığar",await k.locator("#hafta").evaluate(e=>e.offsetHeight)<=724,await k.locator("#hafta").evaluate(e=>e.offsetHeight)+" piksel");
  bak("haberler bağlantılı, mavi noktasız",await k.locator("#hafta a.haber").count()===5&&await k.locator("#hafta .yeni").count()===0);
  bak("günün değerlerinden önce, dönem düğmesinin üstünde",await k.evaluate(()=>{const y=q=>document.querySelector(q).getBoundingClientRect().top;return y("#saat")<y("#hafta")&&y("#hafta")<y("#donem")&&y("#donem")<y("#tahviller")}));
