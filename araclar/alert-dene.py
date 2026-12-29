@@ -199,9 +199,11 @@ def sina():
     bak("arada bülten eksikse girmez, fark tek günün değildir", "GDZ" in cumle(d, s)["metin"], False)
 
     print("Öğle alarmı")
-    def alarm(bu, bulten, saat="08:40"):
+    def alarm(bu, bulten, saat="08:40", cds=None):
         x = ornek(SAKIN, bu)[0]
         x.update(at=f"{bu}T{saat}:00Z", bultenGunu=bulten)
+        if cds:
+            next(r for r in x["rates"] if r["name"].startswith("CDS"))["name"] = f"CDS {cds}"
         return [y.split(":")[0] for y in sorunlar(x, "öğle", bu)]
     for bu, bulten, beklenen, ad in (
         (dt.date(2026, 12, 24), "2026-12-23", [], "o sabahın bülteni geldi"),
@@ -211,6 +213,15 @@ def sina():
         (dt.date(2027, 3, 12), "2027-03-11", [], "bayram sonrası"),
     ):
         bak(f"{bu}, tahvil {bulten}: {ad}", alarm(bu, bulten), beklenen)
+    for bu, bulten, cds, beklenen, ad in (  # tatil günü BMD notu çıkmaz, CDS bir önceki notun gününde kalır
+        (dt.date(2027, 1, 1), "2026-12-30", "30.12", [], "yılbaşı, son not 31 Aralık sabahından"),
+        (dt.date(2027, 1, 1), "2026-12-30", "31.12", [], "yılbaşı, daha yeni değer de olur"),
+        (dt.date(2027, 1, 1), "2026-12-30", "29.12", ["CDS eski veya boş"], "yılbaşında da eski değer yakalanır"),
+        (dt.date(2027, 1, 1), "2026-12-29", "30.12", ["Tahvil fiyatları eski veya boş"], "yılbaşında eski tahvil yakalanır"),
+        (dt.date(2026, 12, 24), "2026-12-23", "22.12", ["CDS eski veya boş"], "tatil değilse bir gün geride CDS yetmez"),
+        (dt.date(2027, 3, 10), "2027-03-05", "05.03", [], "bayramın ikinci günü"),
+    ):
+        bak(f"{bu}, CDS {cds}: {ad}", alarm(bu, bulten, cds=cds), beklenen)
 
     print("Tatiller")
     satirlar = {f"2026-11-{g}": 4.7 for g in (24, 25, 26, 27)} | {f"2026-12-{g}": 4.8 for g in (23, 24, 25, 28)} | {"2026-12-31": 4.8, "2027-01-01": 4.8, "2027-01-04": 4.9}

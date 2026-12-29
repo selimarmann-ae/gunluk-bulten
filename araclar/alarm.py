@@ -2,7 +2,7 @@
 """Canlı sitedeki bülten güncel mi? Değilse çıkış kodu 1 olur, GitHub Actions "başarısız" der ve e-posta gider.
 Kullanım: python3 araclar/alarm.py sabah|öğle [data.json adresi veya yolu]
 sabah: bugünün bülteni sitede olmalı. öğle: buna ek olarak CDS ve tahvil fiyatları da son iş gününün kapanışı olmalı."""
-import datetime as dt, json, os, re, sys, time, urllib.request
+import datetime as dt, json, os, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
@@ -32,8 +32,10 @@ def sorunlar(d, vakit, bu):
         liste.append(f"Veri günü eski: {d['gun']}, beklenen {son_gun}")
     if vakit == "öğle":
         cds = next((r for r in d["rates"] if r["name"].startswith("CDS")), {"name": "", "value": "–"})
-        if cds["value"] == "–" or not re.fullmatch(rf"CDS {son_gun[8:]}\.{son_gun[5:7]}", cds["name"]):
-            liste.append(f"CDS eski veya boş: {cds['name']} {cds['value']}, beklenen gün {son_gun}")
+        # Türkiye'de tatil olan gün BMD notu çıkmaz: son notun taşıdığı gün, yani bir önceki iş günü yeterlidir
+        cds_gunu = [son_gun] + ([onceki_gun(dt.date.fromisoformat(son_gun), tr_tatili)] if tr_tatili(bu) else [])
+        if cds["value"] == "–" or cds["name"] not in [f"CDS {g[8:]}.{g[5:7]}" for g in cds_gunu]:
+            liste.append(f"CDS eski veya boş: {cds['name']} {cds['value']}, beklenen gün {cds_gunu[-1]}")
         # Bu sabah çıkan Gedik bülteni son iş gününün (son_gun) kapanışını taşır. Türkiye'de tatil olan gün bülten çıkmaz, eldeki son bülten yeterlidir
         tahvil = fiyat_gunu(son_gun if tr_tatili(bu) else bu.isoformat())
         if d["bultenGunu"] < tahvil or not all(b["price"] for b in d["bonds"]):
