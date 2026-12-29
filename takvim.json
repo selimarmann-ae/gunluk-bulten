@@ -1,0 +1,41 @@
+{
+ "aciklama": "Sıradaki tarihler. Yalnız resmî kaynaktan doğrulanan tarih yazılır, doğrulanmayan hiç yazılmaz. Geçen tarih kendiliğinden gizlenir. Site ilk dördünü, ekstra büyük widget en yakınını gösterir. Değişiklik bir sonraki güncellemede siteye çıkar.",
+ "alanlar": "gun: YYYY-AA-GG. ad: en çok 16 karakter. not: İstanbul saati, tutar veya erken itfa fiyatı, en çok 12 karakter. kaynak: aşağıdaki listeden.",
+ "tutarlar": "Kupon tutarı = ihraç büyüklüğü x kupon / 2. ADM 500.000.000 $ x %9,5; Aydem Yenilenebilir 550.000.000 $ x %9,875; GDZ 519.000.000 $ (400 + 119) x %9. Aydem anaparası 30 Mart 2028'den başlayarak beş kez %7,5 ödenir, kalanı 30 Eylül 2030'da.",
+ "kaynaklar": {
+  "TÜİK": "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi",
+  "TCMB": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Takvim",
+  "Fed": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+  "GDZ": "https://live.euronext.com/en/product/bonds-detail/s143364%7C32993/documents",
+  "ADM": "https://live.euronext.com/en/product/bonds-detail/s159438%7C35629/documents",
+  "Aydem": "https://live.euronext.com/en/product/bonds-detail/s154961%7C27537/documents"
+ },
+ "tarihler": [
+  {"gun": "2027-01-04", "ad": "Enflasyon", "not": "10:00", "kaynak": "TÜİK"},
+  {"gun": "2027-01-21", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-01-27", "ad": "Fed faizi", "not": "22:00", "kaynak": "Fed"},
+  {"gun": "2027-02-05", "ad": "ADM kuponu", "not": "23,75 mn $", "kaynak": "ADM"},
+  {"gun": "2027-03-17", "ad": "Fed faizi", "not": "21:00", "kaynak": "Fed"},
+  {"gun": "2027-03-18", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-03-30", "ad": "Aydem kuponu", "not": "27,16 mn $", "kaynak": "Aydem"},
+  {"gun": "2027-04-15", "ad": "GDZ kuponu", "not": "23,36 mn $", "kaynak": "GDZ"},
+  {"gun": "2027-04-22", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-04-28", "ad": "Fed faizi", "not": "21:00", "kaynak": "Fed"},
+  {"gun": "2027-06-09", "ad": "Fed faizi", "not": "21:00", "kaynak": "Fed"},
+  {"gun": "2027-06-10", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-07-22", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-07-28", "ad": "Fed faizi", "not": "21:00", "kaynak": "Fed"},
+  {"gun": "2027-08-05", "ad": "ADM kuponu", "not": "23,75 mn $", "kaynak": "ADM"},
+  {"gun": "2027-09-15", "ad": "Fed faizi", "not": "21:00", "kaynak": "Fed"},
+  {"gun": "2027-09-16", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-09-30", "ad": "Aydem kuponu", "not": "27,16 mn $", "kaynak": "Aydem"},
+  {"gun": "2027-09-30", "ad": "Aydem erken itfa", "not": "%104,938'den", "kaynak": "Aydem"},
+  {"gun": "2027-10-15", "ad": "GDZ kuponu", "not": "23,36 mn $", "kaynak": "GDZ"},
+  {"gun": "2027-10-15", "ad": "GDZ erken itfa", "not": "%102,25'ten", "kaynak": "GDZ"},
+  {"gun": "2027-10-21", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2027-11-17", "ad": "Fed faizi", "not": "22:00", "kaynak": "Fed"},
+  {"gun": "2027-12-16", "ad": "TCMB faizi", "not": "14:00", "kaynak": "TCMB"},
+  {"gun": "2028-02-05", "ad": "ADM erken itfa", "not": "başlar", "kaynak": "ADM"},
+  {"gun": "2028-03-30", "ad": "Aydem taksiti", "not": "41,25 mn $", "kaynak": "Aydem"}
+ ]
+}

@@ -68,7 +68,10 @@ async function ciz(veri, boy, site, hata, iz) {
 
   // Günün cümlesi ve tahvil getirileri. İkisi de yalnız bu bültene aitse gösterilir
   const cumle = gecmis && gecmis.cumle && gecmis.cumle.at === d.at ? [gecmis.cumle.metin, gecmis.cumle.not].map(yazi).filter(Boolean).join(" ") : "";
-  const getiri = ad => { const v = gecmis && gecmis.getiriler && (gecmis.getiriler[ad] || [])[gecmis.gunler.indexOf(d.bultenGunu)]; return typeof v === "number" ? "%" + v.toFixed(2).replace(".", ",") : ""; };
+  const getiri = ad => { const v = gecmis && gecmis.getiriler && (gecmis.getiriler[ad] || [])[gecmis.gunler.indexOf(d.bultenGunu)]; return typeof v === "number" ? "%" + (Math.round(v * 100 + 1e-6) / 100).toFixed(2).replace(".", ",") : ""; }; // 16,275 sitedeki gibi 16,28 olur
+
+  // Sıradaki tarih (takvim.json, sabah gecmis.json'a eklenir): günü geçmemiş ilk satır. Yalnız en uzun boyda, sütun başlıklarının solunda yazılır
+  const siradaki = liste(gecmis && gecmis.takvim).find(t => /^\d{4}-\d\d-\d\d$/.test(t.gun || "") && t.gun >= gunu(simdi) && yazi(t.ad));
 
   // Alert'ler. Sabah kuralla hesaplanır (gecmis.py, eşikler alert-ayar.json); burada yalnız çizilir. Sıra hazır gelir: önce red, sonra eşiğini en çok aşan.
   // Hesap bu bültene ait değilse veya bülten eskiyse alert gösterilmez, "alert yok" gibi de durmaz: not yazılır
@@ -361,7 +364,10 @@ async function ciz(veri, boy, site, hata, iz) {
         koy(s, cumle, 15, "yari", YAZI, 0.85).lineLimit = 2; s.addSpacer();
         w.addSpacer(5);
       }
-      const alt = kutu(w, en, 15); if (notlar.length && !alertli) notYaz(alt, en - 66 - HAFTA - SON - 8, 10); alt.addSpacer(); // "kontrol edilemedi" notu sütun başlıklarının solunda
+      const alt = kutu(w, en, 15), bos = en - 66 - HAFTA - SON - 8;
+      if (notlar.length && !alertli) notYaz(alt, bos, 10); // sütun başlıklarının solunda "kontrol edilemedi" notu, o yoksa sıradaki tarih. Alert günü boş kalır
+      else if (siradaki && !alertli) { const m = Number(siradaki.gun.slice(8)) + " " + AYLAR[siradaki.gun.slice(5, 7) - 1] + ": " + yazi(siradaki.ad); koy(alt, m, Math.max(8, Math.min(Y.ad, bos / enOf(m, 1))), "normal", GRI, 0.8); }
+      alt.addSpacer();
       koy(alt, alis, Y.ad, "normal", GRI);
       for (const [m, g] of donemler) hucre(alt, g, 15, m, Y.ad, "normal", GRI, true);
     } else {

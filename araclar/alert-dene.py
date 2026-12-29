@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Alert hesabını örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz.
+"""Alert hesabını, TR Hazine farkını, günün cümlesini ve sıradaki tarihleri örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz.
 Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
-Senaryolar: yok, red, green, karışık, eşik, eksik, eksik-red, tahvil-geride"""
+Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride"""
 import copy, datetime as dt, json, os, sys
 from decimal import Decimal
 
@@ -11,16 +11,18 @@ sys.path.insert(0, KOK)
 sys.dont_write_bytecode = True
 sys.path.insert(1, os.path.join(KOK, "araclar"))
 import gecmis as G  # noqa: E402
+import tahvil as T  # noqa: E402
 from alarm import sorunlar  # noqa: E402
 
 ESIK = G.esikleri_oku()
 YUZDELI = ("TLREF", "USD 5Y", "TL 2Y", "TL 10Y")
+GETIRI_PAYI = {"GDZ Elektrik": -0.59, "ADM Elektrik": -0.37, "Aydem Yen.": -0.4}  # örnekte 1 puanlık fiyat değişiminin getiriye yaklaşık etkisi (Aralık 2026 bültenleri)
 
 
 def ornek(farklar, bu, sil=(), degisimsiz=(), eski=()):
-    """Son 22 iş gününe gerçek geçmişten alınmış değerler, son güne istenen fark. farklar: {ad: fark, kendi biriminde}
+    """Son iş günlerine gerçek geçmişten alınmış değerler (tahvillerde bütün geçmiş, diğerlerinde 22 gün), son güne istenen fark. farklar: {ad: fark, kendi biriminde}
     sil: {ad: sondan kaçıncı gün silinsin}, eski: {ad: son kaç gün silinsin}, degisimsiz: listede farkı boş kalan değerler"""
-    seriler, getiri, _, _ = G.ac()
+    seriler, getiri, _ = G.ac()
     d = json.load(open(G.VERI, encoding="utf-8"))
     d.update(at=dt.datetime.combine(bu, dt.time(4, 40)).isoformat() + "Z", gun=G.onceki_gun(bu, G.tr_tatili))
     satirlar = {x["name"].split(" 2")[0] if x["name"].startswith("CDS") else x["name"]: x for x in d["rates"] + d["markets"]}
@@ -28,11 +30,12 @@ def ornek(farklar, bu, sil=(), degisimsiz=(), eski=()):
     for ad in G.SIRA:
         tur, kapali, gunler = G.cumle_turu(ad), G.TAKVIM.get(ad, G.tr_tatili), []
         g = bu.isoformat()
-        for _ in range(22):
+        kac = len(seriler[ad]) + 1 if tur == "tahvil" else 22
+        for _ in range(kac):
             g = G.onceki_gun(dt.date.fromisoformat(g), kapali)
             gunler.insert(0, g)
-        ham = [seriler[ad][x] for x in sorted(seriler[ad])][-21:]
-        ham = [ham[0]] * (21 - len(ham)) + ham
+        ham = [seriler[ad][x] for x in sorted(seriler[ad])][1 - kac:]
+        ham = [ham[0]] * (kac - 1 - len(ham)) + ham
         a, f = Decimal(str(ham[-1])), Decimal(str(farklar.get(ad, 0)))
         if tur == "piyasa":
             a = a.quantize(Decimal(1)) if ad in ("BIST 100", "S&P 500") else a  # tam eşiği tam sayıyla kurabilmek için
@@ -51,7 +54,9 @@ def ornek(farklar, bu, sil=(), degisimsiz=(), eski=()):
         if tur == "tahvil":
             next(x for x in d["bonds"] if x["name"] == ad)["price"] = G.yaz(son, 3)
             d["bultenGunu"] = kalan[-1]
-            getiri[ad] = {kalan[-1]: list(getiri[ad].values())[-1]}
+            for x, etki in ((ad, float(f) * GETIRI_PAYI[ad]), (G.KIYAS[ad], 0)):  # Hazine'nin getirisi sabit: fark yalnız tahvilden gelir
+                v = [getiri[x][y] for y in sorted(getiri[x])]
+                getiri[x] = {y: z for y, z in zip(gunler, v + [round(v[-1] + etki, 3)]) if y in s2[ad]}
             continue
         r = satirlar[ad]
         metin, yon = G.degisim("faiz" if tur == "faiz" else "piyasa", son, once) if tur != "cds" else (G.yaz(abs(son - once), 1).removesuffix(",0") + " bp", "up" if son > once else "down" if son < once else "flat")
@@ -68,6 +73,7 @@ SENARYO = {
     "red": {"farklar": {"CDS": 52}},
     "green": {"farklar": {"USD 5Y": -15}},
     "karışık": {"farklar": {"CDS": 52, "BIST 100": -4.1, "GDZ Elektrik": -2.183, "TLREF": 135, "USD 5Y": -15, "S&P 500": 3.19, "Brent": -8.67}},
+    "ayrışma": {"farklar": {"GDZ Elektrik": -0.93}},  # alert yok, TR Hazine farkı 0,55 puan açılır: cümle onunla başlar
     "eşik": {"farklar": {"TL 2Y": 100, "Aydem Yen.": -1, "BIST 100": 3, "TL 10Y": 74, "CDS": 19.9, "S&P 500": 2.49, "ADM Elektrik": -0.999}},
     "eksik": {"sil": {"TL 10Y": 1}, "eski": {"GDZ Elektrik": 2, "ADM Elektrik": 2, "Aydem Yen.": 2}},
     "eksik-red": {"farklar": {"CDS": 24.1, "TL 2Y": 304}, "sil": {"TL 2Y": 1}, "eski": {"CDS": 1}},
@@ -109,7 +115,7 @@ def yaz_klasore(ad, klasor):
     alert = G.alertleri_hesapla(d, s, ESIK)
     os.makedirs(klasor, exist_ok=True)
     G.GECMIS = os.path.join(klasor, "gecmis.json")
-    G.kaydet(s, getiri, G.gunun_cumlesi(d, s, tarihler), alert)
+    G.kaydet(s, getiri, G.gunun_cumlesi(d, s, tarihler, getiri), alert, G.siradaki_tarihler(G.bugun()))
     with open(os.path.join(klasor, "data.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(f"{ad}: {G.alert_ozeti(alert)}")
@@ -186,17 +192,61 @@ def sina():
     print("Tahvil fiyatının günü")
     for yayin, fiyat in (("2026-12-18", "2026-12-17"), ("2026-12-21", "2026-12-18"), ("2026-12-28", "2026-12-24"), ("2027-01-04", "2026-12-31"), ("2027-03-12", "2027-03-11"), ("2027-03-29", "2027-03-25")):
         bak(f"{yayin} bülteni {fiyat} kapanışını taşır", G.fiyat_gunu(yayin), fiyat)
-    seriler, getiri, _, _ = G.ac()
+    seriler, getiri, _ = G.ac()
     d = json.load(open(G.VERI, encoding="utf-8"))
     bak("fiyat ve getiri aynı günlerde", [sorted(seriler[x]) == sorted(getiri[x]) for x in G.TAHVIL], [True] * 3)
     bak("listedeki fiyat, geçmişte aynı günün fiyatı", [G.yaz(seriler[b["name"]].get(d["bultenGunu"], 0), 3) for b in d["bonds"]], [b["price"] for b in d["bonds"]])
-    cumle = lambda d, s: G.gunun_cumlesi(d, s, {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL})
+    cumle = lambda d, s, g=None: G.gunun_cumlesi(d, s, {x: max(s[x]) for x in G.SIRA if x not in G.TAHVIL}, g or {})
     for n, saat, beklenen in ((1, "04:40", ""), (1, "08:40", "Tahvillerde yeni fiyat yok."), (2, "04:40", "Tahvillerde yeni fiyat yok.")):
         bak(f"cümlenin notu: {n} iş günü geride, {saat} UTC", cumle(*tahvil_geride({}, gun, n, saat)[:2])["not"], beklenen)
     d, s, _ = ornek({**SAKIN, "GDZ Elektrik": -4}, gun)
     bak("büyük düşüş cümleye girer", "GDZ" in cumle(d, s)["metin"], True)
     del s["GDZ Elektrik"]["2026-12-14"]
     bak("arada bülten eksikse girmez, fark tek günün değildir", "GDZ" in cumle(d, s)["metin"], False)
+
+    print("TR Hazine farkı")
+    PDF = """TÜRKİYE CUMHURİYETİ US900123CT57 Sr Unsecured 200,000 118 26/04/2029 7.625 3.00 7.158 100.969 100.745 7.264 102.191 USD Ba3
+TÜRKİYE CUMHURİYETİ US900123DJ66 Sr Unsecured 200,000 15 13/07/2030 9.125 2.50 7.420 105.215 104.908 7.518 109.269 USD Ba3
+TÜRKİYE CUMHURİYETİ US900123DA57 Sr Unsecured 200,000 17 15/01/2031 5.950 2.25 7.505 94.657 94.347 7.598 97.213 USD Ba3
+TURK IHRACAT KR BK XS3269561554 Sr Unsecured 200,000 16 15/01/2031 6.375 0.50 8.416 93.122 92.898 8.486 95.932 USD Ba3
+GDZ ELEKTRIK DAGITIM AS XS2911134604 Sr Unsecured 200,000 15/10/2029 9.000 0.52 21.767 74.236 73.459 22.236 75.723 USD B2
+AYDEM YENILENEBILIR ENER XS3065322862 1st lien 200,000 30/09/2030 9.875 0.55 13.317 91.357 91.003 13.468 93.649 USD -
+ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 16.275 80.269 79.767 16.474 83.844 USD B2"""  # 28.12.2026 bülteninin satırları
+    TAM = {"GDZ Elektrik": 21.767, "ADM Elektrik": 16.275, "Aydem Yen.": 13.317, "TR 2029": 7.158, "TR 2031": 7.505, "TR 2030": 7.42}
+    oku = lambda metin: T.getiriler(metin, "2026-12-24")
+    bak("altı getiri de okunur, Eximbank'ın aynı vadeli tahvili karışmaz", oku(PDF), TAM)
+    satir = PDF.splitlines()
+    eksik = lambda ad: {k: v for k, v in TAM.items() if k != ad}
+    bak("kod (ISIN) değişse de okunur", oku(PDF.replace("US900123DA57", "US900123DU12")), TAM)
+    bak("dolar cinsi değilse alınmaz", oku(PDF.replace("109.269 USD", "109.269 EUR")), eksik("TR 2030"))
+    bak("aynı tahvil iki satırdaysa alınmaz", oku("\n".join([satir[2].replace("7.505", "7.905"), *satir])), eksik("TR 2031"))
+    bak("satır yoksa yalnız o boş kalır", oku("\n".join(satir[1:])), eksik("TR 2029"))
+    bak("fiyatlar yalnız üç tahvilinki", T.fiyatlar(PDF), {"GDZ Elektrik": "74,236", "ADM Elektrik": "80,269", "Aydem Yen.": "91,357"})
+    bak("24 Aralık farkı (dosyadan)", [G.hazine_farki(getiri, x).get("2026-12-24", 14.609 if x == "GDZ Elektrik" else 8.77 if x == "ADM Elektrik" else 5.897) for x in G.TAHVIL], [14.609, 8.77, 5.897])
+
+    def ayrisma(farklar, sil=None, hazine=None):
+        """farklar: {ad: TR Hazine farkının o günkü değişimi, puan}. hazine: {ad: Hazine getirisinin değişimi}. Dönen: cümle"""
+        d, s, g = ornek(SAKIN, gun)
+        for ad in G.TAHVIL:
+            h, (once, son) = G.KIYAS[ad], sorted(g[ad])[-2:]
+            g[h][son] = round(g[h][once] + (hazine or {}).get(ad, 0), 3)
+            g[ad][son] = round(g[ad][once] + farklar.get(ad, 0) + (hazine or {}).get(ad, 0), 3)
+            if sil == ad:
+                del g[h][son]
+        return cumle(d, s, g)["metin"]
+    bak("eşik 0,50 puan (alert-ayar.json)", G.fark_esigi(), 0.5)
+    bak("0,499 puan cümleye girmez", "Hazine" in ayrisma({"GDZ Elektrik": 0.499}), False)
+    bak("0,500 puan girer, cümle onunla başlar", ayrisma({"GDZ Elektrik": 0.5}).split(". ")[0].rstrip("."), "GDZ 0,22 puan düştü, TR Hazine farkı 0,50 puan açıldı")
+    bak("küçülürse daraldı yazar", ayrisma({"ADM Elektrik": -0.62}).split(". ")[0].rstrip("."), "ADM 0,08 puan yükseldi, TR Hazine farkı 0,62 puan daraldı")
+    bak("ikisi birden değiştiyse büyüğü yazılır", ayrisma({"GDZ Elektrik": 0.51, "Aydem Yen.": 0.73}).split(" ")[0], "Aydem")
+    bak("getiri Hazine ile birlikte yükseldiyse ayrışma değildir", "Hazine" in ayrisma({}, hazine={x: 0.9 for x in G.TAHVIL}), False)
+    bak("Hazine getirisi okunamadıysa yazılmaz", "Hazine" in ayrisma({"GDZ Elektrik": 0.9}, sil="GDZ Elektrik"), False)
+    bak("cümle widget'ın iki satırına sığar", max(len(ayrisma({x: v})) for x in G.TAHVIL for v in (0.5, 12.34, -12.34)) <= 83, True)
+
+    print("Sıradaki tarihler")
+    bak("geçen tarih yazılmaz, bugünkü yazılır", [G.siradaki_tarihler(dt.date(2027, 1, g))[0]["gun"] for g in (4, 5)], ["2027-01-04", "2027-01-21"])
+    bak("sırayla ve en çok 8", [(len(x), x == sorted(x, key=lambda t: t["gun"])) for x in [G.siradaki_tarihler(dt.date(2026, 12, 29))]], [(8, True)])
+    bak("kaynak adresi siteye taşınmaz", sorted(G.siradaki_tarihler(dt.date(2026, 12, 29))[0]), ["ad", "gun", "not"])
 
     print("Öğle alarmı")
     def alarm(bu, bulten, saat="08:40"):
