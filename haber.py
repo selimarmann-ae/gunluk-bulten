@@ -115,7 +115,7 @@ def enerji(bas, t):
     return [{k: v for k, v in h.items() if k != "yazar"} for h in kalan]
 
 
-# Resmî Gazete: günün fihristinden yalnız EPDK, Enerji Bakanlığı, TCMB, BDDK ve Hazine/vergi kararları alınır, gerisi hiç listelenmez.
+# Resmî Gazete: günün fihristinden yalnız EPDK, Enerji Bakanlığı, TCMB, BDDK ve Hazine/vergi kararları ile Cumhurbaşkanlığı'nın enerjiyle ilgili belgeleri alınır, gerisi hiç listelenmez.
 # Kurum önce başlıkta aranır; başlıktan anlaşılmayan yönetmelik, tebliğ ve kararlarda belgenin başındaki "... Kurumundan:" satırına bakılır.
 KURUM = [
     ("EPDK", r"enerji piyasası düzenleme|(elektrik|doğal ?gaz|petrol|\(?lpg\)?) piyasası|serbest tüketici|şarj hizmeti"),
@@ -124,9 +124,13 @@ KURUM = [
     ("BDDK", r"bankacılık düzenleme|bankaların|banka kart|finansal kiralama, faktoring"),
     ("Hazine, vergi", r"hazine ve maliye|vergi|gelir idaresi|stopaj|tevkifat|harçlar kanunu|türk parası kıymetini|devlet yardımları hakkında karar"),
 ]
-BOLUM_ATLA = r"yargı|danıştay|yargıtay|mahkeme|seçim|ilân|ilan|atama|milletlerarası|andlaşma"
-BASLIK_ATLA = r"üniversite|atama|kamulaştır|disiplin amir|personel|görevde yükselme|malvarlığının dondurul|yer değiştirme"
-# Başlığında beş kurumdan biri geçmeyen belge, kurumunu görmek için açılır. Konusu belli ki başka bakanlığın olan açılmaz; içinde ILGILI sözlerinden biri geçiyorsa yine açılır
+YARGI_ATAMA = r"yargı|danıştay|yargıtay|mahkeme|seçim|ilân|ilan|atama"
+BOLUM_ATLA = YARGI_ATAMA + "|milletlerarası|andlaşma"
+BASLIK_ATLA = r"üniversite|\bata(ma|n)|vek[aâ]let|seçilmesi|kamulaştır|disiplin amir|personel|görevde yükselme|malvarlığının dondurul|yer değiştirme"
+# Cumhurbaşkanlığı'nın kararı, kararnamesi veya genelgesi, başlığında bu sözlerden biri varsa alınır. Enerji anlaşmalarının onayı da numaralı bir Cumhurbaşkanı kararıdır.
+# 2026'nın 3122 başlığında denendi: bu sözlerin geçtiği 127 belgenin 119'u kamulaştırmaydı, onları BASLIK_ATLA eler; 8'i alındı
+CB_ENERJI = r"elektri[kğ]|doğal ?gaz|enerji|nükleer|petrol|aydınlatma"
+# Kurumu başlığından anlaşılmayan belge, kurumunu görmek için açılır. Konusu belli ki başka bakanlığın olan açılmaz; içinde ILGILI sözlerinden biri geçiyorsa yine açılır
 ILGILI = r"elektrik|enerji|gaz\b|petrol|banka|kredi|mevduat|döviz|kambiyo|faiz|borçlan|ihracat bedel|hazine|maliye"
 BASKA = (r"sayıştay|sağlık|arabulucu|bilirkişi|hukuk muhakeme|icra ve ifl|tebligat|orman|\bimar\b|kentsel|trafik|gümrük|odalar ve borsalar|tüketicinin korunması|tüketici hakem|iş yeri dışında|işkolları|"
          r"milli emlak|sigorta|ithalatta (haksız|kota|gözetim|korunma)|ithalat denetim|ürün güvenliği|tarım|hayvan|gıda|su ürünleri|\bspor|turizm|kültür|millî eğitim|milli eğitim|ürün ihtisas|muayene")
@@ -191,6 +195,17 @@ def kurum_bul(metin):
     return next((ad for ad, soz in KURUM if re.search(soz, m)), "")
 
 
+def cumhurbaskanligi(x):
+    """Fihrist satırı, Cumhurbaşkanlığı'nın elektrik, doğal gaz veya enerjiyle ilgili belgesi mi. Kamulaştırma, atama ve yargı kararı değildir"""
+    bolum, baslik = kucuk(x["bolum"]), kucuk(x["baslik"])
+    return bool(re.search(CB_ENERJI, baslik) and re.search(r"cumhurbaşkan|karar sayısı", bolum + " " + baslik) and not re.search(YARGI_ATAMA, bolum) and not re.search(BASLIK_ATLA, baslik))
+
+
+def kurumu(x):
+    """Belgenin kurumu, fihristten anlaşılıyorsa"""
+    return "Cumhurbaşkanlığı" if cumhurbaskanligi(x) else kurum_bul(x["baslik"])
+
+
 def veren(metin):
     """Belgenin başındaki "Enerji Piyasası Düzenleme Kurumundan:" sözü. Uzun kurum adı iki satıra bölünebilir, o yüzden satır sonuna bakılmaz"""
     m = re.search(r"([^:]{4,200}?)[dt][ae]n\s*:", re.sub(r"\s+", " ", metin)[:700])
@@ -211,14 +226,28 @@ def goruntu_oku(pdf, sayfalar, on):
     return dict(OKUYUCU.map(bir, sayfalar))
 
 
+def resimli_sayfalar(pdf):
+    """Yazı sütunu genişliğinde (3 inçten geniş) resim olan sayfalar: Cumhurbaşkanlığı belgelerinde başlık ile imza gerçek yazı, aradaki metin resimdir"""
+    satirlar = [x.split() for x in subprocess.run(["pdfimages", "-list", pdf], capture_output=True, text=True).stdout.splitlines()[2:]]  # 0: sayfa, 2: tür, 3: en, 4: boy, 12: inçteki nokta sayısı
+    return {int(x[0]) for x in satirlar if len(x) > 13 and x[2] in ("image", "stencil") and int(x[3]) > max(300, 3 * float(x[12])) and int(x[4]) > 20}
+
+
+def anlamsiz(sayfa):
+    """Yazı tipi harflerin karşılığını vermiyorsa metin yerine &%"%! gibi işaretler çıkar. Harf ve rakam payı okunan sayfalarda en az %93, okunmayanlarda en çok %67'dir (2026'nın 195 belgesi).
+    Sayıların içindeki nokta ile virgül ve formlardaki noktalı boşluklar sayılmaz"""
+    y = re.sub(r"\s|(?<=\d)[.,/:-](?=\d)|[._…-]{3,}", "", sayfa)
+    return sum(map(str.isalnum, y)) < 0.8 * len(y)
+
+
 def belge(yol, on, oku_goruntu):
-    """Dönen: (metin, sayfa sayısı, taranmış sayfalar). PDF'te metni olmayan sayfa taranmıştır. RG_SAYFA'dan uzun taranmış belgenin metninde yalnız ilk 3 sayfa olur"""
+    """Dönen: (metin, sayfa sayısı, taranmış sayfalar). PDF'te metni olmayan, metni resim olan veya yazı tipi harf vermeyen sayfa taranmış sayılır. RG_SAYFA'dan uzun taranmış belgenin metninde yalnız ilk 3 sayfa olur"""
     if yol.endswith(".pdf"):
         sayfalar = subprocess.run(["pdftotext", "-layout", yol, "-"], capture_output=True, text=True).stdout.split("\f")[:-1]
-        bos = [i for i, s in enumerate(sayfalar, 1) if len(re.sub(r"\s|Resmî Gazete|Sayı|\d", "", s)) < 120]
-        kac = len(sayfalar)
+        sayfalar, resimli = ["" if anlamsiz(s) else s for s in sayfalar], resimli_sayfalar(yol)
+        metinsiz = [i for i, s in enumerate(sayfalar, 1) if len(re.sub(r"\s|Resmî Gazete|Sayı|\d", "", s)) < 120]
+        bos, kac = sorted({*metinsiz, *resimli}), len(sayfalar)
         if bos and oku_goruntu:
-            sayfalar = sayfalar[:3] if len(bos) > RG_SAYFA else sayfalar
+            sayfalar = sayfalar[:3] if len(metinsiz) > RG_SAYFA else sayfalar
             for i, m in goruntu_oku(yol, [i for i in bos if i <= len(sayfalar)], on).items():
                 sayfalar[i - 1] = sayfalar[i - 1].strip() + "\n" + m
         return "\n".join(f"=== sayfa {i}{' (taranmış)' if i in bos else ''} ===\n{s.strip()}" for i, s in enumerate(sayfalar, 1)), kac, bos
@@ -263,18 +292,18 @@ def gazete(klasor, bas, t):
         return gununki
 
     def secilir(x):
-        if gecen_adlar(x["baslik"], adlar):  # başlığında şirket adı varsa hiçbir süzgeçte elenmez
+        if gecen_adlar(x["baslik"], adlar) or cumhurbaskanligi(x):  # başlığında şirket adı olan belge hiçbir süzgeçte elenmez
             return True
         if re.search(BOLUM_ATLA, kucuk(x["bolum"])) or re.search(BASLIK_ATLA, kucuk(x["baslik"])):
             return False
-        if kucuk(x["bolum"]).startswith("cumhurbaşkanı karar") and not kurum_bul(x["baslik"]):  # hepsi taranmış resimdir ve kurum adı yazmaz: açmanın yararı yok
+        if re.search(r"cumhurbaşkan|genelge", kucuk(x["bolum"])) and not kurum_bul(x["baslik"]):  # başlığına göre seçilir: içinde kurum adı yazmaz, açmanın yararı yok
             belirsiz.append(x["baslik"][:90])
             return False
         return bool(kurum_bul(x["baslik"]) or re.search(ILGILI, kucuk(x["baslik"])) or not re.search(BASKA, kucuk(x["baslik"])))
 
     def isle(x):
         """Belgeyi indirir ve okur. Dönen: karar, ilgisizse veya alınamadıysa None"""
-        ad, kurum = x["dosya"].rsplit(".", 1)[0], kurum_bul(x["baslik"]) or ("Başlığında şirket adı" if gecen_adlar(x["baslik"], adlar) else "")
+        ad, kurum = x["dosya"].rsplit(".", 1)[0], kurumu(x) or ("Başlığında şirket adı" if gecen_adlar(x["baslik"], adlar) else "")
         url, yol, on = GAZETE.format(x["gun"], "").rsplit("/", 1)[0] + "/" + x["dosya"], f"{t}/{ad}.{x['dosya'].rsplit('.', 1)[1].lower()[:3]}", os.path.join(klasor, "rg-" + ad)
         ortak = {"tarih": x["gun"].isoformat(), "kurum": kurum, "baslik": x["baslik"], "url": url}
         if os.path.exists(on + ".json"):  # aynı KLASÖR ile yeniden çalıştırıldı: okunmuş belge bir daha inmez, süre kalanlara yeter
@@ -289,9 +318,11 @@ def gazete(klasor, bas, t):
             if (taranmis and not veren(metin)) or "cumhurbaşkanlığ" in kucuk(veren(metin)):
                 belirsiz.append(x["baslik"][:90])
             return sakla(None)
+        if taranmis and not kurum:  # kurumu ancak açılınca anlaşıldı: resim sayfaları şimdi okunur
+            metin = belge(yol, on, True)[0]
         open(on + ".txt", "w", encoding="utf-8").write(metin + "\n")
         if taranmis:
-            ortak["taranmis"] = (f"{len(taranmis)} sayfa taranmış resimdir, metni makine okudu" + (", yalnız ilk 3 sayfası" if len(taranmis) > RG_SAYFA else "") + f". Yazacağın sayıyı {on}-sNN.png resminden doğrula")
+            ortak["taranmis"] = (f"{len(taranmis)} sayfa taranmış resimdir, metni makine okudu" + (", yalnız ilk 3 sayfası" if metin.count("=== sayfa ") < sayfa else "") + f". Yazacağın sayıyı {on}-sNN.png resminden doğrula")
         return sakla({**ortak, "sayfa": sayfa, "metin": on + ".txt"})
 
     ilk, gunler = dt.date.fromisoformat(bas), []
@@ -304,14 +335,14 @@ def gazete(klasor, bas, t):
         sayilar.update(zip(diger, havuz.map(sayi, diger)))
         hepsi = [x for k in sorted(sayilar) for x in sayilar[k]]
         secilen = [x for x in hepsi if secilir(x)]
-        # Yılbaşında bir günde yüzden çok belge çıkar: süre yetmezse kurumu başlığından belli olanlar inmiş olsun, önce EPDK'nınkiler
-        onem = lambda i: -1 if gecen_adlar(secilen[i]["baslik"], adlar) else [ad for ad, _ in KURUM].index(k) if (k := kurum_bul(secilen[i]["baslik"])) else 9
+        # Yılbaşında bir günde yüzden çok belge çıkar: süre yetmezse kurumu başlığından belli olanlar inmiş olsun, önce EPDK ve Cumhurbaşkanlığı'nınkiler
+        onem = lambda i: -1 if gecen_adlar(secilen[i]["baslik"], adlar) else ["EPDK", "Cumhurbaşkanlığı", *(ad for ad, _ in KURUM[1:])].index(k) if (k := kurumu(secilen[i])) else 9
         islenen = sorted(range(len(secilen)), key=onem)
         sonuc = [x for _, x in sorted(zip(islenen, havuz.map(isle, [secilen[i] for i in islenen])), key=lambda z: z[0]) if x]
     gunluk.append(f"Resmî Gazete {gunler[0].day} {AYLAR[gunler[0].month - 1]} - {gunler[-1].day} {AYLAR[gunler[-1].month - 1]}: {len(hepsi)} başlık, {len(secilen)} belge açıldı, {len(sonuc)} ilgili karar; "
                   f"{yanitsiz[0]} istek yanıtsız kalıp yinelendi, {time.monotonic() - basla:.0f} sn" + "".join("; " + n for n in notlar))
     if belirsiz:
-        gunluk.append("Resmî Gazete'de beş kurumdan birine bağlanmayan Cumhurbaşkanlığı belgeleri ve taranmış belgeler (haber yazılmaz): " + "; ".join(belirsiz))
+        gunluk.append("Resmî Gazete'de konusu ilgili görünmeyen Cumhurbaşkanlığı belgeleri ve kurumu okunamayan taranmış belgeler (haber yazılmaz): " + "; ".join(belirsiz))
     return sonuc, eksik
 
 

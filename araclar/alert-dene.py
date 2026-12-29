@@ -158,6 +158,17 @@ RG_BELGE = {"20261228-1.htm": "Enerji Piyasası Düzenleme Kurumundan:<p>MADDE 1
             "20261228-4.htm": "Hazine ve Maliye Bakanlığından:<p>GDZ Elektrik için örnek satır</p>", "20261229M1-1.htm": "Türkiye Cumhuriyet Merkez Bankasından:<p>MADDE 1</p>"}
 
 
+def pdf_yaz(yol, sayfalar):
+    """Küçük bir PDF. sayfalar: [(metin, sayfadaki resmin inç olarak eni; 0 ise resim yok)]"""
+    metin = lambda m: "BT /F1 9 Tf 40 700 Td 12 TL " + " ".join(f"({m[i:i + 80]}) Tj T*" for i in range(0, len(m), 80)) + " ET"
+    icerik = [metin(m) + (f" q {en * 72:.0f} 0 0 60 40 300 cm /R Do Q" if en else "") for m, en in sayfalar]
+    nesneler = ["<</Type/Catalog/Pages 2 0 R>>", f"<</Type/Pages/Count {len(sayfalar)}/Kids[{' '.join(f'{5 + 2 * i} 0 R' for i in range(len(sayfalar)))}]>>", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+                f"<</Type/XObject/Subtype/Image/Width 600/Height 60/ColorSpace/DeviceGray/BitsPerComponent 8/Length 36000>>stream\n{'x' * 36000}\nendstream"]
+    for i, x in enumerate(icerik):
+        nesneler += [f"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>/XObject<</R 4 0 R>>>>/Contents {6 + 2 * i} 0 R>>", f"<</Length {len(x)}>>stream\n{x}\nendstream"]
+    open(yol, "w", encoding="latin-1").write("%PDF-1.4\n" + "".join(f"{i} 0 obj\n{x}\nendobj\n" for i, x in enumerate(nesneler, 1)) + f"trailer<</Root 1 0 R/Size {len(nesneler) + 1}>>\n%%EOF\n")
+
+
 def gazete_dene(bugun, dosyalar, yanitsiz=(), klasor=None, ayni=8):
     """haber.gazete, ağ yerine verilen sayfalarla. dosyalar: {dosya adı: bayt}, yanitsiz: süresi içinde hiç yanıt gelmeyen dosyalar. Dönen: (kararlar, alınamayanlar, şirket adı geçen yerler, istenen dosyalar)"""
     istenen = []
@@ -403,6 +414,24 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("başlığında şirket adı olan karar elenmez", [(x["kurum"], x["url"][-6:]) for x in tek("GEDİZ ELEKTRİK Dağıtım A.Ş. Tarafından Kamulaştırma Yapılması")[0]], [("Başlığında şirket adı", "-1.htm")])
     bak("başka bakanlığın konusu açılmaz, elektrik geçiyorsa açılıp kurumuna bakılır", ["20261229-1.htm" in tek(b)[3] for b in ("Orman Kanununun Uygulanması Yönetmeliği", "Elektrik Sayaçları Muayene Yönetmeliği", "Bazı Tebliğlerde Değişiklik")], [False, True, True])
     bak("başlığı ilgisiz Cumhurbaşkanı kararı açılmaz, vergiyle ilgili olan açılır", ["20261229-1.htm" in tek(b, bolum="CUMHURBAŞKANI KARARLARI")[3] for b in ("Bazı Alanların Endüstri Bölgesi İlan Edilmesi", "Vergi Oranı Hakkında Karar")], [False, True])
+    # Başlıklar 2026'nın gerçek fihristlerindendir; atama ve yargı örnekleri aynı kalıpta yazılmıştır
+    cb = lambda bolum, b: H.cumhurbaskanligi({"bolum": bolum, "baslik": b})
+    bak("Cumhurbaşkanlığı'nın enerji karar ve genelgeleri alınır", [cb(*x) for x in (
+        ("GENELGE", "Elektrik ve Doğal Gaz İletim Sistemi Yatırımlarına İlişkin İş ve İşlemler ile İlgili 2026/16 Sayılı Cumhurbaşkanlığı Genelgesi"),
+        ("CUMHURBAŞKANI KARARLARI", "6446 Sayılı Elektrik Piyasası Kanununun 14 üncü Maddesi Kapsamında Lisanssız Üretim Faaliyetinde Bulunan Tesislerde Üretilen İhtiyaç Fazlası Elektrik Enerjisi İçin Uygulanacak Fiyat Hakkında Karar (Karar Sayısı: 11415)"),
+        ("#CUMHURBAŞKANI KARARI#", "TÜRKİYE ELEKTRİK İLETİM Anonim Şirketi Genel Müdürlüğü Ana Statüsünün Yürürlüğe Konulması Hakkında Karar (Karar Sayısı: 11790)"),
+        ("CUMHURBAŞKANI KARARLARI", "Belediyeler ve İl Özel İdarelerinin Genel Bütçe Vergi Gelirleri Payından Yapılacak Aydınlatma Gideri Kesintilerine İlişkin Karar (Karar Sayısı: 11573)"),
+        ("CUMHURBAŞKANLIĞI KARARNAMESİ", "Nükleer Düzenleme Kurumunun Teşkilat ve Görevleri Hakkında Cumhurbaşkanlığı Kararnamesinde Değişiklik"),
+        ("MİLLETLERARASI ANDLAŞMA", "Türkiye Cumhuriyeti Hükümeti ile Suudi Arabistan Krallığı Hükümeti Arasında Yenilenebilir Enerji Santrali Projelerine İlişkin Hükümetlerarası Anlaşmanın Onaylanması Hakkında Karar (Karar Sayısı: 11670)"))], [True] * 6)
+    disarida = [("CUMHURBAŞKANI KARARLARI", "154 kV Kilis-Elbeyli Enerji İletim Hattı Projesi Kapsamında Bazı Taşınmazların Türkiye Elektrik İletim Anonim Şirketi Genel Müdürlüğü Tarafından Acele Kamulaştırılması Hakkında Karar (Karar Sayısı: 12061)"),
+                ("CUMHURBAŞKANI KARARLARI", "CNG İstasyon Yeri Yapımı Amacıyla Rize İlinde Bulunan Taşınmazın Enerji Piyasası Düzenleme Kurumu Tarafından Acele Kamulaştırılması Hakkında Karar (Karar Sayısı: 12069)"),
+                ("CUMHURBAŞKANI KARARLARI", "Kamulaştırma Bilgileri ve Güzergâhları Gösterilen Enerji Nakil Hatlarının Yapımı Amacıyla Bazı Taşınmazlar Hakkında Karar (Karar Sayısı: 12154)"),
+                ("CUMHURBAŞKANI KARARLARI", "Enerji Piyasası Düzenleme Kurulu Üyeliklerine Atanma Hakkında Karar (Karar Sayısı: 1)"), ("ATAMA KARARLARI", "Enerji ve Tabii Kaynaklar Bakanlığında Görev Değişikliği Hakkında Karar (Karar Sayısı: 2)"),
+                ("BAKANLIKLARA VEKÂLET ETME İŞLEMİ", "Enerji ve Tabii Kaynaklar Bakanlığına Vekâlet Etmeye Dair Cumhurbaşkanlığı Tezkeresi"), ("DANIŞTAY KARARI", "Elektrik Piyasasıyla İlgili 11415 Sayılı Cumhurbaşkanı Kararının İptali")]
+    bak("acele kamulaştırma, atama, vekâlet ve yargı kararı alınmaz", [cb(*x) for x in disarida], [False] * 7)
+    bak("onlar açılmaz da", [x[1][:40] for x in disarida if "20261229-1.htm" in tek(x[1], bolum=x[0])[3]], [])
+    bak("genelge açılır, kurumu Cumhurbaşkanlığı yazılır", [(x["kurum"], x["url"][-6:]) for x in tek("Elektrik ve Doğal Gaz İletim Sistemi Yatırımları ile İlgili 2026/16 Sayılı Cumhurbaşkanlığı Genelgesi", "Cumhurbaşkanlığından:", bolum="GENELGE")[0]], [("Cumhurbaşkanlığı", "-1.htm")])
+    bak("konusu enerji olmayan genelge açılmaz", "20261229-1.htm" in tek("Eğitim Süreçlerinin Güvenliği ile İlgili 2026/15 Sayılı Cumhurbaşkanlığı Genelgesi", bolum="GENELGE")[3], False)
     bak("bir günün fihristi alınamazsa öbür gün kalır, eksik yazılır", [(len(x[0]), x[1]) for x in [gazete_dene(dt.date(2026, 12, 29), dosyalar, yanitsiz=["20261228.htm"])]], [(2, ["28 Aralık fihristi", eksik[0]])])
     bak("mükerrer sayı sorulamadıysa çıkmamış sayılmaz", gazete_dene(dt.date(2026, 12, 29), dosyalar, yanitsiz=["20261228M1.htm"])[1][0], "28 Aralık mükerrer sayısı")
     with tempfile.TemporaryDirectory() as t:
@@ -410,18 +439,28 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("aynı klasörle ikinci çalışma yalnız kalanı indirir", ([x["metin"] is None for x in ilk_[0]], sorted(x for x in ikinci[3] if "-" in x), [x["url"][-14:] for x in ikinci[0]] == [x["url"][-14:] for x in g]), ([False, True, True, False], ["20261228-4.htm", "20261229-1.pdf"], True))
     bak("sayı çıkmayan gün hata değildir", gazete_dene(dt.date(2026, 12, 29), {"20261228.htm": dosyalar["20261228.htm"], **{k: v for k, v in dosyalar.items() if k.startswith("20261228-")}})[1], [])
     bak("1 Ocak: sayfada yalnız eski tarihli bir bağlantı varsa sayı çıkmamıştır, hata yazılmaz", gazete_dene(dt.date(2026, 12, 29), {"20261228.htm": b'<p>MEVZUAT<p><a href="20110101-1.htm">bug\xfcn Resm\xee Gazete yay\xfdmlanmamaktad\xfdr</a>', **{k: v for k, v in dosyalar.items() if k.startswith("20261229")}, "20261229-1.pdf": b""})[1], [])
-    sirali = RG_YENI.replace('<div class="fihrist-item"><a href="/eskiler/2026/12/20261229-1.pdf">Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı</a></div>', "".join(f'<div><a href="20261229-{i}.htm">{b}</a></div>' for i, b in enumerate(("Bazı Tebliğler", "Gelir Vergisi Tebliği", "Bankaların Kredi İşlemleri", "Doğal Gaz Piyasası Kararı", "GDZ Elektrik için karar"), 1)))
-    g, _, _, istenen = gazete_dene(dt.date(2026, 12, 29), {"20261229.htm": sirali.encode(), **{f"20261229-{i}.htm": b"<p>x" for i in range(1, 6)}}, ayni=1)
-    bak("süre yetmezse önemlisi inmiş olsun: önce şirket adı, EPDK, banka, vergi, sonra kurumu belirsiz olan", sorted(range(1, 6), key=lambda i: istenen.index(f"20261229-{i}.htm")), [5, 4, 3, 2, 1])
-    bak("sonuç yine Gazete'nin sırasıyla yazılır", [x["url"][-5:-4] for x in g], ["2", "3", "4", "5"])
-    with tempfile.TemporaryDirectory() as t:  # 61 boş sayfalık PDF: taranmış belge gibi, metni yok
-        say, nesne = 61, lambda i, x: f"{i} 0 obj\n{x}\nendobj\n"
-        govde = "%PDF-1.4\n" + nesne(1, "<</Type/Catalog/Pages 2 0 R>>") + nesne(2, f"<</Type/Pages/Count {say}/Kids[{' '.join(f'{i + 3} 0 R' for i in range(say))}]>>") + "".join(nesne(i + 3, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>") for i in range(say))
-        open(f"{t}/uzun.pdf", "w").write(govde + "trailer<</Root 1 0 R/Size 70>>\n%%EOF\n")
+    sirali = RG_YENI.replace('<div class="fihrist-item"><a href="/eskiler/2026/12/20261229-1.pdf">Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı</a></div>', "".join(f'<div><a href="20261229-{i}.htm">{b}</a></div>' for i, b in enumerate(("Bazı Tebliğler", "Gelir Vergisi Tebliği", "Bankaların Kredi İşlemleri", "Enerji Yatırımları (Karar Sayısı: 1)", "Doğal Gaz Piyasası Kararı", "GDZ Elektrik için karar"), 1)))
+    g, _, _, istenen = gazete_dene(dt.date(2026, 12, 29), {"20261229.htm": sirali.encode(), **{f"20261229-{i}.htm": b"<p>x" for i in range(1, 7)}}, ayni=1)
+    bak("süre yetmezse önemlisi inmiş olsun: önce şirket adı, EPDK, Cumhurbaşkanlığı, banka, vergi, sonra kurumu belirsiz olan", sorted(range(1, 7), key=lambda i: istenen.index(f"20261229-{i}.htm")), [6, 5, 4, 3, 2, 1])
+    bak("sonuç yine Gazete'nin sırasıyla yazılır", [x["url"][-5:-4] for x in g], ["2", "3", "4", "5", "6"])
+    duz, tablo = "Bu sayfanin metni gercek yazidir ve okunur. " * 6, "Dagitim bedeli .......... 1.234,56 7.890,12 -3,45 " * 12
+    with tempfile.TemporaryDirectory() as t:
         eski, H.goruntu_oku = H.goruntu_oku, lambda pdf, sayfalar, on: {i: f"okunan {i}" for i in sayfalar}
+        pdf_yaz(f"{t}/uzun.pdf", [("", 0)] * 61)  # taranmış belge gibi, metni yok
         metin, kac, bos = H.belge(f"{t}/uzun.pdf", f"{t}/x", True)
+        pdf_yaz(f"{t}/karma.pdf", [(duz, 0), (duz, 4.8), (duz, 0.9), ("&%#%! '#%&%& $ $ '$# ' " * 12, 0), (tablo, 0)])
+        karma, _, okunan = H.belge(f"{t}/karma.pdf", f"{t}/y", True)
         H.goruntu_oku = eski
+        baslikli = {"20261229.htm": baslik("Bazı Esaslar Hakkında Tebliğ").replace(b"29-1.htm", b"29-1.pdf")}
+        pdf_yaz(f"{t}/kurum.pdf", [("Enerji Piyasasi Duzenleme Kurumundan: " + duz, 4.8)])
+        eski, H.goruntu_oku, H.KURUM = (H.goruntu_oku, H.KURUM), lambda pdf, sayfalar, on: {i: "resimdeki GDZ Elektrik" for i in sayfalar}, [("EPDK", "enerji piyasasi duzenleme"), *H.KURUM]
+        icinden = gazete_dene(dt.date(2026, 12, 29), {**baslikli, "20261229-1.pdf": open(f"{t}/kurum.pdf", "rb").read()})
+        H.goruntu_oku, H.KURUM = eski
     bak("çok uzun taranmış belgenin yalnız ilk üç sayfası okunur", (metin.count("okunan"), metin.count("=== sayfa"), kac, len(bos)), (3, 3, 61, 61))
+    sayfa = [x.split("===\n")[1].strip() for x in karma.split("=== sayfa ")[1:]]
+    bak("başlığı yazı, gövdesi resim olan sayfa ile harfleri bozuk sayfa makineyle okunur; bayrak ve sayı tablosu okutmaz", (okunan, [x.count("okunan") for x in sayfa]), ([2, 4], [0, 1, 0, 1, 0]))
+    bak("bozuk harfler metne girmez, gerçek yazı kalır", ("%" in karma, sayfa[1].startswith("Bu sayfanin"), "1.234,56" in sayfa[4]), (False, True, True))
+    bak("kurumu açılınca anlaşılan belgenin resmi de okunur", ([x["kurum"] for x in icinden[0]], [x["ad"] for x in icinden[2]]), (["EPDK"], [["GDZ Elektrik"]]))
     sunucu = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Suskun)
     threading.Thread(target=sunucu.serve_forever, daemon=True).start()
     os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1"
