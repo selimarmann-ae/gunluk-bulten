@@ -31,9 +31,9 @@ Kurallar:
 - Yeşil iyi, kırmızı kötü demektir ve yalnız tahvil fiyatı ile borsalarda kullanılır. Faiz, risk primi, getiri, dolar/TL, Brent ve altın nötrdür, yönü ok söyler.
 - Alert'e kural karar verir: son iki iş gününün yuvarlanmamış kapanışları arasındaki fark eşiğe eşitse veya onu aşıyorsa alert vardır. Red kötü, green iyi yöndeki hareket demektir. Altın alert üretmez. Şerit widget'ta ve sitede en üsttedir, sitede dokununca açılan pencerede aşılan eşik yazar.
 - Kapanışlardan biri eksik veya eskiyse alert üretilmez, widget'ta "kontrol edilemedi" yazar. Yalnız tahviller ve CDS, sabah bültenleri çıkana kadar (en geç 11:00) bir iş günü geriden gelebilir; o zaman şeritte tarihi yazar. Tatil günleri eksik gün sayılmaz; dini bayramlar her aralıkta `gecmis.py` içindeki `BAYRAM` listesine eklenir.
-- Tahvil fiyatının günü, Gedik bülteninin üstündeki tarih değil bir önceki iş günüdür: bülten o günün piyasası açılmadan hazırlanır (21.12.2026 Pazartesi bülteni 18 Aralık kapanışını taşır). `bultenGunu` ve geçmiş hep fiyatın gününü yazar. İş günü tahvil piyasasınınkidir: yılbaşı, Noel ve Kutsal Cuma kapalı, Türkiye tatilleri açık sayılır.
+- Tahvil fiyatının günü, Gedik bülteninin üstündeki tarih değil bir önceki iş günüdür: bülten o günün piyasası açılmadan hazırlanır (21.12.2026 Pazartesi bülteni 18 Aralık kapanışını taşır). `bultenGunu` ve geçmiş hep fiyatın gününü yazar. İş günü tahvil piyasasınınkidir: yılbaşı, Noel ve Kutsal Cuma kapalı, Türkiye tatilleri açık sayılır. Yalnız Londra'nın kapalı olduğu Paskalya Pazartesisi ile Boxing Day'de (Noel ve Boxing Day hafta sonuna gelirse yerlerine geçen günler dahil) fiyat gelmezse eksik gün sayılmaz, gelirse kendi gününe yazılır.
 - Yeni bülten yoksa son bilinen tahvil fiyatı silinmez, sitede ve ekstra büyük widget'ta günüyle birlikte kalır. 5 günden eskiyse denetim yalnız uyarır.
-- doviz.com'un, piyasanın kapalı olduğu günlere yazdığı satırlar alınmaz (örneğin ABD tatillerinde USD 5Y).
+- doviz.com'un, piyasanın kapalı olduğu günlere yazdığı satırlar alınmaz (örneğin ABD tatillerinde USD 5Y). USD 5Y'nin takvimi borsanın değil ABD tahvil piyasasınınkidir (SIFMA): Columbus Day ve Veterans Day de kapalıdır.
 - Getiri, fiyatla aynı günün bülteninden okunamadıysa hiç gösterilmez.
 
 Repo ve site herkese açıktır. Buraya yalnızca kamuya açık bilgi yazılır.

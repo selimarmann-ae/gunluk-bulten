@@ -213,7 +213,8 @@ def sina():
     bak("aynı sabah yeni bülten gelince onun farkına bakılır", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], []))
 
     print("Tahvil fiyatının günü")
-    for yayin, fiyat in (("2026-12-18", "2026-12-17"), ("2026-12-21", "2026-12-18"), ("2026-12-28", "2026-12-24"), ("2027-01-04", "2026-12-31"), ("2027-03-12", "2027-03-11"), ("2027-03-29", "2027-03-25")):
+    for yayin, fiyat in (("2026-12-18", "2026-12-17"), ("2026-12-21", "2026-12-18"), ("2026-12-28", "2026-12-24"), ("2027-01-04", "2026-12-31"), ("2027-03-12", "2027-03-11"), ("2027-03-29", "2027-03-25"),
+                          ("2026-12-29", "2026-12-28"), ("2027-03-30", "2027-03-29")):  # son ikisi: yalnız Londra kapalıyken Gedik yine de yayımlarsa
         bak(f"{yayin} bülteni {fiyat} kapanışını taşır", G.fiyat_gunu(yayin), fiyat)
     seriler, getiri, _ = G.ac()
     d = json.load(open(G.VERI, encoding="utf-8"))
@@ -282,6 +283,11 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
         (dt.date(2026, 12, 24), "2026-12-23", [], "o sabahın bülteni geldi"),
         (dt.date(2026, 12, 24), "2026-12-22", ["Tahvil fiyatları eski veya boş"], "bülten gelmedi"),
         (dt.date(2026, 12, 28), "2026-12-24", [], "Noel sonrası"),
+        (dt.date(2026, 12, 29), "2026-12-24", [], "Londra dün kapalıydı, bülten çıkmadı"),
+        (dt.date(2026, 12, 29), "2026-12-23", ["Tahvil fiyatları eski veya boş"], "Londra tatilinde de eski fiyat yakalanır"),
+        (dt.date(2026, 12, 30), "2026-12-29", [], "tatilden sonraki ilk kapanış geldi"),
+        (dt.date(2026, 12, 30), "2026-12-24", ["Tahvil fiyatları eski veya boş"], "tatilden sonraki kapanış gelmediyse çalar"),
+        (dt.date(2027, 3, 30), "2027-03-25", [], "Paskalya Pazartesisi sonrası"),
         (dt.date(2027, 1, 4), "2026-12-31", [], "yılbaşı sonrası"),
         (dt.date(2027, 3, 12), "2027-03-11", [], "bayram sonrası"),
     ):
@@ -300,14 +306,43 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     satirlar = {f"2026-11-{g}": 4.7 for g in (24, 25, 26, 27)} | {f"2026-12-{g}": 4.8 for g in (23, 24, 25, 28)} | {"2026-12-31": 4.8, "2027-01-01": 4.8, "2027-01-04": 4.9}
     for ad, silinen in (("USD 5Y", ["2026-11-26", "2026-12-25", "2027-01-01"]), ("BIST 100", ["2027-01-01"]), ("Altın", ["2026-12-25", "2027-01-01"]), ("USD/TRY", [])):
         bak(f"{ad}: doviz.com'un tatil satırı yazılmaz", sorted(set(satirlar) - set(G.acik_gunler(ad, satirlar))), silinen)
-    bak("geçmişte kapalı güne ait değer yok", {ad: sorted(set(s) - set(G.acik_gunler(ad, s))) for ad, s in G.ac()[0].items() if set(s) - set(G.acik_gunler(ad, s))}, {})
+    satirlar = {"2027-10-08": 4.5, "2027-10-11": 4.5, "2027-10-12": 4.6, "2027-11-10": 4.6, "2027-11-11": 4.6, "2027-11-12": 4.7}
+    bak("USD 5Y: Columbus Day ve Veterans Day satırı yazılmaz, borsa açıktır", [sorted(set(satirlar) - set(G.acik_gunler(ad, satirlar))) for ad in ("USD 5Y", "S&P 500")], [["2027-10-11", "2027-11-11"], []])
+    # Tahvilde Londra tatili kapalı gün sayılmaz: Gedik o günün fiyatını yine de yayımlayabilir
+    bak("geçmişte kapalı güne ait değer yok", {ad: g for ad, s in G.ac()[0].items() if (g := [x for x in s if (G.ice_tatili if ad in G.TAHVIL else G.TAKVIM.get(ad, G.tr_tatili))(dt.date.fromisoformat(x))])}, {})
     hafta = [dt.date(2025, 12, 23) + dt.timedelta(i) for i in range(365)]
     kapali = lambda f: [g.isoformat() for g in hafta if g.weekday() < 5 and f(g)]
     bak("Borsa İstanbul 2026", kapali(G.tr_tatili), "2026-01-01 2026-03-20 2026-04-23 2026-05-01 2026-05-19 2026-05-27 2026-05-28 2026-05-29 2026-07-15 2026-10-29".split())
     bak("New York 2026", kapali(G.abd_tatili), "2025-12-25 2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26".split())
+    bak("ABD tahvil piyasası 2026 (SIFMA)", sorted(set(kapali(G.abd_tahvil_tatili)) - set(kapali(G.abd_tatili))), ["2026-10-12", "2026-11-11"])
+    bak("11 Kasım pazarsa pazartesi kapalı, cumartesiyse cuma açık", [G.abd_tahvil_tatili(dt.date(*x)) for x in ((2018, 11, 12), (2029, 11, 12), (2017, 11, 10), (2028, 11, 10))], [True, True, False, False])
     bak("Brent 2026", kapali(G.ice_tatili), "2025-12-25 2026-01-01 2026-04-03".split())
-    for ad, bu in (("bayram sonrası ilk sabah", dt.date(2027, 3, 15)), ("Noel sonrası", dt.date(2026, 12, 28)), ("yılbaşı sonrası", dt.date(2027, 1, 4)), ("Kutsal Cuma sonrası", dt.date(2027, 3, 29))):
+    bak("Eurobond 2026", kapali(G.tahvil_tatili), "2025-12-25 2025-12-26 2026-01-01 2026-04-03 2026-04-06".split())
+    aralik_sonu = lambda yil: [g for g in range(20, 32) if (x := dt.date(yil, 12, g)).weekday() < 5 and G.tahvil_tatili(x)]
+    bak("Noel ve Boxing Day hafta sonuna gelirse yerine geçen günler", [aralik_sonu(y) for y in (2022, 2025, 2026, 2027, 2028)], [[26, 27], [25, 26], [25, 28], [27, 28], [25, 26]])
+    for g, beklenen in (("2026-12-28", (True, False, False)), ("2026-12-30", (False, False, False)), ("2027-03-29", (True, False, False)), ("2027-10-11", (False, True, False)), ("2027-11-11", (False, True, False))):
+        bak(f"{g}: tahvil, USD 5Y, S&P 500 kapalı mı", tuple(f(dt.date.fromisoformat(g)) for f in (G.tahvil_tatili, G.abd_tahvil_tatili, G.abd_tatili)), beklenen)
+    for ad, bu in (("bayram sonrası ilk sabah", dt.date(2027, 3, 15)), ("Noel sonrası", dt.date(2026, 12, 28)), ("yılbaşı sonrası", dt.date(2027, 1, 4)), ("Kutsal Cuma sonrası", dt.date(2027, 3, 29)),
+                   ("Paskalya Pazartesisi sonrası", dt.date(2027, 3, 31)), ("Columbus Day sonrası", dt.date(2027, 10, 13)), ("Veterans Day sonrası", dt.date(2027, 11, 15))):
         bak(f"{ad}: tatil eksik gün sayılmaz", kisa(hesapla(bu=bu)), ([], []))
+
+    def londra(gunler, bu, saat, fark=-1.5):
+        """Tahvillerin son kapanışları verilen günlerde (yeniden eskiye), son günde GDZ'nin farkı istenen kadar"""
+        d, s, _ = ornek(SAKIN, bu)
+        for ad in G.TAHVIL:
+            eski = [s[ad][g] for g in sorted(s[ad]) if g < min(gunler)][-20:]
+            s[ad] = {g: v for g, v in zip([G.onceki_gun(dt.date.fromisoformat(min(gunler)) - dt.timedelta(7 * i)) for i in range(20, 0, -1)], eski)} | dict.fromkeys(gunler, 80.0)
+        s["GDZ Elektrik"][gunler[0]] = 80.0 + fark
+        d.update(at=f"{bu}T{saat}:00Z", bultenGunu=gunler[0])
+        for b in d["bonds"]:
+            b["price"] = G.yaz(s[b["name"]][gunler[0]], 3)
+        a = G.alertleri_hesapla(d, s, ESIK)
+        return [x["metin"] for x in a["liste"]], [x["neden"] for x in a["kontrolsuz"]], cumle(d, s)["not"]
+    bak("29 Aralık öğlen, Londra dün kapalıydı: 24 Aralık fiyatı eski sayılmaz", londra(["2026-12-24", "2026-12-23"], dt.date(2026, 12, 29), "08:40", 0), ([], [], ""))
+    bak("30 Aralık 06:40, bülten daha çıkmadı", londra(["2026-12-24", "2026-12-23"], dt.date(2026, 12, 30), "03:40", 0), ([], [], ""))
+    bak("30 Aralık, 29 Aralık kapanışı geldi: 28 Aralık eksik gün değildir, alert hesaplanır", londra(["2026-12-29", "2026-12-24"], dt.date(2026, 12, 30), "07:40"), (["GDZ −1,50 puan"], [], ""))
+    bak("28 Aralık'ın fiyatı varsa fark ondan alınır", londra(["2026-12-29", "2026-12-28", "2026-12-24"], dt.date(2026, 12, 30), "07:40"), (["GDZ −1,50 puan"], [], ""))
+    bak("24 Aralık'ın fiyatı eksikse yine eksik gün sayılır", londra(["2026-12-29", "2026-12-23"], dt.date(2026, 12, 30), "07:40")[1], ["2026-12-23 ile 2026-12-29 arasında gün eksik"] * 3)
 
     bak("Altın 2026", kapali(G.altin_tatili), ["2025-12-25", "2026-01-01"])
     for bu, son in ((dt.date(2026, 12, 28), "2026-12-24"), (dt.date(2027, 1, 4), "2026-12-31")):
