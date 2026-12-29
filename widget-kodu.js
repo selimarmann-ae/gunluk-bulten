@@ -72,6 +72,7 @@ async function ciz(veri, boy, site, hata, iz) {
 
   // Sıradaki tarih (takvim.json, sabah gecmis.json'a eklenir): günü geçmemiş ilk satır. Yalnız en uzun boyda, sütun başlıklarının solunda yazılır
   const siradaki = liste(gecmis && gecmis.takvim).find(t => /^\d{4}-\d\d-\d\d$/.test(t.gun || "") && t.gun >= gunu(simdi) && yazi(t.ad));
+  const yakin = !siradaki ? "" : siradaki.gun === gunu(simdi) ? "Bugün" : siradaki.gun === gunu(simdi + GUN) ? "Yarın" : ""; // sitedeki gibi
 
   // Alert'ler. Sabah kuralla hesaplanır (gecmis.py, eşikler alert-ayar.json); burada yalnız çizilir. Sıra hazır gelir: önce red, sonra eşiğini en çok aşan.
   // Hesap bu bültene ait değilse veya bülten eskiyse alert gösterilmez, "alert yok" gibi de durmaz: not yazılır
@@ -123,11 +124,13 @@ async function ciz(veri, boy, site, hata, iz) {
   const sabah = (() => { let t = simdi - (dk - SABAH) * 60000 - simdi % 60000; if (t <= simdi) t += GUN; while ([0, 6].includes(ist(t).getUTCDay())) t += GUN; return t; })();
   const yayin = eksik && [585, 645, 705].find(t => t > dk + 2 && t - dk <= 60); // 09:45, 10:45, 11:45
   const ara = m => simdi + m * 60000;
-  const istek = hata || (mesaj && !agVar) ? ara(15)
+  const planli = hata || (mesaj && !agVar) ? ara(15)
     : bekliyor ? ara(haftaIci && dk < OGLEN ? 15 : 60)
     : !haftaIci || dk < SABAH ? sabah
     : dk < OGLEN ? ara(yayin ? yayin - dk : 60)
     : ist(ara(240)).getUTCDay() === ist(simdi).getUTCDay() ? ara(240) : sabah;
+  // Çizilen widget yenilenene kadar değişmez: "Bugün" ve "Yarın" gece yarısı yanlışa döner, o yazı varken 00:01'de bir kez daha yenilenir
+  const istek = yakin && boy === "extraLargePortrait" && !alertli && !notlar.length ? Math.min(planli, simdi - dk * 60000 - simdi % 60000 + GUN + 60000) : planli;
   w.refreshAfterDate = new Date(istek);
   if (config.runsInWidget) try { fm.writeString(kayitYolu, JSON.stringify({ istek, at: d.at, mesaj, an: mesaj && mesaj === kayit.mesaj ? kayit.an : simdi })); } catch (e) { console.error(e); }
 
@@ -218,7 +221,7 @@ async function ciz(veri, boy, site, hata, iz) {
     return w;
   }
   if (boy === "accessoryRectangular") {
-    tahviller.forEach((b, i) => { const t = w.addText(yazi(b.name) + " " + (yazi(b.price) || "–")); t.font = i ? Font.regularSystemFont(14) : Font.semiboldSystemFont(14); t.lineLimit = 1; t.minimumScaleFactor = 0.7; });
+    for (const b of tahviller) { const t = w.addText(yazi(b.name) + " " + (yazi(b.price) || "–")); t.font = Font.semiboldSystemFont(14); t.lineLimit = 1; t.minimumScaleFactor = 0.7; } // üçü de aynı kalınlıkta: biri öne çıkmaz
     return w;
   }
 
@@ -350,9 +353,9 @@ async function ciz(veri, boy, site, hata, iz) {
   const Y = uzun ? { bas: 22, t: 14, f: 12, ad: 11, d: 14, sat: [15, 19, 16], h: 15, n: 12, hs: [19, 16] } : { bas: 15, t: 13, f: 11, ad: 11, d: 13, sat: [14, 17, 14], h: 13, n: 12, hs: [16, 15] };
   const SERIT = Y.sat[0] + Y.sat[1] + Y.sat[2];
   // En uzun boyda başlığın altında günün cümlesi, tahvil adının altında getirisi durur. Alert varsa cümle yerini şeride bırakır; cümle yoksa yalnız onun yeri kapanır
-  const cumleVar = uzun && !!cumle && !alertli, CUMLE = cumle.length > 38 ? 40 : 21;
+  const en = genis - 2 * IC, cumleVar = uzun && !!cumle && !alertli, CUMLE = enOf(cumle, 15) > en * 0.97 ? 40 : 21; // bir satıra sığmıyorsa iki satırlık yer. Tahmin bu yazıda Inter'in %2,4 altında kalabiliyor, pay ondan
   // Tahvil tablosu: ad, grafik, alış fiyatı, 1 haftalık ve 1 aylık fark (puan)
-  const en = genis - 2 * IC, varMi = tahviller.some(b => pencere(yazi(b.name)));
+  const varMi = tahviller.some(b => pencere(yazi(b.name)));
   const tahvilTablosu = sat => {
     const [AD, FIYAT, HAFTA, SON] = uzun ? [98, 58, 47, 52] : [92, 54, 45, 50], orta = en - SON - HAFTA - FIYAT - AD, gunu_ = /^\d{4}-(\d\d)-(\d\d)$/.exec(d.bultenGunu || ""), alis = uzun && gunu_ ? "Alış " + gunu_[2] + "." + gunu_[1] : "Alış";
     const donemler = varMi ? [["1 hafta", HAFTA], ["1 ay", SON]] : [];
@@ -366,7 +369,7 @@ async function ciz(veri, boy, site, hata, iz) {
       }
       const alt = kutu(w, en, 15), bos = en - 66 - HAFTA - SON - 8;
       if (notlar.length && !alertli) notYaz(alt, bos, 10); // sütun başlıklarının solunda "kontrol edilemedi" notu, o yoksa sıradaki tarih. Alert günü boş kalır
-      else if (siradaki && !alertli) { const m = Number(siradaki.gun.slice(8)) + " " + AYLAR[siradaki.gun.slice(5, 7) - 1] + ": " + yazi(siradaki.ad); koy(alt, m, Math.max(8, Math.min(Y.ad, bos / enOf(m, 1))), "normal", GRI, 0.8); }
+      else if (siradaki && !alertli) { const m = (yakin || Number(siradaki.gun.slice(8)) + " " + AYLAR[siradaki.gun.slice(5, 7) - 1]) + ": " + yazi(siradaki.ad); koy(alt, m, Math.max(8, Math.min(Y.ad, bos / enOf(m, 1))), "normal", GRI, 0.8); }
       alt.addSpacer();
       koy(alt, alis, Y.ad, "normal", GRI);
       for (const [m, g] of donemler) hucre(alt, g, 15, m, Y.ad, "normal", GRI, true);
