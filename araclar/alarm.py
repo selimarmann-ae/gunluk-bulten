@@ -6,7 +6,7 @@ import datetime as dt, json, os, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
-from gecmis import bugun, fiyat_gunu, onceki_gun, tr_tatili  # noqa: E402
+from gecmis import bugun, onceki_gun, tahvil_tatili, tr_tatili  # noqa: E402
 
 
 def oku(yer):
@@ -36,8 +36,9 @@ def sorunlar(d, vakit, bu):
         cds_gunu = [son_gun] + ([onceki_gun(dt.date.fromisoformat(son_gun), tr_tatili)] if tr_tatili(bu) else [])
         if cds["value"] == "–" or cds["name"] not in [f"CDS {g[8:]}.{g[5:7]}" for g in cds_gunu]:
             liste.append(f"CDS eski veya boş: {cds['name']} {cds['value']}, beklenen gün {cds_gunu[-1]}")
-        # Bu sabah çıkan Gedik bülteni son iş gününün (son_gun) kapanışını taşır. Türkiye'de tatil olan gün bülten çıkmaz, eldeki son bülten yeterlidir
-        tahvil = fiyat_gunu(son_gun if tr_tatili(bu) else bu.isoformat())
+        # Bu sabah çıkan Gedik bülteni son iş gününün (son_gun) kapanışını taşır. Türkiye'de tatil olan gün bülten çıkmaz, eldeki son bülten yeterlidir.
+        # Londra'nın kapalı olduğu günün fiyatı beklenmez
+        tahvil = onceki_gun(dt.date.fromisoformat(son_gun) if tr_tatili(bu) else bu, tahvil_tatili)
         if d["bultenGunu"] < tahvil or not all(b["price"] for b in d["bonds"]):
             liste.append(f"Tahvil fiyatları eski veya boş: eldeki {d['bultenGunu']} kapanışı, beklenen {tahvil}. Gedik bülteni gelmemiş olabilir")
     return liste

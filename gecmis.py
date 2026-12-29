@@ -158,16 +158,26 @@ def oku():
     bitir(degerler=degerler, okunamayan=okunamayan)
 
 
-def abd_tatili(g):
-    """New York borsasının kapalı olduğu iş günleri"""
-    n = lambda ay, gun, kac: dt.date(g.year, ay, 1) + dt.timedelta((gun - dt.date(g.year, ay, 1).weekday()) % 7 + 7 * (kac - 1))
-    a, b, c = g.year % 19, g.year // 100, g.year % 100  # Paskalya (Gregoryen)
+def paskalya(yil):
+    """Paskalya pazarı (Gregoryen)"""
+    a, b, c = yil % 19, yil // 100, yil % 100
     h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
     k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
     m = (a + 11 * h + 22 * k) // 451
-    paskalya = dt.date(g.year, (h + k - 7 * m + 114) // 31, (h + k - 7 * m + 114) % 31 + 1)
+    return dt.date(yil, (h + k - 7 * m + 114) // 31, (h + k - 7 * m + 114) % 31 + 1)
+
+
+def kacinci(yil, ay, gun, kac):
+    """Ayın ikinci pazartesisi gibi günler. gun: 0 pazartesi, 3 perşembe"""
+    bir = dt.date(yil, ay, 1)
+    return bir + dt.timedelta((gun - bir.weekday()) % 7 + 7 * (kac - 1))
+
+
+def abd_tatili(g):
+    """New York borsasının kapalı olduğu iş günleri"""
+    n = lambda *x: kacinci(g.year, *x)
     mayis = dt.date(g.year, 5, 31)
-    gunler = {n(1, 0, 3), n(2, 0, 3), paskalya - dt.timedelta(2), mayis - dt.timedelta(mayis.weekday()), n(9, 0, 1), n(11, 3, 4)}
+    gunler = {n(1, 0, 3), n(2, 0, 3), paskalya(g.year) - dt.timedelta(2), mayis - dt.timedelta(mayis.weekday()), n(9, 0, 1), n(11, 3, 4)}
     for ay, gun in ((1, 1), (6, 19), (7, 4), (12, 25)):
         t = dt.date(g.year, ay, gun)
         if t.weekday() == 5 and ay != 1:
@@ -178,14 +188,24 @@ def abd_tatili(g):
     return g in gunler
 
 
+def abd_tahvil_tatili(g):
+    """ABD tahvil piyasasının kapalı olduğu iş günleri (SIFMA takvimi): borsa tatilleri, bir de Columbus Day (ekimin ikinci pazartesisi) ve Veterans Day (11 Kasım).
+    11 Kasım pazara gelirse pazartesi kapalıdır; cumartesiye gelirse piyasa kapanmaz (SIFMA arşivinde 2018 ve 2017)"""
+    kasim = dt.date(g.year, 11, 11)
+    return abd_tatili(g) or g in (kacinci(g.year, 10, 0, 2), kasim + dt.timedelta(kasim.weekday() == 6))
+
+
 def ice_tatili(g):
     """Brent'in uzlaşma fiyatı yayımlanmayan iş günleri: yılbaşı, Noel ve Kutsal Cuma"""
     return (g.month, g.day) in ((1, 1), (12, 25)) or (g.month in (3, 4) and abd_tatili(g))
 
 
 def tahvil_tatili(g):
-    """Eurobond fiyatı oluşmayan iş günleri, ICE ile aynı: yılbaşı, Noel ve Kutsal Cuma. Türkiye tatillerinde Londra açıktır"""
-    return ice_tatili(g)
+    """Eurobond fiyatı beklenmeyen iş günleri: yılbaşı, Noel ve Kutsal Cuma, bir de Londra'nın kapalı olduğu Paskalya Pazartesisi ile Noel ve Boxing Day (26 Aralık),
+    hafta sonuna gelirse onların yerine geçen günler. O günün fiyatı yoksa eksik gün sayılmaz; Gedik yine de yayımladıysa atılmaz, kendi gününe yazılır (fiyat_gunu).
+    Türkiye tatillerinde Londra açıktır"""
+    noel = {4: (25, 28), 5: (27, 28), 6: (26, 27)}.get(dt.date(g.year, 12, 25).weekday(), (25, 26))  # Noel cuma, cumartesi, pazar günüyse; değilse 25 ve 26
+    return ice_tatili(g) or g == paskalya(g.year) + dt.timedelta(1) or g.month == 12 and g.day in noel
 
 
 def altin_tatili(g):
@@ -212,8 +232,9 @@ def onceki_gun(g, kapali=lambda x: False):
 
 def fiyat_gunu(yayin):
     """Gedik bültenindeki fiyatların günü. Bülten, üstündeki günün piyasası açılmadan hazırlanır, bir önceki iş gününün kapanışını taşır:
-    21.12.2026 Pazartesi bülteni -> 2026-12-18. Fiyat ve getiri geçmişe hep bu günle yazılır, yayın günüyle değil"""
-    return onceki_gun(dt.date.fromisoformat(yayin), tahvil_tatili)
+    21.12.2026 Pazartesi bülteni -> 2026-12-18. Fiyat ve getiri geçmişe hep bu günle yazılır, yayın günüyle değil. Yalnız Londra kapalıysa o gün yine
+    sayılır: Gedik öyle günlerde de yeni fiyat yazıyor (31 Ağustos 2026'da 124 tahvilin 122'sinin alışı değişti), önceki güne yazılsa onun fiyatını ezerdi"""
+    return onceki_gun(dt.date.fromisoformat(yayin), ice_tatili)
 
 
 def eksik_gunler(seriler, getiri, kac):
@@ -373,7 +394,7 @@ def gunun_cumlesi(d, seriler, tarihler, getiri):
 KISA_AD = {"GDZ Elektrik": "GDZ", "ADM Elektrik": "ADM", "BIST 100": "BIST", "S&P 500": "S&P"}
 GELME_SAATI = 11  # Gedik bülteni ve CDS notu bu saate kadar gelmiş olmalı (İstanbul). Öncesinde bir iş günü geride olmaları olağandır
 BIRIM = {"tahvil": "puan", "faiz": "bp", "cds": "bp", "piyasa": "%"}
-TAKVIM = {**dict.fromkeys(TAHVIL, tahvil_tatili), "S&P 500": abd_tatili, "USD 5Y": abd_tatili, "Brent": ice_tatili, "USD/TRY": lambda g: False, "Altın": altin_tatili}  # kalanı Türkiye
+TAKVIM = {**dict.fromkeys(TAHVIL, tahvil_tatili), "S&P 500": abd_tatili, "USD 5Y": abd_tahvil_tatili, "Brent": ice_tatili, "USD/TRY": lambda g: False, "Altın": altin_tatili}  # kalanı Türkiye
 
 
 def gelmis_olmali(at):
@@ -568,9 +589,8 @@ def ekle():
     with open(VERI, encoding="utf-8") as f:
         d = json.load(f)
     bu = bugun(d["at"])
-    abd, kuresel = onceki_gun(bu, abd_tatili), onceki_gun(bu)
-    ice = onceki_gun(bu, ice_tatili)
-    gun_of = {"S&P 500": abd, "USD 5Y": abd, "Brent": ice, "USD/TRY": kuresel, "Altın": onceki_gun(bu, altin_tatili)}
+    kuresel, ice = onceki_gun(bu), onceki_gun(bu, ice_tatili)
+    gun_of = {"S&P 500": onceki_gun(bu, abd_tatili), "USD 5Y": onceki_gun(bu, abd_tahvil_tatili), "Brent": ice, "USD/TRY": kuresel, "Altın": onceki_gun(bu, altin_tatili)}
     for b in d["bonds"]:
         if v := sayi(b["price"]):
             if seriler[b["name"]].get(d["bultenGunu"], v) != v:  # aynı kapanışı taşıyan daha yeni bülten (Noel sonrası): getiri de ondan okunur
