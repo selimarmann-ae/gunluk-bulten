@@ -75,8 +75,8 @@ header .not{margin-top:.5rem;font-size:.882rem}
 .alert p svg{color:var(--dusus)}.alert.green p svg{color:var(--artis)}
 .alert p b{font-weight:600}
 .alert p .not{margin-left:auto}
-.alert ul{display:flex;flex-wrap:wrap;gap:0 .875rem;margin-top:.0625rem}
-.alert button{display:flex;align-items:center;gap:.25rem;min-height:1.75rem;font-size:.941rem;font-weight:500;white-space:nowrap}
+.alert ul{--pay:max(0px,(44px - 1.75rem)/2);display:flex;flex-wrap:wrap;gap:0 .875rem;margin:calc(.0625rem - var(--pay)) 0 calc(-1*var(--pay))}
+.alert button{display:flex;align-items:center;gap:.25rem;min-height:max(44px,1.75rem); /* dokunma alanı; yazıdan taşan kısmı üstteki satıra ve alttaki boşluğa yayılır, tek sırada şerit uzamaz */font-size:.941rem;font-weight:500;white-space:nowrap}
 .alert button svg{width:.8125rem;height:.8125rem}
 .alert button:active{opacity:.55}
 .etiket{display:inline-block!important;margin-right:-.3125rem;padding:0 .3125rem;border-radius:.3125rem;color:#fff}
@@ -461,7 +461,8 @@ function secmeli(anahtar,degerler,etiketler,k,aciklama,ciz){
    s.iz.push([e.timeStamp,m.x]);s.iz=s.iz.filter(q=>e.timeStamp-q[0]<100);m.ciz()};
   kutu.onpointerup=kutu.onpointercancel=e=>{if(e.pointerId!==s?.id)return;const t=s;s=null;if(!t.surukle)return;
    const a=t.iz[0],b=t.iz.at(-1);m.hiz=e.type==="pointercancel"||!b||b[0]===a[0]||e.timeStamp-b[0]>50?0:(b[1]-a[1])/(b[0]-a[0])*1000;bitis=e.timeStamp;
-   m.sec(e.type==="pointercancel"?Math.min(m.k,n-1):Math.round(Math.min(n-1,Math.max(0,m.x+m.hiz*.12))),Math.abs(m.hiz)>1.5?.8:1)};
+   const eski=Math.min(m.k,n-1),yeni=e.type==="pointercancel"?eski:Math.round(Math.min(n-1,Math.max(0,m.x+m.hiz*.12)));
+   m.sec(yeni===eski?m.k:yeni,Math.abs(m.hiz)>1.5?.8:1)}; // burada görünen seçenek değişmediyse sayfanın seçimi de değişmez: 3 Ay, iki seçenekli pencerede 1 Ay'a inmesin
   return kutu};
  return m}
 const cizilecek=new Set(),donem=secmeli("donem",["hafta","ay","3ay"],["1 Hafta","1 Ay","3 Ay"],1,"Grafik dönemi",()=>cizilecek.forEach(f=>f())),
