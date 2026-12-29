@@ -233,7 +233,7 @@ def resimli_sayfalar(pdf):
 
 
 def anlamsiz(sayfa):
-    """Yazı tipi harflerin karşılığını vermiyorsa metin yerine &%"%! gibi işaretler çıkar. Harf ve rakam payı okunan sayfalarda en az %93, okunmayanlarda en çok %67'dir (2026'nın 195 belgesi).
+    """Yazı tipi harflerin karşılığını vermiyorsa metin yerine &%"%! gibi işaretler çıkar. Harf ve rakam payı okunan sayfalarda en az %93, okunmayanlarda en çok %67'dir (2026'nın 188 PDF'i).
     Sayıların içindeki nokta ile virgül ve formlardaki noktalı boşluklar sayılmaz"""
     y = re.sub(r"\s|(?<=\d)[.,/:-](?=\d)|[._…-]{3,}", "", sayfa)
     return sum(map(str.isalnum, y)) < 0.8 * len(y)
@@ -313,7 +313,8 @@ def gazete(klasor, bas, t):
             eksik.append(f"{x['gun'].day} {AYLAR[x['gun'].month - 1]}, {x['baslik'][:80]}")
             return {**ortak, "sayfa": 0, "metin": None} if kurum else None  # karar bilinir, metni okunamadı: başlığından fazlası yazılmaz
         metin, sayfa, taranmis = belge(yol, on, bool(kurum))
-        ortak["kurum"] = kurum or kurum_bul(veren(metin))
+        icinde = kurum_bul(veren(metin))  # belgenin kendi "... Kurumundan:" satırı başlıktaki sözden güvenilirdir: çek tebliğinin başlığında banka geçer, çıkaran TCMB'dir
+        ortak["kurum"] = icinde if icinde and (not kurum or kurum in dict(KURUM)) else kurum
         if not ortak["kurum"]:
             if (taranmis and not veren(metin)) or "cumhurbaşkanlığ" in kucuk(veren(metin)):
                 belirsiz.append(x["baslik"][:90])
