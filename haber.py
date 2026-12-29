@@ -4,8 +4,9 @@ Kullanım: python3 haber.py [KLASÖR]   yeni SPK bültenlerini ve Resmî Gazete 
           python3 haber.py ADRES      bir Enerji Günlüğü haberinin saatini ve tam metnini verir
 Pencere: önceki iş gününün 00:00'ından (İstanbul) şu ana kadar. SPK'da en az son iki bülten verilir; pencereden eski olanda "yeni" false olur.
 Üç kaynağın metninde haber-ayar.json'daki şirket adları aranır; geçtiği yerler "adiGecen" alanındadır.
-Çıkış kodu 0: üç kaynak da okundu. 1: en az biri okunamadı, nedeni "hata" alanında; okunan kaynak yine kullanılır."""
-import concurrent.futures, datetime as dt, email.utils, html, json, os, re, subprocess, sys, tempfile, xml.etree.ElementTree as xml
+Çıkış kodu 0: üç kaynak da okundu. 1: en az biri okunamadı veya Resmî Gazete'nin bir belgesi süresinde alınamadı, nedeni "hata" alanında; okunanlar yine kullanılır.
+Aynı KLASÖR ile yeniden çalıştırılınca Resmî Gazete'nin okunmuş belgeleri bir daha inmez."""
+import concurrent.futures, datetime as dt, email.utils, html, json, os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as xml
 from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +16,10 @@ from tahvil import gunluk, indir  # noqa: E402
 
 SPK, ENERJI = "https://spk.gov.tr/spk-bultenleri/{}-yili-spk-bultenleri", "https://www.enerjigunlugu.net/"
 GAZETE = "https://www.resmigazete.gov.tr/eskiler/{:%Y/%m/%Y%m%d}{}.htm"  # günün fihristi; ikinci alan mükerrer sayı: M1, M2
+# Site isteklerin yaklaşık yarısını hiç yanıtlamıyor (29 Aralık 2026'da ölçüldü: yanıt ya 1-2 saniyede başlıyor ya hiç gelmiyor, araya süre koymak değiştirmiyor).
+# 3 saniye ses çıkmayan istek bırakılıp yinelenir; indirmenin tamamı RG_SURE saniyeyi geçemez, bülten Gazete'yi beklemez
+RG_SURE, RG_AYNI_ANDA = 60, 8
+RG_SAYFA = 60  # daha uzun taranmış belgenin yalnız ilk 3 sayfası okunur: tek tek işletmelere verilen kararlardır (27 Aralık 2026'da 227 sayfa)
 IST = dt.timezone(dt.timedelta(hours=3))
 BOLUM = re.compile(r"^\s*([A-ZÇĞİÖŞÜ])\.\s+([A-ZÇĞİÖŞÜ /,İ]{8,})\s*$", re.M)
 
@@ -121,6 +126,10 @@ KURUM = [
 ]
 BOLUM_ATLA = r"yargı|danıştay|yargıtay|mahkeme|seçim|ilân|ilan|atama|milletlerarası|andlaşma"
 BASLIK_ATLA = r"üniversite|atama|kamulaştır|disiplin amir|personel|görevde yükselme|malvarlığının dondurul|yer değiştirme"
+# Başlığında beş kurumdan biri geçmeyen belge, kurumunu görmek için açılır. Konusu belli ki başka bakanlığın olan açılmaz; içinde ILGILI sözlerinden biri geçiyorsa yine açılır
+ILGILI = r"elektrik|enerji|gaz\b|petrol|banka|kredi|mevduat|döviz|kambiyo|faiz|borçlan|ihracat bedel|hazine|maliye"
+BASKA = (r"sayıştay|sağlık|arabulucu|bilirkişi|hukuk muhakeme|icra ve ifl|tebligat|orman|\bimar\b|kentsel|trafik|gümrük|odalar ve borsalar|tüketicinin korunması|tüketici hakem|iş yeri dışında|işkolları|"
+         r"milli emlak|sigorta|ithalatta (haksız|kota|gözetim|korunma)|ithalat denetim|ürün güvenliği|tarım|hayvan|gıda|su ürünleri|\bspor|turizm|kültür|millî eğitim|milli eğitim|ürün ihtisas|muayene")
 
 
 class Fihrist(HTMLParser):
@@ -183,9 +192,12 @@ def kurum_bul(metin):
 
 
 def veren(metin):
-    """Belgenin başındaki "Enerji Piyasası Düzenleme Kurumundan:" satırı"""
-    m = re.search(r"^\s*([A-ZÇĞİÖŞÜ][^\n:]{4,140}?)[dt][ae]n\s*:\s*$", metin[:2500], re.M)
-    return re.sub(r"\s+", " ", m.group(1)) if m else ""
+    """Belgenin başındaki "Enerji Piyasası Düzenleme Kurumundan:" sözü. Uzun kurum adı iki satıra bölünebilir, o yüzden satır sonuna bakılmaz"""
+    m = re.search(r"([^:]{4,200}?)[dt][ae]n\s*:", re.sub(r"\s+", " ", metin)[:700])
+    return m.group(1).strip() if m else ""
+
+
+OKUYUCU = concurrent.futures.ThreadPoolExecutor(4)  # bütün belgelerin sayfaları aynı dört işçiyi paylaşır, bellek taşmaz
 
 
 def goruntu_oku(pdf, sayfalar, on):
@@ -193,66 +205,114 @@ def goruntu_oku(pdf, sayfalar, on):
     def bir(i):
         subprocess.run(["pdftoppm", "-r", "150", "-gray", "-png", "-f", str(i), "-l", str(i), "-singlefile", pdf, f"{on}-s{i:02d}"], capture_output=True)
         try:
-            return i, subprocess.run(["tesseract", f"{on}-s{i:02d}.png", "-", "-l", "tur", "--psm", "4"], capture_output=True, text=True, timeout=90).stdout
+            return i, subprocess.run(["tesseract", f"{on}-s{i:02d}.png", "-", "-l", "tur", "--psm", "4"], capture_output=True, text=True, timeout=90, env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
         except (OSError, subprocess.TimeoutExpired):
             return i, ""
-    with concurrent.futures.ThreadPoolExecutor(4) as h:
-        return dict(h.map(bir, sayfalar))
+    return dict(OKUYUCU.map(bir, sayfalar))
 
 
 def belge(yol, on, oku_goruntu):
-    """Dönen: (metin, sayfa sayısı, taranmış sayfalar). PDF'te metni olmayan sayfa taranmıştır"""
+    """Dönen: (metin, sayfa sayısı, taranmış sayfalar). PDF'te metni olmayan sayfa taranmıştır. RG_SAYFA'dan uzun taranmış belgenin metninde yalnız ilk 3 sayfa olur"""
     if yol.endswith(".pdf"):
         sayfalar = subprocess.run(["pdftotext", "-layout", yol, "-"], capture_output=True, text=True).stdout.split("\f")[:-1]
         bos = [i for i, s in enumerate(sayfalar, 1) if len(re.sub(r"\s|Resmî Gazete|Sayı|\d", "", s)) < 120]
+        kac = len(sayfalar)
         if bos and oku_goruntu:
-            for i, m in goruntu_oku(yol, bos, on).items():
+            sayfalar = sayfalar[:3] if len(bos) > RG_SAYFA else sayfalar
+            for i, m in goruntu_oku(yol, [i for i in bos if i <= len(sayfalar)], on).items():
                 sayfalar[i - 1] = sayfalar[i - 1].strip() + "\n" + m
-        return "\n".join(f"=== sayfa {i}{' (taranmış)' if i in bos else ''} ===\n{s.strip()}" for i, s in enumerate(sayfalar, 1)), len(sayfalar), bos
+        return "\n".join(f"=== sayfa {i}{' (taranmış)' if i in bos else ''} ===\n{s.strip()}" for i, s in enumerate(sayfalar, 1)), kac, bos
     g = Govde(hepsi=True)
     g.feed(coz(yol))
     return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t\u00a0]+", " ", "".join(g.parca))).strip(), 1, []
 
 
+def gazete_al(adres, yol, bitis):
+    """Dönen: (HTTP kodu, yanıtsız kalan istek sayısı). Süre bittiyse kod 0'dır"""
+    yanitsiz = 0
+    while (kalan := bitis - time.monotonic()) > 1:
+        r = subprocess.run(["curl", "-sSL", "--connect-timeout", "8", "--speed-limit", "1", "--speed-time", "3", "-m", str(int(min(60, kalan)) or 1), "-o", yol, "-w", "%{http_code}", adres], capture_output=True, text=True)
+        if r.returncode == 0 and not r.stdout.startswith("5"):
+            return int(r.stdout), yanitsiz
+        yanitsiz += 1
+    return 0, yanitsiz
+
+
 def gazete(klasor, bas, t):
-    """bas gününden bugüne kadar çıkan sayılar, mükerrerler dahil. İlgili karar yoksa liste boştur"""
-    sonuc, gun, bakilan, atlanan = [], dt.date.fromisoformat(bas), 0, []
-    while gun <= bugun():
-        for ek in ["", *(f"M{i}" for i in range(1, 9))]:
-            once = len(gunluk)
-            if not indir(GAZETE.format(gun, ek), f"{t}/f") or not (liste := fihrist(coz(f"{t}/f"))):
-                if ek:
-                    del gunluk[once:]  # o gün mükerrer sayı yok, hata değildir
-                break
-            bakilan += 1
-            for x in liste:
-                if re.search(BOLUM_ATLA, kucuk(x["bolum"])) or re.search(BASLIK_ATLA, kucuk(x["baslik"])):
+    """bas gününden bugüne kadar çıkan sayılar, mükerrerler dahil. Dönen: (kararlar, süresinde alınamayanlar). İlgili karar yoksa ilk liste boştur.
+    Alınamayan sayı veya belge sessizce geçilmez: adı "hata" alanına yazılır"""
+    basla, bitis, eksik, notlar, belirsiz, yanitsiz, adlar = time.monotonic(), time.monotonic() + RG_SURE, [], [], [], [0], ayar("adlar")
+
+    def al(adres, yol):
+        kod, y = gazete_al(adres, yol, bitis)
+        yanitsiz[0] += y
+        return kod
+
+    def fihristler(gun):
+        gun, ekler = gun
+        sayilar, ad = [], f"{gun.day} {AYLAR[gun.month - 1]}"
+        for ek in ekler:
+            kod, yol = al(GAZETE.format(gun, ek), f"{t}/rg-{gun}{ek}"), f"{t}/rg-{gun}{ek}"
+            if kod == 200 and (liste := fihrist(coz(yol))):
+                gununki = [{**x, "gun": gun} for x in liste if x["dosya"].startswith(f"{gun:%Y%m%d}")]  # 1 Ocak'ta sayı çıkmaz, sayfada yalnız eski tarihli bir bağlantı durur
+                if gununki:
+                    sayilar += gununki
                     continue
-                kurum, adres = kurum_bul(x["baslik"]), GAZETE.format(gun, "").rsplit("/", 1)[0] + "/" + x["dosya"]
-                uzanti, on = x["dosya"].rsplit(".", 1)[1].lower()[:3], os.path.join(klasor, "rg-" + x["dosya"].rsplit(".", 1)[0])
-                if not indir(adres, f"{t}/d.{uzanti}"):
-                    if kurum:  # karar bilinir, metni okunamadı: başlığından fazlası yazılmaz
-                        sonuc.append({"tarih": gun.isoformat(), "kurum": kurum, "baslik": x["baslik"], "url": adres, "sayfa": 0, "metin": None})
-                    else:
-                        atlanan.append(x["baslik"][:90])
-                    continue
-                if gunluk[-1].endswith("-> 200"):
-                    gunluk.pop()
-                metin, sayfa, taranmis = belge(f"{t}/d.{uzanti}", on, bool(kurum))
-                kurum = kurum or kurum_bul(veren(metin))
-                if not kurum:
-                    if taranmis and not veren(metin):
-                        atlanan.append(x["baslik"][:90])
-                    continue
-                open(on + ".txt", "w", encoding="utf-8").write(metin + "\n")
-                sonuc.append({"tarih": gun.isoformat(), "kurum": kurum, "baslik": x["baslik"], "url": adres, "sayfa": sayfa, "metin": on + ".txt",
-                              **({"taranmis": f"{len(taranmis)} sayfa taranmış resimdir, metni makine okudu. Yazacağın sayıyı {on}-sNN.png resminden doğrula"} if taranmis else {})})
-        gun += dt.timedelta(1)
-    if not bakilan:
-        raise ValueError("Resmî Gazete fihristi okunamadı")
-    if atlanan:
-        gunluk.append("Resmî Gazete'de hangi kurumdan olduğu anlaşılamayan belgeler: " + "; ".join(atlanan))
-    return sonuc
+                kod = 404
+            if not ek and kod == 404:
+                notlar.append(f"{ad}: sayı yok")
+            elif kod != 404:  # yanıt yok veya sayfa okunamadı: çıkmamış sayılmaz
+                eksik.append(f"{ad} {'mükerrer sayısı' if ek else 'fihristi'}")
+            break
+        return sayilar
+
+    def secilir(x):
+        if gecen_adlar(x["baslik"], adlar):  # başlığında şirket adı varsa hiçbir süzgeçte elenmez
+            return True
+        if re.search(BOLUM_ATLA, kucuk(x["bolum"])) or re.search(BASLIK_ATLA, kucuk(x["baslik"])):
+            return False
+        if kucuk(x["bolum"]).startswith("cumhurbaşkanı karar") and not kurum_bul(x["baslik"]):  # hepsi taranmış resimdir ve kurum adı yazmaz: açmanın yararı yok
+            belirsiz.append(x["baslik"][:90])
+            return False
+        return bool(kurum_bul(x["baslik"]) or re.search(ILGILI, kucuk(x["baslik"])) or not re.search(BASKA, kucuk(x["baslik"])))
+
+    def isle(x):
+        """Belgeyi indirir ve okur. Dönen: karar, ilgisizse veya alınamadıysa None"""
+        ad, kurum = x["dosya"].rsplit(".", 1)[0], kurum_bul(x["baslik"]) or ("Başlığında şirket adı" if gecen_adlar(x["baslik"], adlar) else "")
+        url, yol, on = GAZETE.format(x["gun"], "").rsplit("/", 1)[0] + "/" + x["dosya"], f"{t}/{ad}.{x['dosya'].rsplit('.', 1)[1].lower()[:3]}", os.path.join(klasor, "rg-" + ad)
+        ortak = {"tarih": x["gun"].isoformat(), "kurum": kurum, "baslik": x["baslik"], "url": url}
+        if os.path.exists(on + ".json"):  # aynı KLASÖR ile yeniden çalıştırıldı: okunmuş belge bir daha inmez, süre kalanlara yeter
+            return json.loads(oku(on + ".json"))
+        sakla = lambda sonuc: (open(on + ".json", "w", encoding="utf-8").write(json.dumps(sonuc, ensure_ascii=False)), sonuc)[1]
+        if al(url, yol) != 200:
+            eksik.append(f"{x['gun'].day} {AYLAR[x['gun'].month - 1]}, {x['baslik'][:80]}")
+            return {**ortak, "sayfa": 0, "metin": None} if kurum else None  # karar bilinir, metni okunamadı: başlığından fazlası yazılmaz
+        metin, sayfa, taranmis = belge(yol, on, bool(kurum))
+        ortak["kurum"] = kurum or kurum_bul(veren(metin))
+        if not ortak["kurum"]:
+            if (taranmis and not veren(metin)) or "cumhurbaşkanlığ" in kucuk(veren(metin)):
+                belirsiz.append(x["baslik"][:90])
+            return sakla(None)
+        open(on + ".txt", "w", encoding="utf-8").write(metin + "\n")
+        if taranmis:
+            ortak["taranmis"] = (f"{len(taranmis)} sayfa taranmış resimdir, metni makine okudu" + (", yalnız ilk 3 sayfası" if len(taranmis) > RG_SAYFA else "") + f". Yazacağın sayıyı {on}-sNN.png resminden doğrula")
+        return sakla({**ortak, "sayfa": sayfa, "metin": on + ".txt"})
+
+    ilk, gunler = dt.date.fromisoformat(bas), []
+    while ilk + dt.timedelta(len(gunler)) <= bugun():
+        gunler.append(ilk + dt.timedelta(len(gunler)))
+    with concurrent.futures.ThreadPoolExecutor(RG_AYNI_ANDA) as havuz:
+        hepsi = [x for sayi in havuz.map(fihristler, [(g, ek) for g in gunler for ek in ([""], [f"M{i}" for i in range(1, 9)])]) for x in sayi]
+        secilen = [x for x in hepsi if secilir(x)]
+        # Yılbaşında bir günde yüzden çok belge çıkar: süre yetmezse kurumu başlığından belli olanlar inmiş olsun, önce EPDK'nınkiler
+        onem = lambda i: -1 if gecen_adlar(secilen[i]["baslik"], adlar) else [ad for ad, _ in KURUM].index(k) if (k := kurum_bul(secilen[i]["baslik"])) else 9
+        islenen = sorted(range(len(secilen)), key=onem)
+        sonuc = [x for _, x in sorted(zip(islenen, havuz.map(isle, [secilen[i] for i in islenen])), key=lambda z: z[0]) if x]
+    gunluk.append(f"Resmî Gazete {gunler[0].day} {AYLAR[gunler[0].month - 1]} - {gunler[-1].day} {AYLAR[gunler[-1].month - 1]}: {len(hepsi)} başlık, {len(secilen)} belge açıldı, {len(sonuc)} ilgili karar; "
+                  f"{yanitsiz[0]} istek yanıtsız kalıp yinelendi, {time.monotonic() - basla:.0f} sn" + "".join("; " + n for n in notlar))
+    if belirsiz:
+        gunluk.append("Resmî Gazete'de beş kurumdan birine bağlanmayan Cumhurbaşkanlığı belgeleri ve taranmış belgeler (haber yazılmaz): " + "; ".join(belirsiz))
+    return sonuc, eksik
 
 
 class Govde(HTMLParser):
@@ -346,11 +406,19 @@ def main():
             klasor, bas = ek or tempfile.mkdtemp(prefix="haber-"), onceki_gun(bugun(), tr_tatili)
             os.makedirs(klasor, exist_ok=True)
             cikti = {"bas": bas, "adiGecen": [], "gazete": [], "spk": [], "enerji": []}
-            for ad, is_ in (("spk", lambda: spk(klasor, bas, t)), ("enerji", lambda: enerji(bas, t)), ("gazete", lambda: gazete(klasor, bas, t)), ("adiGecen", lambda: adi_gecenler(cikti, t))):
-                try:
-                    cikti[ad] = is_()
-                except Exception as e:
-                    hata.append(str(e)[:300])
+            with concurrent.futures.ThreadPoolExecutor(1) as yan:  # Resmî Gazete yavaştır, diğerleriyle aynı anda iner
+                rg = yan.submit(gazete, klasor, bas, t)
+
+                def rg_sonucu():
+                    liste, eksik = rg.result()
+                    if eksik:
+                        hata.append("Resmî Gazete'den alınamadı: " + "; ".join(eksik))
+                    return liste
+                for ad, is_ in (("spk", lambda: spk(klasor, bas, t)), ("enerji", lambda: enerji(bas, t)), ("gazete", rg_sonucu), ("adiGecen", lambda: adi_gecenler(cikti, t))):
+                    try:
+                        cikti[ad] = is_()
+                    except Exception as e:
+                        hata.append(str(e)[:300])
     print(json.dumps({"hata": "; ".join(hata) or None, **cikti, "gunluk": gunluk}, ensure_ascii=False, indent=1))
     sys.exit(1 if hata else 0)
 

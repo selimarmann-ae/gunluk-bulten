@@ -5,7 +5,7 @@ Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
 Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride. Tarih de yazılabilir (2026-12-02): o sabahın bülteni gerçek geçmişle
 yeniden kurulur, haberler bugünündür; widget'ı çizerken SIMDI=2026-12-02T09:00:00Z de ver"""
-import copy, datetime as dt, json, os, shutil, subprocess, sys, tempfile
+import copy, datetime as dt, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
 from decimal import Decimal
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -158,21 +158,41 @@ RG_BELGE = {"20261228-1.htm": "Enerji Piyasası Düzenleme Kurumundan:<p>MADDE 1
             "20261228-4.htm": "Hazine ve Maliye Bakanlığından:<p>GDZ Elektrik için örnek satır</p>", "20261229M1-1.htm": "Türkiye Cumhuriyet Merkez Bankasından:<p>MADDE 1</p>"}
 
 
-def gazete_dene(bugun, dosyalar):
-    """haber.gazete, ağ yerine verilen sayfalarla. dosyalar: {dosya adı: bayt}"""
-    def indir(adres, yol):
+def gazete_dene(bugun, dosyalar, yanitsiz=(), klasor=None, ayni=8):
+    """haber.gazete, ağ yerine verilen sayfalarla. dosyalar: {dosya adı: bayt}, yanitsiz: süresi içinde hiç yanıt gelmeyen dosyalar. Dönen: (kararlar, alınamayanlar, şirket adı geçen yerler, istenen dosyalar)"""
+    istenen = []
+
+    def al(adres, yol, bitis):
         ad = adres.rsplit("/", 1)[1]
-        H.gunluk.append(f"{adres} -> {200 if ad in dosyalar else 404}")
+        istenen.append(ad)
+        if ad in yanitsiz:
+            return 0, 3
         if ad in dosyalar:
             open(yol, "wb").write(dosyalar[ad])
-        return ad in dosyalar
-    eski, H.indir, H.bugun = (H.indir, H.bugun), indir, lambda: bugun
+        return (200 if ad in dosyalar else 404), 0
+    eski, H.gazete_al, H.bugun, H.RG_AYNI_ANDA = (H.gazete_al, H.bugun, H.RG_AYNI_ANDA), al, lambda: bugun, ayni
     try:
         with tempfile.TemporaryDirectory() as t:
-            sonuc = H.gazete(t, (bugun - dt.timedelta(1)).isoformat(), t)
-            return sonuc, H.adi_gecenler({"spk": [], "gazete": sonuc, "enerji": []}, t)
+            sonuc, eksik = H.gazete(klasor or t, (bugun - dt.timedelta(1)).isoformat(), t)
+            return sonuc, eksik, H.adi_gecenler({"spk": [], "gazete": sonuc, "enerji": []}, t), istenen
     finally:
-        H.indir, H.bugun = eski
+        H.gazete_al, H.bugun, H.RG_AYNI_ANDA = eski
+
+
+class Suskun(http.server.BaseHTTPRequestHandler):
+    """Resmî Gazete gibi davranan sunucu: "/iki" ilk iki istekte susar, "/hic" hiç yanıt vermez"""
+    sayac = {}
+
+    def do_GET(self):
+        n = self.sayac[self.path] = self.sayac.get(self.path, 0) + 1
+        if self.path == "/hic" or self.path == "/iki" and n < 3:
+            return time.sleep(6)
+        self.send_response(404 if self.path == "/yok" else 200)
+        self.end_headers()
+        self.wfile.write(b"tamam")
+
+    def log_message(self, *_):
+        pass
 
 
 def denetle(haberler):
@@ -362,29 +382,67 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("geçen hafta ilk kez çıkan haberler: günün son hali, tekrarsız, gizlenen konu çıkarılmış", [(x["title"], x["note"], x["gun"], x["gunler"]) for x in liste], [("A", "son not", "2026-12-21", 2), ("B", "Not", "2026-12-24", 1)])
 
     print("Haber süzgeçleri")
-    bak("şirket adı ekiyle de bulunur", [H.gecen_adlar(x, ["GDZ Elektrik", "ADM Elektrik", "Aydem"]) for x in ("Aydem'in payları", "AYDEM YENİLENEBİLİR", "Gdz  Elektrik Dağıtım", "ADM\nELEKTRİK")], [["Aydem"], ["Aydem"], ["GDZ Elektrik"], ["ADM Elektrik"]])
-    bak("benzer sözcük şirket sayılmaz", H.gecen_adlar("Aydemir ailesi, ADM kısaltması, GDZ", ["GDZ Elektrik", "ADM Elektrik", "Aydem"]), [])
+    adlar = H.ayar("adlar")
+    bak("aranan adlar", adlar, ["GDZ Elektrik", "Gediz Elektrik", "ADM Elektrik", "Aydem"])
+    bak("şirket adı ekiyle de bulunur", [H.gecen_adlar(x, adlar) for x in ("Aydem'in payları", "AYDEM YENİLENEBİLİR", "Gdz  Elektrik Dağıtım", "ADM\nELEKTRİK", "GEDİZ ELEKTRİK DAĞITIM A.Ş.'nin", "Gediz  Elektrik Perakende")], [["Aydem"], ["Aydem"], ["GDZ Elektrik"], ["ADM Elektrik"], ["Gediz Elektrik"], ["Gediz Elektrik"]])
+    bak("benzer sözcük şirket sayılmaz", H.gecen_adlar("Aydemir ailesi, ADM kısaltması, GDZ, Gediz ilçesinde elektrik, Gediz Nehri", adlar), [])
     bak("kurum başlıktan bulunur", [H.kurum_bul(x) for x in ("Doğal Gaz Piyasası Lisans Yönetmeliği", "Zorunlu Karşılıklar Hakkında Tebliğ", "Bankaların Kredi İşlemleri", "Gelir Vergisi Genel Tebliği", "Rüzgâr için Nükleer Düzenleme", "Kıyı Kanunu Yönetmeliği")], ["EPDK", "TCMB", "BDDK", "Hazine, vergi", "Enerji Bakanlığı", ""])
+    bak("uzun kurum adı iki satıra bölünse de okunur", H.kurum_bul(H.veren("27 Aralık 2026 PAZAR Resmî Gazete Sayı : 33473\nTEBLİĞ\nHazine ve Maliye\nBakanlığı (Gelir İdaresi Başkanlığı)ndan:\nMADDE 1")), "Hazine, vergi")
     dosyalar = {"20261228.htm": RG_ESKI.encode("cp1254"), "20261229.htm": RG_YENI.encode(), "20261229M1.htm": RG_YENI.replace("20261229-1.pdf", "20261229M1-1.htm").replace("Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı", "Bazı Tebliğlerde Değişiklik").encode(),
                 **{k: f"<html><meta charset=utf-8><body><p>{v}</body></html>".encode() for k, v in RG_BELGE.items()}}
-    g, adlar = gazete_dene(dt.date(2026, 12, 29), dosyalar)
+    g, eksik, gecen, istenen = gazete_dene(dt.date(2026, 12, 29), dosyalar)
     bak("Resmî Gazete: eski ve yeni sayfa düzeni, mükerrer sayı, yalnız ilgili kurumlar", [(x["tarih"][8:], x["kurum"], x["url"].rsplit("/", 1)[1]) for x in g],
         [("28", "EPDK", "20261228-1.htm"), ("28", "Hazine, vergi", "20261228-4.htm"), ("29", "EPDK", "20261229-1.pdf"), ("29", "TCMB", "20261229M1-1.htm")])
     bak("üniversite, kamulaştırma, yargı ve başka bakanlığın kararı alınmaz", {x["url"][-6:-4] for x in g} & {"-2", "-3", "-5", "-6"}, set())
-    bak("açılamayan kararın yalnız başlığı verilir", [x["metin"] for x in g if x["url"].endswith("1229-1.pdf")], [None])
-    bak("metinde şirket adı aranır", [(x["kaynak"], x["ad"]) for x in adlar], [("Resmî Gazete", ["GDZ Elektrik"])])
-    bak("ilgili karar yoksa sıfır haber", gazete_dene(dt.date(2026, 12, 29), {"20261229.htm": RG_YENI.replace("Enerji Piyasası Düzenleme Kurulunun", "Örnek Kurulun").encode()})[0], [])
-    try:
-        kapali = gazete_dene(dt.date(2026, 12, 29), {})
-    except ValueError as e:
-        kapali = str(e)
-    bak("Gazete açılmazsa hata verir, sessiz kalmaz", kapali, "Resmî Gazete fihristi okunamadı")
+    bak("onlar hiç indirilmez", {x for x in istenen if "-" in x} & {"20261228-2.htm", "20261228-5.htm", "20261228-6.htm", "20261229-2.htm"}, set())
+    bak("açılamayan kararın yalnız başlığı verilir, eksik olduğu yazılır", ([x["metin"] for x in g if x["url"].endswith("1229-1.pdf")], [x[:9] for x in eksik]), ([None], ["29 Aralık"]))
+    bak("metinde şirket adı aranır", [(x["kaynak"], x["ad"]) for x in gecen], [("Resmî Gazete", ["GDZ Elektrik"])])
+    bak("ilgili karar yoksa sıfır haber, hata da yok", gazete_dene(dt.date(2026, 12, 29), {"20261228.htm": RG_YENI.replace("Enerji Piyasası Düzenleme Kurulunun 24/12", "Acele Kamulaştırma 24/12").encode(), "20261229.htm": RG_YENI.replace("Enerji Piyasası Düzenleme Kurulunun 24/12", "Acele Kamulaştırma 24/12").encode()})[:2], ([], []))
+    baslik = lambda b, bolum="KURUL KARARLARI": RG_YENI.replace("Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı", b).replace("KURUL KARARLARI", bolum).replace("29-1.pdf", "29-1.htm").encode()
+    tek = lambda b, veren="Örnek Kurumundan:", **k: gazete_dene(dt.date(2026, 12, 29), {"20261229.htm": baslik(b, **k), "20261229-1.htm": f"<meta charset=utf-8><p>{veren}<p>MADDE 1".encode()})
+    bak("başlığında şirket adı olan karar elenmez", [(x["kurum"], x["url"][-6:]) for x in tek("GEDİZ ELEKTRİK Dağıtım A.Ş. Tarafından Kamulaştırma Yapılması")[0]], [("Başlığında şirket adı", "-1.htm")])
+    bak("başka bakanlığın konusu açılmaz, elektrik geçiyorsa açılıp kurumuna bakılır", ["20261229-1.htm" in tek(b)[3] for b in ("Orman Kanununun Uygulanması Yönetmeliği", "Elektrik Sayaçları Muayene Yönetmeliği", "Bazı Tebliğlerde Değişiklik")], [False, True, True])
+    bak("başlığı ilgisiz Cumhurbaşkanı kararı açılmaz, vergiyle ilgili olan açılır", ["20261229-1.htm" in tek(b, bolum="CUMHURBAŞKANI KARARLARI")[3] for b in ("Bazı Alanların Endüstri Bölgesi İlan Edilmesi", "Vergi Oranı Hakkında Karar")], [False, True])
+    bak("bir günün fihristi alınamazsa öbür gün kalır, eksik yazılır", [(len(x[0]), x[1]) for x in [gazete_dene(dt.date(2026, 12, 29), dosyalar, yanitsiz=["20261228.htm"])]], [(2, ["28 Aralık fihristi", eksik[0]])])
+    bak("mükerrer sayı sorulamadıysa çıkmamış sayılmaz", gazete_dene(dt.date(2026, 12, 29), dosyalar, yanitsiz=["20261228M1.htm"])[1][0], "28 Aralık mükerrer sayısı")
+    with tempfile.TemporaryDirectory() as t:
+        ilk_, ikinci = [gazete_dene(dt.date(2026, 12, 29), dosyalar, klasor=t, yanitsiz=y) for y in (["20261228-4.htm"], [])]
+    bak("aynı klasörle ikinci çalışma yalnız kalanı indirir", ([x["metin"] is None for x in ilk_[0]], sorted(x for x in ikinci[3] if "-" in x), [x["url"][-14:] for x in ikinci[0]] == [x["url"][-14:] for x in g]), ([False, True, True, False], ["20261228-4.htm", "20261229-1.pdf"], True))
+    bak("sayı çıkmayan gün hata değildir", gazete_dene(dt.date(2026, 12, 29), {"20261228.htm": dosyalar["20261228.htm"], **{k: v for k, v in dosyalar.items() if k.startswith("20261228-")}})[1], [])
+    bak("1 Ocak: sayfada yalnız eski tarihli bir bağlantı varsa sayı çıkmamıştır, hata yazılmaz", gazete_dene(dt.date(2026, 12, 29), {"20261228.htm": b'<p>MEVZUAT<p><a href="20110101-1.htm">bug\xfcn Resm\xee Gazete yay\xfdmlanmamaktad\xfdr</a>', **{k: v for k, v in dosyalar.items() if k.startswith("20261229")}, "20261229-1.pdf": b""})[1], [])
+    sirali = RG_YENI.replace('<div class="fihrist-item"><a href="/eskiler/2026/12/20261229-1.pdf">Enerji Piyasası Düzenleme Kurulunun 24/12/2026 Tarihli ve 15162 Sayılı Kararı</a></div>', "".join(f'<div><a href="20261229-{i}.htm">{b}</a></div>' for i, b in enumerate(("Bazı Tebliğler", "Gelir Vergisi Tebliği", "Bankaların Kredi İşlemleri", "Doğal Gaz Piyasası Kararı", "GDZ Elektrik için karar"), 1)))
+    g, _, _, istenen = gazete_dene(dt.date(2026, 12, 29), {"20261229.htm": sirali.encode(), **{f"20261229-{i}.htm": b"<p>x" for i in range(1, 6)}}, ayni=1)
+    bak("süre yetmezse önemlisi inmiş olsun: önce şirket adı, EPDK, banka, vergi, sonra kurumu belirsiz olan", sorted(range(1, 6), key=lambda i: istenen.index(f"20261229-{i}.htm")), [5, 4, 3, 2, 1])
+    bak("sonuç yine Gazete'nin sırasıyla yazılır", [x["url"][-5:-4] for x in g], ["2", "3", "4", "5"])
+    with tempfile.TemporaryDirectory() as t:  # 61 boş sayfalık PDF: taranmış belge gibi, metni yok
+        say, nesne = 61, lambda i, x: f"{i} 0 obj\n{x}\nendobj\n"
+        govde = "%PDF-1.4\n" + nesne(1, "<</Type/Catalog/Pages 2 0 R>>") + nesne(2, f"<</Type/Pages/Count {say}/Kids[{' '.join(f'{i + 3} 0 R' for i in range(say))}]>>") + "".join(nesne(i + 3, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>") for i in range(say))
+        open(f"{t}/uzun.pdf", "w").write(govde + "trailer<</Root 1 0 R/Size 70>>\n%%EOF\n")
+        eski, H.goruntu_oku = H.goruntu_oku, lambda pdf, sayfalar, on: {i: f"okunan {i}" for i in sayfalar}
+        metin, kac, bos = H.belge(f"{t}/uzun.pdf", f"{t}/x", True)
+        H.goruntu_oku = eski
+    bak("çok uzun taranmış belgenin yalnız ilk üç sayfası okunur", (metin.count("okunan"), metin.count("=== sayfa"), kac, len(bos)), (3, 3, 61, 61))
+    sunucu = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Suskun)
+    threading.Thread(target=sunucu.serve_forever, daemon=True).start()
+    os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1"
+    with tempfile.TemporaryDirectory() as t:
+        al = lambda yol, sure: H.gazete_al(f"http://127.0.0.1:{sunucu.server_port}{yol}", f"{t}/x", time.monotonic() + sure)
+        an = time.monotonic()
+        bak("yanıtsız kalan istek yinelenir", al("/iki", 30), (200, 2))
+        bak("bir susuş en çok 5 saniye sürer", (time.monotonic() - an) / 2 < 5, True)
+        bak("olmayan sayfa yinelenmez", (al("/yok", 30), Suskun.sayac["/yok"]), ((404, 0), 1))
+        an = time.monotonic()
+        bak("süre bitince bırakılır", (al("/hic", 5)[0], time.monotonic() - an < 7), (0, True))
+    sunucu.server_close()
 
     print("Haber denetimi")
     n = lambda b, u, no="Not": {"title": b, "note": no, "url": u}
     spk, en, rg = [lambda i, k=k: n(f"{k[0]} {i}", k[1].format(i)) for k in (("SPK", "https://spk.gov.tr/data/6b/2026-92.pdf#page={}"), ("Enerji", "https://www.enerjigunlugu.net/a-{}h.htm"), ("Karar", "https://www.resmigazete.gov.tr/eskiler/2026/12/20261229-{}.pdf#page=2"))]
     sirket, kredi, ihrac = n("Fitch: Aydem Yen. notu B", "https://ornek.com/1"), n("Moody's: Türkiye notu", "https://ornek.com/2"), n("X: 500 mn $ eurobond", "https://cdn.gedik.com/b.pdf")
     bak("altı tür, doğru sırayla geçer", denetle([sirket, kredi, rg(1), spk(1), en(1), ihrac, rg(2), spk(2), en(2)]), [])
+    belgeler = ["20261229-1.htm", "20261229-2.html", "20261229-3.PDF", "20261229M1-1.HTM", "20261229M2-12.Pdf"]
+    bak("haber.py'nin Resmî Gazete'den aldığı her adres biçimi denetimden geçer", [(len(H.fihrist(f'<a href="{x}">Karar</a>')), denetle([n("Karar", "https://www.resmigazete.gov.tr/eskiler/2026/12/" + x)])) for x in belgeler], [(1, [])] * 5)
+    bak("Gediz Elektrik de şirket haberidir", denetle([n("Gediz Elektrik: tarife", "https://www.enerjigunlugu.net/a-9h.htm"), rg(1)]), [])
     bak("yalnız iki kaynak da geçer", denetle([en(1), spk(1), en(2), spk(2), spk(3)]), [])
     bak("haber yoksa geçer", denetle([]), [])
     for ad, haberler, beklenen in (
@@ -408,7 +466,8 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("listeye ilk kez giren tahvil", ad_([*once_, satir_("YENI BANKA AS")]), [("YENI BANKA AS", "15/10/2031", "9.000", 0.5, 8.767)])
     bak("kod değişikliği yeni ihraç değildir", ad_([satir_("SIRKET 0 AS", "01/10/2031", "XS0987654321"), *once_[1:]]), [])
     bak("50 mn doların altı alınmaz", ad_([*once_, satir_("KUCUK AS", milyar="0.04")]), [])
-    bak("Hazine ihracı şirket ihracı değildir", ad_([*once_, satir_("TÜRKİYE CUMHURİYETİ")]), [])
+    bak("Hazine'nin tahvili ve sukuku şirket ihracı değildir", ad_([*once_, satir_("TÜRKİYE CUMHURİYETİ"), satir_("HAZINE MUSTESARLIGI VARL"), satir_("HAZİNE VE MALİYE BAKANLIĞI VARLIK KİRALAMA")]), [])
+    bak("şirket sukuku alınır", [x[0] for x in ad_([*once_, satir_("TT VARLIK KIRALAMA")])], ["TT VARLIK KIRALAMA"])
     try:
         bicim = ad_(once_, once_[:3])
     except ValueError as e:

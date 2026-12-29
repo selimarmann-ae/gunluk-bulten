@@ -657,7 +657,7 @@ function haftaYaz(gun){
   ...(liste(h.haberler).length?[el("ul","haberler",...liste(h.haberler).slice(0,5).map(n=>haber(n,false)))]:[]))}
 
 /* ---- Haberler: ilk dördü görünür, gerisi dokununca açılır. Mavi nokta aynı gün son bakıştan beri eklenen haberdir ---- */
-const haberTuru=n=>{const y=(n.title||"")+" "+(n.note||""),u=n.url||"";return/\b(GDZ|ADM|Aydem)\b/i.test(y)?"sirket":/\b(Fitch|Moody.?s|JCR|S&P(?! 500| Global (?!Ratings)))\b/i.test(y)?"not":/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//.test(u)?"spk":/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//.test(u)?"enerji":/^https:\/\/([\w-]+\.)*resmigazete\.gov\.tr\//.test(u)?"gazete":/eurobond/i.test(n.title||"")?"ihrac":""}; // bu satır index.html, widget-kodu.js ve kontrol.mjs içinde aynıdır
+const haberTuru=n=>{const y=(n.title||"")+" "+(n.note||""),u=n.url||"";return/\b(GDZ|ADM|Aydem|Gediz Elektrik)\b/i.test(y)?"sirket":/\b(Fitch|Moody.?s|JCR|S&P(?! 500| Global (?!Ratings)))\b/i.test(y)?"not":/^https:\/\/([\w-]+\.)*spk\.gov\.tr\//.test(u)?"spk":/^https:\/\/([\w-]+\.)*enerjigunlugu\.net\//.test(u)?"enerji":/^https:\/\/([\w-]+\.)*resmigazete\.gov\.tr\//.test(u)?"gazete":/eurobond/i.test(n.title||"")?"ihrac":""}; // bu satır index.html, widget-kodu.js ve kontrol.mjs içinde aynıdır
 const KAYNAK={ // türü: [ad, simge]. Simge haberin ne olduğunu söyler: şirket adı ve kredi notu her kaynakta kendi simgesiyle, gerisi kaynağının simgesiyle çıkar. Renkler --h- değişkenlerinde
  sirket:["GDZ, ADM, Aydem","M5 20V6.5L13 4v16M13 9.5h6V20M3.5 20h17M8 9.2h2M8 12.7h2M8 16.2h2M15.8 13h.4M15.8 16.4h.4"],
  not:["Kredi notu","M12 4.2l2.35 4.95 5.4.7-3.95 3.75 1 5.35L12 16.35l-4.8 2.6 1-5.35L4.25 9.85l5.4-.7z"],

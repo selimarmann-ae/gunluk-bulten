@@ -43,11 +43,12 @@ def bultenler(metin):
 
 
 def ihraclar(metin):
-    """Bültendeki şirket ve banka tahvilleri: {(ad, vade, kupon, para birimi): bilgiler}. Kod (ISIN) anahtar değildir, Gedik değiştirebiliyor"""
+    """Bültendeki şirket ve banka tahvilleri: {(ad, vade, kupon, para birimi): bilgiler}. Hazine'nin tahvilleri ve sukukları (HAZINE MUSTESARLIGI VARL)
+    alınmaz. Kod (ISIN) anahtar değildir, Gedik değiştirebiliyor"""
     sonuc = {}
     for satir in metin.splitlines():
         m = re.match(r"\s*(\S.*?)\s{2,}[A-Z]{2}[0-9A-Z]{9}\d\s.*?\s(\d\d/\d\d/\d{4})\s+(\d{1,2}\.\d{3})\s+(\d+\.\d+)\s+(\d{1,2}\.\d{3})\s.*?\s([A-Z]{3})\b", satir)
-        if m and not m[1].startswith("TÜRKİYE CUMHURİYETİ"):
+        if m and not re.match(r"TÜRKİYE CUMHURİYETİ|HAZ[Iİ]NE\b", m[1]):
             sonuc[(re.sub(r"\W+", " ", m[1]).strip().upper(), m[2], m[3], m[6])] = {"ad": m[1], "vade": m[2], "kupon": m[3], "milyar": float(m[4]), "para": m[6], "alisGetirisi": float(m[5])}
     return sonuc
 
