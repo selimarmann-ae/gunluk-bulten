@@ -68,7 +68,10 @@ async function ciz(veri, boy, site, hata, iz) {
 
   // Günün cümlesi ve tahvil getirileri. İkisi de yalnız bu bültene aitse gösterilir
   const cumle = gecmis && gecmis.cumle && gecmis.cumle.at === d.at ? [gecmis.cumle.metin, gecmis.cumle.not].map(yazi).filter(Boolean).join(" ") : "";
-  const getiri = ad => { const v = gecmis && gecmis.getiriler && (gecmis.getiriler[ad] || [])[gecmis.gunler.indexOf(d.bultenGunu)]; return typeof v === "number" ? "%" + v.toFixed(2).replace(".", ",") : ""; };
+  const getiri = ad => { const v = gecmis && gecmis.getiriler && (gecmis.getiriler[ad] || [])[gecmis.gunler.indexOf(d.bultenGunu)]; return typeof v === "number" ? "%" + (Math.round(v * 100 + 1e-6) / 100).toFixed(2).replace(".", ",") : ""; }; // 16,275 sitedeki gibi 16,28 olur
+
+  // Sıradaki tarih (takvim.json, sabah gecmis.json'a eklenir): günü geçmemiş ilk satır. Yalnız en uzun boyda, sütun başlıklarının solunda yazılır
+  const siradaki = liste(gecmis && gecmis.takvim).find(t => /^\d{4}-\d\d-\d\d$/.test(t.gun || "") && t.gun >= gunu(simdi) && yazi(t.ad));
 
   // Alert'ler. Sabah kuralla hesaplanır (gecmis.py, eşikler alert-ayar.json); burada yalnız çizilir. Sıra hazır gelir: önce red, sonra eşiğini en çok aşan.
   // Hesap bu bültene ait değilse veya bülten eskiyse alert gösterilmez, "alert yok" gibi de durmaz: not yazılır
@@ -333,7 +336,7 @@ async function ciz(veri, boy, site, hata, iz) {
     if (alertli) for (const b of tahviller) { // şeride yer açmak için ad ve fiyat tek satır, grafik yok
       const s = kutu(w, en, sat), u = alertOf(yazi(b.name));
       hucre(s, en - 64, sat, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), 12, "orta", GRI);
-      if (u) koy(etiket(sagHucre(s, 64, sat), u.tur), yazi(b.price) || "–", 13, "yari", BEYAZ); else hucre(s, 64, sat, yazi(b.price) || "–", 14, "yari", YAZI, true);
+      if (u) koy(etiket(sagHucre(s, 64, sat), u.tur, sat < 18 ? 0 : 1), yazi(b.price) || "–", 13, "yari", BEYAZ); else hucre(s, 64, sat, yazi(b.price) || "–", 14, "yari", YAZI, true);
     } else for (const b of tahviller) {
       const s = kutu(w, en, sat), sol = kutu(s, en - 48, sat, true);
       const dar = sat < 30; sol.addSpacer(); hucre(sol, en - 48, dar ? 12 : 14, yazi(b.name).replace(/ (Elektrik|Yen\.)$/, ""), dar ? 10 : 11, "orta", GRI); hucre(sol, en - 48, dar ? 16 : 18, yazi(b.price) || "–", dar ? 13 : 15, "yari", YAZI); sol.addSpacer();
@@ -361,7 +364,10 @@ async function ciz(veri, boy, site, hata, iz) {
         koy(s, cumle, 15, "yari", YAZI, 0.85).lineLimit = 2; s.addSpacer();
         w.addSpacer(5);
       }
-      const alt = kutu(w, en, 15); if (notlar.length && !alertli) notYaz(alt, en - 66 - HAFTA - SON - 8, 10); alt.addSpacer(); // "kontrol edilemedi" notu sütun başlıklarının solunda
+      const alt = kutu(w, en, 15), bos = en - 66 - HAFTA - SON - 8;
+      if (notlar.length && !alertli) notYaz(alt, bos, 10); // sütun başlıklarının solunda "kontrol edilemedi" notu, o yoksa sıradaki tarih. Alert günü boş kalır
+      else if (siradaki && !alertli) { const m = Number(siradaki.gun.slice(8)) + " " + AYLAR[siradaki.gun.slice(5, 7) - 1] + ": " + yazi(siradaki.ad); koy(alt, m, Math.max(8, Math.min(Y.ad, bos / enOf(m, 1))), "normal", GRI, 0.8); }
+      alt.addSpacer();
       koy(alt, alis, Y.ad, "normal", GRI);
       for (const [m, g] of donemler) hucre(alt, g, 15, m, Y.ad, "normal", GRI, true);
     } else {

@@ -46,5 +46,12 @@ for (const n of d.news || []) {
 const kaynaklar = (d.news || []).map(kaynak), az = Math.min(...["spk", "enerji"].map(k => kaynaklar.filter(x => x === k).length));
 h(kaynaklar.slice(0, 2 * az).every((k, i, l) => i % 2 === 0 || k !== l[i - 1]), "Haberler birer birer sıralanmalı (SPK, enerji, SPK, enerji): " + kaynaklar.join(", "));
 for (const [k, ad] of [["spk", "SPK"], ["enerji", "Enerji Günlüğü"]]) h(kaynaklar.filter(x => x === k).length <= 6, ad + " haberi en çok 6 olmalı");
+// takvim.json: hatası bülteni durdurmaz, yalnız uyarır. Tarih tahmin edilmez, resmî kaynaktan doğrulanınca eklenir
+try {
+  const t = JSON.parse(readFileSync(new URL("takvim.json", import.meta.url), "utf8")), l = t.tarihler, kalan = l.filter(x => x.gun >= bugun);
+  for (const x of l) u(/^\d{4}-\d\d-\d\d$/.test(x.gun) && new Date(x.gun).toISOString().startsWith(x.gun) && x.ad && x.ad.length <= 16 && (x.not ?? "-").length <= 12 && t.kaynaklar[x.kaynak], "takvim.json satırı hatalı: " + JSON.stringify(x));
+  u(l.every((x, i) => !i || x.gun >= l[i - 1].gun), "takvim.json tarih sırasında değil"); u(kalan.length >= 4, "takvim.json'da yalnız " + kalan.length + " tarih kaldı");
+  u(kalan.some(x => x.ad === "Enflasyon"), "takvim.json'da sıradaki enflasyon günü yok: TÜİK'in veri takviminden doğrulanıp eklenmeli");
+} catch (e) { uyari.push("takvim.json okunamadı: " + e.message); }
 uyari.forEach(x => console.log("UYARI: " + x)); hata.forEach(x => console.log("HATA: " + x));
 console.log(hata.length ? hata.length + " hata var, yayımlama." : "Denetim geçti" + (uyari.length ? ", uyarılara bak." : ".")); process.exit(hata.length ? 1 : 0);

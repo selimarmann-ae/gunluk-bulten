@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gedik Eurobond Fiyat Bülteni'nden üç tahvilin alış fiyatını okur. Bülten, üstündeki günün piyasası açılmadan hazırlanır:
+"""Gedik Eurobond Fiyat Bülteni'nden üç tahvilin alış fiyatını, bunların ve kıyaslandıkları Hazine tahvillerinin getirisini okur. Bülten, üstündeki günün piyasası açılmadan hazırlanır:
 fiyatlar bir önceki iş gününün kapanışıdır. Çıktıda "bultenGunu" fiyatların günü (21.12 bülteni için 2026-12-18), "yayin" bültenin üstündeki tarihtir.
 Kullanım: python3 tahvil.py            en yeni bülteni bulur, indirir, JSON yazar
           python3 tahvil.py dosya.txt  sınama: hazır metni okur
@@ -14,6 +14,14 @@ TAHVILLER = [  # ad, satır başı, vade, kupon
     ("GDZ Elektrik", "GDZ ELEKTRIK DAGITIM", "15/10/2029", "9.000"),
     ("ADM Elektrik", "ADM ELEKTRIK DAGITIM", "05/02/2031", "9.500"),
     ("Aydem Yen.", "AYDEM YENILENEBILIR", "30/09/2030", "9.875"),
+]
+# Kıyas: her tahvilin yanında vadesi en yakın, dolar cinsi Hazine tahvili. Kodla (ISIN) aranmaz, Gedik kodu değiştirebiliyor (19 Kasım 2026'da
+# ikisininkini değiştirdi): ad, vade, kupon ve para birimi birlikte tutmalı. Yalnız vade yetmez, Eximbank'ın da 15/01/2031 vadeli tahvili var
+KIYAS = {"GDZ Elektrik": "TR 2029", "ADM Elektrik": "TR 2031", "Aydem Yen.": "TR 2030"}
+HAZINE = [
+    ("TR 2029", "TÜRKİYE CUMHURİYETİ", "26/04/2029", "7.625"),
+    ("TR 2031", "TÜRKİYE CUMHURİYETİ", "15/01/2031", "5.950"),
+    ("TR 2030", "TÜRKİYE CUMHURİYETİ", "13/07/2030", "9.125"),
 ]
 gunluk = []
 
@@ -33,12 +41,14 @@ def bultenler(metin):
     return bulunan
 
 
-def fiyatlar(metin):
+def satirlar(metin, bas, vade, kupon):
+    return [x for x in metin.splitlines() if bas in x and vade in x and kupon in x]
+
+
+def fiyatlar(metin, tahviller=TAHVILLER):
     sonuc = {}
-    for ad, bas, vade, kupon in TAHVILLER:
-        for satir in metin.splitlines():
-            if bas not in satir or vade not in satir or kupon not in satir:
-                continue
+    for ad, bas, vade, kupon in tahviller:
+        for satir in satirlar(metin, bas, vade, kupon):
             sayilar = [float(x) for x in re.findall(r"(?<![\d./,])\d{2,3}\.\d{3}(?![\d./,])", satir)]
             # Alış ve satış fiyatı yan yanadır; alış, satıştan en çok 3 puan yüksektir
             for a, s in zip(sayilar, sayilar[1:]):
@@ -50,11 +60,14 @@ def fiyatlar(metin):
 
 
 def getiriler(metin, tarih):
-    """Alış getirileri (yıllık, %): {ad: sayı}. "pdftotext -layout" metninde alış fiyatının solundaki sayıdır.
-    Satış getirisiyle ve kuponla vadeden yapılan kaba hesapla sınanır; tutmayan yazılmaz."""
-    sonuc, alislar = {}, fiyatlar(metin)
-    for ad, bas, vade, kupon in TAHVILLER:
-        satir = next((x for x in metin.splitlines() if bas in x and vade in x and kupon in x), "")
+    """Alış getirileri (yıllık, %): {ad: sayı}, Hazine tahvilleri dahil. "pdftotext -layout" metninde alış fiyatının solundaki sayıdır.
+    Satış getirisiyle ve kuponla vadeden yapılan kaba hesapla sınanır; tutmayan yazılmaz. Hazine'nin satırı tek ve dolar cinsi olmalı."""
+    sonuc, alislar = {}, fiyatlar(metin, TAHVILLER + HAZINE)
+    for ad, bas, vade, kupon in TAHVILLER + HAZINE:
+        bulunan = satirlar(metin, bas, vade, kupon)
+        if not bulunan or ad in KIYAS.values() and (len(bulunan) > 1 or " USD " not in bulunan[0] + " "):
+            continue
+        satir = bulunan[0]
         s = [float(x) for x in re.findall(r"(?<![\d./,])\d{1,3}\.\d{3}(?![\d./,])", satir)]  # kupon, getiri, alış, satış, satış getirisi
         alis = float(alislar.get(ad, "0").replace(",", "."))
         i = s.index(alis) if alis in s else 0
