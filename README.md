@@ -24,7 +24,7 @@ Site: https://selimarmann-ae.github.io/gunluk-bulten/
 Sabahın sırası: `tahvil.py`, `gecmis.py`, haberler ve kalan değerler, `kontrol.mjs`, `gecmis.py ekle`, yayın.
 
 Kurallar:
-- Günün cümlesini yapay zekâ değil kural yazar (`gecmis.py`): her hareket, o değerin son bir aydaki olağan günlük hareketine bölünür, en çok iki değer söylenir. Bir tahvilin TR Hazine farkı bir günde en az 0,50 puan değiştiyse cümle onunla başlar (eşik `alert-ayar.json` içinde).
+- Günün cümlesini yapay zekâ değil kural yazar (`gecmis.py`): her hareket, o değerin son bir aydaki olağan günlük hareketine bölünür, en çok iki değer söylenir. Bir tahvilin TR Hazine farkı bir günde en az 0,40 puan değiştiyse cümle onunla başlar (eşik `alert-ayar.json` içinde).
 - TR Hazine farkı, tahvilin alış getirisi eksi vadesi en yakın dolar cinsi Hazine tahvilinin alış getirisidir, ikisi aynı bültenden: GDZ için 26/04/2029, ADM için 15/01/2031, Aydem Yenilenebilir için 13/07/2030. Hazine tahvili kodla değil adı, vadesi, kuponu ve para birimiyle bulunur. Ülke bileşeni aynı Hazine tahvilinin ABD 5 yıllığa farkıdır. Hazine getirisi okunamazsa sitedeki çubuk tek parça kalır.
 - "3 Ay", üç aylık geçmişi dolan ilk değerle birlikte kendiliğinden açılır; geçmişi yetmeyen değer 1 ayda kalır ve bunu yazar.
 - Sıradaki tarihler tahmin edilmez: resmî takvimde yayımlanmamış tarih boş kalır. Günü geçen tarih kendiliğinden gizlenir. Site dört tarih, ekstra büyük widget yalnız en yakınını gösterir; alert günü ve "kontrol edilemedi" notu varken widget'ta yazılmaz.

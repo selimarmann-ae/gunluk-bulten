@@ -257,14 +257,14 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
             if sil == ad:
                 del g[h][son]
         return cumle(d, s, g)["metin"]
-    bak("eşik 0,50 puan (alert-ayar.json)", G.fark_esigi(), 0.5)
-    bak("0,499 puan cümleye girmez", "Hazine" in ayrisma({"GDZ Elektrik": 0.499}), False)
-    bak("0,500 puan girer, cümle onunla başlar", ayrisma({"GDZ Elektrik": 0.5}).split(". ")[0].rstrip("."), "GDZ 0,22 puan düştü, TR Hazine farkı 0,50 puan açıldı")
+    bak("eşik 0,40 puan (alert-ayar.json)", G.fark_esigi(), 0.4)
+    bak("0,399 puan cümleye girmez", "Hazine" in ayrisma({"GDZ Elektrik": 0.399}), False)
+    bak("0,400 puan girer, cümle onunla başlar", ayrisma({"GDZ Elektrik": 0.4}).split(". ")[0].rstrip("."), "GDZ 0,22 puan düştü, TR Hazine farkı 0,40 puan açıldı")
     bak("küçülürse daraldı yazar", ayrisma({"ADM Elektrik": -0.62}).split(". ")[0].rstrip("."), "ADM 0,08 puan yükseldi, TR Hazine farkı 0,62 puan daraldı")
     bak("ikisi birden değiştiyse büyüğü yazılır", ayrisma({"GDZ Elektrik": 0.51, "Aydem Yen.": 0.73}).split(" ")[0], "Aydem")
     bak("getiri Hazine ile birlikte yükseldiyse ayrışma değildir", "Hazine" in ayrisma({}, hazine={x: 0.9 for x in G.TAHVIL}), False)
     bak("Hazine getirisi okunamadıysa yazılmaz", "Hazine" in ayrisma({"GDZ Elektrik": 0.9}, sil="GDZ Elektrik"), False)
-    bak("cümle widget'ın iki satırına sığar", max(len(ayrisma({x: v})) for x in G.TAHVIL for v in (0.5, 12.34, -12.34)) <= 83, True)
+    bak("cümle widget'ın iki satırına sığar", max(len(ayrisma({x: v})) for x in G.TAHVIL for v in (0.4, 12.34, -12.34)) <= 83, True)
 
     print("Sıradaki tarihler")
     bak("geçen tarih yazılmaz, bugünkü yazılır", [G.siradaki_tarihler(dt.date(2027, 1, g))[0]["gun"] for g in (4, 5)], ["2027-01-04", "2027-01-21"])

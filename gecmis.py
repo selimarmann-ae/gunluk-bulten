@@ -318,7 +318,7 @@ def fark_esigi():
         with open(ALERT_AYAR, encoding="utf-8") as f:
             return float(json.load(f)["cumle"]["TR Hazine farkı"])
     except (OSError, ValueError, TypeError, KeyError):  # ayar bozuksa cümle yine yazılır
-        return 0.5
+        return 0.4
 
 
 def gunun_cumlesi(d, seriler, tarihler, getiri):
