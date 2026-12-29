@@ -1,19 +1,19 @@
 {
- "at": "2026-12-28T08:38:52Z",
- "gun": "2026-12-25",
- "bultenGunu": "2026-12-18",
+ "at": "2026-12-29T03:40:04Z",
+ "gun": "2026-12-28",
+ "bultenGunu": "2026-12-24",
  "bonds": [
   {
    "name": "GDZ Elektrik",
-   "price": "74,597"
+   "price": "74,236"
   },
   {
    "name": "ADM Elektrik",
-   "price": "80,925"
+   "price": "80,269"
   },
   {
    "name": "Aydem Yen.",
-   "price": "91,581"
+   "price": "91,357"
   }
  ],
  "rates": [
@@ -26,20 +26,20 @@
   {
    "name": "USD 5Y",
    "value": "%4,87",
-   "change": "0,6 bp",
-   "dir": "up"
+   "change": "0 bp",
+   "dir": "flat"
   },
   {
    "name": "TL 2Y",
-   "value": "%41,61",
-   "change": "4 bp",
+   "value": "%41,59",
+   "change": "2 bp",
    "dir": "down"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,59",
+   "value": "%37,62",
    "change": "3 bp",
-   "dir": "down"
+   "dir": "up"
   },
   {
    "name": "CDS 25.12",
@@ -50,9 +50,9 @@
  ],
  "news": [
   {
-   "title": "YEKDEM 2027: 575 santral",
-   "note": "Toplam 12.006 MW, 33 tesis depolamalı. Nihai liste, EPDK kararı 24 Aralık",
-   "url": "https://www.enerjigunlugu.net/2027de-575-yenilenebilir-enerji-santraline-destek-71156h.htm"
+   "title": "Aksa: 865 MW santral alımı",
+   "note": "Dilovası gaz santrali, açıklama 28 Aralık. Bedel yazılmadı, devir henüz bitmedi",
+   "url": "https://www.enerjigunlugu.net/aksadan-865-mwlik-dogalgaz-santrali-imzasi-71181h.htm"
   },
   {
    "title": "Eximbank: 8 mlr $ tahvil",
@@ -60,9 +60,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Serbest tüketici: 300 kWh",
-   "note": "Yıllık sınır 500 kWh'ti, 1 Ocak'ta iniyor. Daha çok abone tedarikçisini seçebilecek",
-   "url": "https://www.enerjigunlugu.net/300-kilovatsaati-gecen-elektrik-sirketini-secebilecek-71165h.htm"
+   "title": "Akkuyu: yakıt işlemi başladı",
+   "note": "1. ünite başlatma aşamasına geçti. Yakıt, kontrolden sonra reaktöre yüklenecek",
+   "url": "https://www.enerjigunlugu.net/akkuyu-ngs-fiziksel-baslatma-asamasina-gecti-71180h.htm"
   },
   {
    "title": "Ziraat: 2 mlr $ tahvil",
@@ -70,9 +70,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "OSB dağıtım bedelleri 2027",
-   "note": "Sanayide kWh başına en çok 102,5 kuruş. Orta gerilim, tek terimli tarife",
-   "url": "https://www.enerjigunlugu.net/sanayi-bolgelerinde-elektrik-dagitim-tarifesi-aciklandi-71161h.htm"
+   "title": "Doğal gaz lisansı 2027",
+   "note": "İletim 21,26 mn TL, ithalat 2,84 mn TL. EPDK'nın yeni bedelleri 1 Ocak'ta başlıyor",
+   "url": "https://www.enerjigunlugu.net/dogal-gazda-2027-lisans-tarifesi-netlesti-71168h.htm"
   },
   {
    "title": "SASA: 500 mn $ tahvil",
@@ -80,9 +80,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "BOTAŞ iletim: 37,6 mlr TL",
-   "note": "2027 gelir tavanı, 1 Ocak'ta başlıyor. Gelir gereksinimi 59,1 mlr TL hesaplandı",
-   "url": "https://www.enerjigunlugu.net/dogal-gaz-iletiminde-2027-tarifesi-belirlendi-71162h.htm"
+   "title": "Petrol katılma payı 2027",
+   "note": "Net satışın binde 1'i, en çok 2 mn $. 2026 satışı esas alınır, bayiler ödemez",
+   "url": "https://www.enerjigunlugu.net/epdk-petrol-katilma-payini-belirledi-71175h.htm"
   },
   {
    "title": "Birleşim G.: 13,7 mn TL ceza",
@@ -90,46 +90,46 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
+   "title": "Balıkesir-3 RES: 170 MW",
+   "note": "3,43 mlr TL yatırım, 28 türbin. YEKA projesinde çevre değerlendirmesi başladı",
+   "url": "https://www.enerjigunlugu.net/enerji-bakanligindan-bir-balikesir-ve-kutahyada-res-hazirligi-daha-71172h.htm"
+  },
+  {
    "title": "EPDK: bildirim takvimi yeni",
    "note": "Dağıtımda Ar-Ge bildirimi nisan ve ekimde. Karar 27 Aralık'ta yürürlüğe girdi",
    "url": "https://www.enerjigunlugu.net/enerji-sirketlerine-yeni-bildirim-tablolari-71169h.htm"
-  },
-  {
-   "title": "Elektrik lisans bedeli 2027",
-   "note": "En çok 17,4 mn TL (dağıtım), 1 Ocak 2027. Yıllık bedel kWh başına 0,015 kuruş",
-   "url": "https://www.enerjigunlugu.net/elektrikte-2027-lisans-bedelleri-aciklandi-71163h.htm"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "11.073,51",
-   "change": "%0,19",
+   "value": "11.043,34",
+   "change": "%0,27",
    "dir": "down"
   },
   {
    "name": "S&P 500",
-   "value": "7.430,93",
-   "change": "%0,71",
-   "dir": "up"
+   "value": "7.418,97",
+   "change": "%0,16",
+   "dir": "down"
   },
   {
    "name": "USD/TRY",
-   "value": "51,62",
-   "change": "%0,01",
+   "value": "51,65",
+   "change": "%0,06",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "90,80",
-   "change": "%0,17",
-   "dir": "up"
+   "value": "90,15",
+   "change": "%0,72",
+   "dir": "down"
   },
   {
    "name": "Altın",
-   "value": "3.636,69",
-   "change": "%0,45",
-   "dir": "up"
+   "value": "3.593,35",
+   "change": "%1,19",
+   "dir": "down"
   }
  ]
 }
