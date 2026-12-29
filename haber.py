@@ -18,7 +18,7 @@ SPK, ENERJI = "https://spk.gov.tr/spk-bultenleri/{}-yili-spk-bultenleri", "https
 GAZETE = "https://www.resmigazete.gov.tr/eskiler/{:%Y/%m/%Y%m%d}{}.htm"  # günün fihristi; ikinci alan mükerrer sayı: M1, M2
 # Site isteklerin yaklaşık yarısını hiç yanıtlamıyor (29 Aralık 2026'da ölçüldü: yanıt ya 1-2 saniyede başlıyor ya hiç gelmiyor, araya süre koymak değiştirmiyor).
 # 3 saniye ses çıkmayan istek bırakılıp yinelenir; indirmenin tamamı RG_SURE saniyeyi geçemez, bülten Gazete'yi beklemez
-RG_SURE, RG_AYNI_ANDA = 60, 8
+RG_SURE, RG_AYNI_ANDA = 75, 8
 RG_SAYFA = 60  # daha uzun taranmış belgenin yalnız ilk 3 sayfası okunur: tek tek işletmelere verilen kararlardır (27 Aralık 2026'da 227 sayfa)
 IST = dt.timezone(dt.timedelta(hours=3))
 BOLUM = re.compile(r"^\s*([A-ZÇĞİÖŞÜ])\.\s+([A-ZÇĞİÖŞÜ /,İ]{8,})\s*$", re.M)
@@ -248,23 +248,19 @@ def gazete(klasor, bas, t):
         yanitsiz[0] += y
         return kod
 
-    def fihristler(gun):
-        gun, ekler = gun
-        sayilar, ad = [], f"{gun.day} {AYLAR[gun.month - 1]}"
-        for ek in ekler:
-            kod, yol = al(GAZETE.format(gun, ek), f"{t}/rg-{gun}{ek}"), f"{t}/rg-{gun}{ek}"
-            if kod == 200 and (liste := fihrist(coz(yol))):
-                gununki = [{**x, "gun": gun} for x in liste if x["dosya"].startswith(f"{gun:%Y%m%d}")]  # 1 Ocak'ta sayı çıkmaz, sayfada yalnız eski tarihli bir bağlantı durur
-                if gununki:
-                    sayilar += gununki
-                    continue
-                kod = 404
-            if not ek and kod == 404:
+    def sayi(anahtar):
+        """Bir günün asıl veya mükerrer sayısının başlıkları, sayı çıkmadıysa boş"""
+        gun, ek = anahtar
+        yol, ad = f"{t}/rg-{gun}{ek}", f"{gun.day} {AYLAR[gun.month - 1]}"
+        kod = al(GAZETE.format(gun, ek), yol)
+        liste = fihrist(coz(yol)) if kod == 200 else []
+        gununki = [{**x, "gun": gun} for x in liste if x["dosya"].startswith(f"{gun:%Y%m%d}")]
+        if kod == 404 or liste and not gununki:  # 1 Ocak'ta sayı çıkmaz, sayfada yalnız eski tarihli bir bağlantı durur
+            if not ek:
                 notlar.append(f"{ad}: sayı yok")
-            elif kod != 404:  # yanıt yok veya sayfa okunamadı: çıkmamış sayılmaz
-                eksik.append(f"{ad} {'mükerrer sayısı' if ek else 'fihristi'}")
-            break
-        return sayilar
+        elif not gununki and (yok := f"{ad} {'mükerrer sayısı' if ek else 'fihristi'}") not in eksik:  # yanıt yok veya sayfa okunamadı: çıkmamış sayılmaz
+            eksik.append(yok)
+        return gununki
 
     def secilir(x):
         if gecen_adlar(x["baslik"], adlar):  # başlığında şirket adı varsa hiçbir süzgeçte elenmez
@@ -302,7 +298,11 @@ def gazete(klasor, bas, t):
     while ilk + dt.timedelta(len(gunler)) <= bugun():
         gunler.append(ilk + dt.timedelta(len(gunler)))
     with concurrent.futures.ThreadPoolExecutor(RG_AYNI_ANDA) as havuz:
-        hepsi = [x for sayi in havuz.map(fihristler, [(g, ek) for g in gunler for ek in ([""], [f"M{i}" for i in range(1, 9)])]) for x in sayi]
+        ilkler = [(g, ek) for g in gunler for ek in ("", "M1")]
+        sayilar = dict(zip(ilkler, havuz.map(sayi, ilkler)))
+        diger = [(g, f"M{i}") for g in gunler if sayilar[g, "M1"] for i in range(2, 9)]  # ikinci ve sonraki mükerrerler yalnız birincisi çıktıysa sorulur
+        sayilar.update(zip(diger, havuz.map(sayi, diger)))
+        hepsi = [x for k in sorted(sayilar) for x in sayilar[k]]
         secilen = [x for x in hepsi if secilir(x)]
         # Yılbaşında bir günde yüzden çok belge çıkar: süre yetmezse kurumu başlığından belli olanlar inmiş olsun, önce EPDK'nınkiler
         onem = lambda i: -1 if gecen_adlar(secilen[i]["baslik"], adlar) else [ad for ad, _ in KURUM].index(k) if (k := kurum_bul(secilen[i]["baslik"])) else 9
