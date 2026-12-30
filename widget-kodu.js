@@ -257,7 +257,7 @@ async function ciz(veri, boy, site, hata, iz) {
     }
     a.addSpacer();
     if (!kucuk_ && notlar.length) notYaz(a, ic - p1 - 4 - 8 - enOf(alertler.length + " alert: " + (kirmizi ? kirmizi + " red" : "") + (kirmizi && yesil ? ", " : "") + (yesil ? yesil + " green" : ""), p1), 10);
-    a.addSpacer(KENAR - 8); // esnek boşluk en az 8 yer tutar
+    a.addSpacer(kucuk_ || !notlar.length ? KENAR - 8 : KENAR); // not yoksa sağda esnek boşluk vardır, o en az 8 yer tutar
     const b = satir(y2);
     if (kucuk_) koy(b, yazi(alertler[0].metin).replace(" Yen.", "").replace(" puan", ""), p2, "orta", R[alertler[0].tur], 0.7);
     else {
