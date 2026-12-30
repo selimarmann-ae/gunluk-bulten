@@ -11,7 +11,7 @@
 @font-face{font-family:Inter;src:url(yazi/inter-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
 @font-face{font-family:Inter;src:url(yazi/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+2000-206F}
 :root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--mavi:#0066CC;--mavi-basili:#0055AA;--no:rgb(118 118 128/.14)}
-@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--mavi:#0071E3;--mavi-basili:#2A8BF0;--no:rgb(120 120 128/.32)}}
+@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--mavi:#0071E3;--mavi-basili:#005EBD;--no:rgb(120 120 128/.32)}}
 *{box-sizing:border-box;margin:0}
 html{font-size:106.25%;-webkit-text-size-adjust:100%}
 @media (hover:none) and (pointer:coarse){@supports (font:-apple-system-body){html{font:-apple-system-body}}}
@@ -46,8 +46,15 @@ button:focus-visible{outline:3px solid var(--mavi);outline-offset:3px}
 </main>
 <script>
 const d=document.getElementById("kopyala");let kod="";
-fetch("telefon-kodu.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>kod=t);
-d.onclick=async()=>{try{if(!kod)throw 0;await navigator.clipboard.writeText(kod);d.textContent="Kopyalandı";setTimeout(()=>d.textContent="Kodu kopyala",2500)}catch(e){location.href="telefon-kodu.js"}};
+const inen=fetch("telefon-kodu.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{if(!t)throw new Error("kod inmedi");return kod=t}),dosya=inen.then(t=>new Blob([t],{type:"text/plain"}));dosya.catch(()=>{});
+// Kod daha iniyorsa beklenir. Safari panoya yazmaya yalnız dokunma anında izin verir: yazma hemen başlar, metin gelince tamamlanır
+const kopyala=async()=>{
+ if(kod)return navigator.clipboard.writeText(kod);
+ d.textContent="Kopyalanıyor";
+ try{await navigator.clipboard.write([new ClipboardItem({"text/plain":dosya})])}
+ catch(e){await navigator.clipboard.writeText(await inen)} // sözle yazmayı bilmeyen tarayıcı
+};
+d.onclick=async()=>{try{await kopyala();d.textContent="Kopyalandı";setTimeout(()=>d.textContent="Kodu kopyala",2500)}catch(e){d.textContent="Kodu kopyala";location.href="telefon-kodu.js"}}; // kod inmediyse veya kopyalanamadıysa dosyanın kendisi açılır
 document.addEventListener("touchstart",()=>{},{passive:true});
 </script>
 </body></html>
