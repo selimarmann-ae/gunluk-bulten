@@ -267,7 +267,7 @@ footer .not{max-width:64ch}
 .ozet .secili{font-weight:600}
 .ozet thead .secili{color:var(--yazi)}
 /* Yenilikler penceresi: balondan açılır, ortada küçük bir kart */
-.yenilikler{width:min(21.5rem,calc(100vw - 2.5rem));max-width:none;max-height:85vh;max-height:calc(100dvh - 3rem);margin:auto;padding:0;border:0;border-radius:1.5rem;background:var(--kart);color:var(--yazi);box-shadow:0 1.5rem 4rem rgb(0 0 0/.3);overflow:hidden;outline:0}
+.yenilikler{width:min(21.5rem,calc(100vw - 2.5rem));max-width:none;max-height:min(38rem,85vh);max-height:min(38rem,calc(100dvh - 3rem));margin:auto;padding:0;border:0;border-radius:1.5rem;background:var(--kart);color:var(--yazi);box-shadow:0 1.5rem 4rem rgb(0 0 0/.3);overflow:hidden;outline:0}
 .yenilikler::backdrop{background:rgb(0 0 0/.36)}
 .yenilikler[open]{display:flex;flex-direction:column;animation:balondan .24s cubic-bezier(.2,.9,.3,1)}
 .yenilikler[open]::backdrop{animation:belir .2s ease-out}
@@ -275,17 +275,19 @@ footer .not{max-width:64ch}
 .yenilikler.kapaniyor{transform:scale(.86)}
 @keyframes balondan{from{opacity:0;transform:scale(.7)}}
 @keyframes belir{from{opacity:0}}
-.yBas{flex:none;display:flex;align-items:center;gap:.75rem;padding:1.125rem 3.5rem .125rem 1.125rem}
-.yListe{min-height:0;padding:0 1.125rem 1.125rem;overflow:auto;overscroll-behavior:contain} /* küçük ekranda yalnız liste kayar */
+.yBas{flex:none;display:flex;align-items:center;gap:.75rem;padding:1.125rem 3.5rem .5rem 1.125rem}
 .yBas .balon{flex:none;width:2.25rem;height:2.25rem}
 .yBas h2{font-size:1.176rem;line-height:1.2}
-.yenilikler li{margin-top:.6875rem}
-.yenilikler strong{display:block;font-weight:600}
-.yenilikler li span{font-size:.882rem;color:var(--ikincil)}
-.yenilikler details{margin-top:1rem}
-.yenilikler details ul{max-height:none;overflow:visible;padding-bottom:.25rem}
-.yenilikler details li{display:block;margin:0;padding:.5625rem .875rem}
-.yenilikler details li span{font-size:1em}
+/* Yalnız liste kayar; altı sönük durur ki devamı olduğu anlaşılsın */
+.yListe{min-height:0;padding:0 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
+.yListe h3{margin-top:1.25rem;font-size:.8235rem;font-weight:600;color:var(--ikincil)}
+.yListe h3:first-child{margin-top:.625rem}
+.yListe li{display:grid;grid-template-columns:auto 1fr;column-gap:.75rem;align-items:center;margin-top:.625rem}
+.yListe li>*{grid-column:2}
+.yListe strong{font-weight:600;line-height:1.25}
+.yListe li>span{font-size:.882rem;line-height:1.3;color:var(--ikincil)}
+.yListe .tur{grid-area:1/1/3;display:grid;place-items:center;width:2rem;height:2rem;border-radius:.5rem;background:var(--seri1)}
+.yListe .tur svg{width:1.25rem;height:1.25rem;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 details{margin-top:.75rem;border-radius:1rem;background:var(--dolgu);font-size:.882rem}
 summary{display:flex;justify-content:space-between;align-items:center;min-height:2.75rem;padding:.5rem .875rem;cursor:pointer;list-style:none;border-radius:1rem}
 summary::-webkit-details-marker{display:none}
@@ -399,23 +401,37 @@ details li span:first-child{color:var(--ikincil)}
   <p class="not" id="aKaynak"></p>
  </div>
 </dialog>
-<!-- Sitede görünen bir değişiklik yayımlanınca en üste yeni tarih ve maddeler yazılır, eskisi "details" içine iner. Herkese açık: kişi adı ve şirket içi bilgi yazılmaz -->
+<!-- Sitede görünen bir değişiklik yayımlanınca üstteki tarih ve maddeler değişir; eskisi kalacaksa listenin altına, tarihi <h3><time> içinde iner.
+     data-simge: haber türü (KAYNAK) veya YENI_SIMGE'deki ad. Herkese açık: kişi adı ve şirket içi bilgi yazılmaz -->
 <dialog class="yenilikler" id="yenilikler" aria-labelledby="yAd" tabindex="-1">
- <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not"><time datetime="2026-12-30">30 Aralık 2026</time></p></div>
+ <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not">29–<time datetime="2026-12-30">30 Aralık 2026</time></p></div>
   <button class="kapat" id="yKapat" type="button" aria-label="Kapat"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 10.5l9 9m0-9l-9 9"/></svg></button></div>
  <div class="yListe">
+  <h3>Tahviller</h3>
   <ul>
-   <li><strong>Yeni haberler</strong><span>Resmî Gazete, şirket haberleri, kredi notu ve eurobond ihracı.</span></li>
-   <li><strong>Geçen hafta özeti</strong><span>Haftanın ilk iş gününde sayfanın başında.</span></li>
-   <li><strong>Özeti paylaşma</strong><span>Tek dokunuşla gönderilir veya kopyalanır.</span></li>
-   <li><strong>Ana ekrana ekleme</strong><span>Site uygulama gibi açılır.</span></li>
+   <li data-simge="kiyas"><strong>Türkiye kıyası</strong><span>Hazine tahviliyle getiri farkı</span></li>
+   <li data-simge="dokum"><strong>Getiri dökümü</strong><span>Değişimin nereden geldiği</span></li>
+   <li data-simge="cizgi"><strong>Üç aylık grafik</strong><span>3 Ay düğmesi, şimdilik tahvillerde</span></li>
   </ul>
-  <details><summary><time datetime="2026-12-29">29 Aralık 2026</time><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5L8.5 6 4 10.5"/></svg></summary><ul>
-   <li><strong>Türkiye kıyası</strong><span>Her tahvilin TR Hazine farkı.</span></li>
-   <li><strong>Sıradaki tarihler</strong><span>Enflasyon, faiz kararları, kupon günleri.</span></li>
-   <li><strong>Alert şeridi</strong><span>Büyük günlük hareketler en üstte.</span></li>
-   <li><strong>3 Ay düğmesi</strong><span>Tahvil grafikleri üç ay geriye gider.</span></li>
-  </ul></details>
+  <h3>Sayfanın başında</h3>
+  <ul>
+   <li data-simge="uyari"><strong>Alert şeridi</strong><span>Eşiği aşan günlük hareketler</span></li>
+   <li data-simge="takvim"><strong>Sıradaki tarihler</strong><span>Enflasyon, faiz kararları, kuponlar</span></li>
+   <li data-simge="gecen"><strong>Geçen hafta özeti</strong><span>Her haftanın ilk iş gününde</span></li>
+  </ul>
+  <h3>Haberler</h3>
+  <ul>
+   <li data-simge="gazete"><strong>Resmî Gazete</strong><span>Enerji, bankacılık ve vergi kararları</span></li>
+   <li data-simge="sirket"><strong>Şirket haberleri</strong><span>GDZ, ADM ve Aydem adı geçenler</span></li>
+   <li data-simge="not"><strong>Kredi notları</strong><span>Fitch, Moody's, S&amp;P ve JCR kararları</span></li>
+   <li data-simge="ihrac"><strong>Eurobond ihraçları</strong><span>Türk şirket ve bankalarından</span></li>
+  </ul>
+  <h3>Paylaşım ve telefon</h3>
+  <ul>
+   <li data-simge="paylas"><strong>Özeti paylaşma</strong><span>Tek dokunuşla gönder veya kopyala</span></li>
+   <li data-simge="ekle"><strong>Ana ekrana ekleme</strong><span>Site uygulama gibi açılır</span></li>
+   <li data-simge="widget"><strong>Widget</strong><span>Ekstra büyük boyda en yakın tarih</span></li>
+  </ul>
  </div>
 </dialog>
 <script>
@@ -771,10 +787,13 @@ kutu.addEventListener("cancel",e=>{e.preventDefault();kapat()});kutu.addEventLis
 kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";acik?.g?.kapat();acik=null;if(location.hash)history.replaceState(null,"",location.pathname);donulecek?.focus({preventScroll:true});yukle()}); // pencere açıkken gelen bülten şimdi gösterilir
 
 /* ---- Yenilikler: balona basınca açılır. En üstteki tarih bu cihazda açılmadıysa balon dolu mavidir ---- */
+const YENI_SIMGE={kiyas:"M4.5 5.8h8.5v4.4H4.5zM4.5 13.8h15v4.4h-15z",dokum:"M10.5 5.2a7.5 7.5 0 1 0 8.3 8.3h-8.3zM14 3.7a7.5 7.5 0 0 1 6.3 6.3H14z",cizgi:"M4 15.5l5-5.5 4 3.5 7-7.5M4 19.8h16",uyari:"M12 4.8l8 14.2H4zM12 10.5v3.7M12 16.6v.1",takvim:"M5 6.2h14v13.3H5zM5 10.5h14M9 4v3.5M15 4v3.5",gecen:"M5.3 8.5a7.6 7.6 0 1 1-.9 4M5 4.5v4.2h4.2M12 8.3v4.2l2.8 1.7",
+ paylas:"M12 14.5V3.8M8.2 7.2L12 3.5l3.8 3.7M8 10.5H5.8V20h12.4v-9.5H16",ekle:"M8 4.3h8A3.7 3.7 0 0 1 19.7 8v8a3.7 3.7 0 0 1-3.7 3.7H8A3.7 3.7 0 0 1 4.3 16V8A3.7 3.7 0 0 1 8 4.3zM12 8.5v7M8.5 12h7",widget:"M4.8 4.8h5.7v5.7H4.8zM13.5 4.8h5.7v5.7h-5.7zM4.8 13.5h5.7v5.7H4.8zM13.5 13.5h5.7v5.7h-5.7z"};
 {const balon=$("#unlem"),kart=$("#yenilikler"),son=kart.querySelector("time").dateTime,goruldu=()=>{balon.classList.add("goruldu");balon.setAttribute("aria-label","Yenilikler")};
+ kart.querySelectorAll("[data-simge]").forEach(l=>{const t=l.dataset.simge;l.prepend(KAYNAK[t]?kaynakSimgesi(t):el("span","tur",cz("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},cz("path",{d:YENI_SIMGE[t]}))))});
  let bakilmis="";try{bakilmis=localStorage.getItem("yenilik")}catch{}
  if(bakilmis===son)goruldu();else balon.setAttribute("aria-label","Yenilikler, okunmadı");
- balon.onclick=()=>{const b=balon.getBoundingClientRect();kart.showModal();kart.focus({preventScroll:true});kart.querySelectorAll("details").forEach(d=>d.open=false);kart.querySelector(".yListe").scrollTop=0;kart.style.transformOrigin=(b.left+b.width/2-kart.offsetLeft)+"px "+(b.top+b.height/2-kart.offsetTop)+"px";document.documentElement.style.overflow="hidden";goruldu();try{localStorage.setItem("yenilik",son)}catch{}};
+ balon.onclick=()=>{const b=balon.getBoundingClientRect();kart.showModal();kart.focus({preventScroll:true});kart.querySelector(".yListe").scrollTop=0;kart.style.transformOrigin=(b.left+b.width/2-kart.offsetLeft)+"px "+(b.top+b.height/2-kart.offsetTop)+"px";document.documentElement.style.overflow="hidden";goruldu();try{localStorage.setItem("yenilik",son)}catch{}};
  const kapat=()=>{if(az.matches)return kart.close();kart.classList.add("kapaniyor");setTimeout(()=>kart.close(),130)};
  kart.addEventListener("cancel",e=>{e.preventDefault();kapat()});kart.addEventListener("click",e=>{if(e.target===kart)kapat()});$("#yKapat").onclick=kapat;
  kart.addEventListener("close",()=>{kart.classList.remove("kapaniyor");document.documentElement.style.overflow=""})}
