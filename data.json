@@ -1,6 +1,6 @@
 {
- "at": "2026-12-29T08:40:04Z",
- "gun": "2026-12-28",
+ "at": "2026-12-30T03:40:41Z",
+ "gun": "2026-12-29",
  "bultenGunu": "2026-12-24",
  "bonds": [
   {
@@ -25,34 +25,34 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,87",
-   "change": "0 bp",
-   "dir": "flat"
-  },
-  {
-   "name": "TL 2Y",
-   "value": "%41,59",
-   "change": "2 bp",
-   "dir": "down"
-  },
-  {
-   "name": "TL 10Y",
-   "value": "%37,62",
-   "change": "3 bp",
+   "value": "%4,90",
+   "change": "2,8 bp",
    "dir": "up"
   },
   {
-   "name": "CDS 25.12",
-   "value": "281",
-   "change": "0 bp",
+   "name": "TL 2Y",
+   "value": "%41,65",
+   "change": "6 bp",
+   "dir": "up"
+  },
+  {
+   "name": "TL 10Y",
+   "value": "%37,59",
+   "change": "3 bp",
+   "dir": "down"
+  },
+  {
+   "name": "CDS",
+   "value": "–",
+   "change": "",
    "dir": "flat"
   }
  ],
  "news": [
   {
-   "title": "Aksa: 865 MW santral alımı",
-   "note": "Dilovası gaz santrali, açıklama 28 Aralık. Bedel yazılmadı, devir henüz bitmedi",
-   "url": "https://www.enerjigunlugu.net/aksadan-865-mwlik-dogalgaz-santrali-imzasi-71181h.htm"
+   "title": "YEKA: 2.285 MW sözleşme",
+   "note": "18 projede imza atıldı, 29 Aralık. Güneş 785, rüzgâr 1.500 MW; katkı payı 113,4 mn €",
+   "url": "https://www.enerjigunlugu.net/ruzgar-ve-guneste-2-bin-285-mwlik-yeka-imzasi-71201h.htm"
   },
   {
    "title": "Eximbank: 8 mlr $ tahvil",
@@ -60,9 +60,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Akkuyu: yakıt işlemi başladı",
-   "note": "1. ünite başlatma aşamasına geçti. Yakıt, kontrolden sonra reaktöre yüklenecek",
-   "url": "https://www.enerjigunlugu.net/akkuyu-ngs-fiziksel-baslatma-asamasina-gecti-71180h.htm"
+   "title": "Aksa: Gabon'da 123 MW",
+   "note": "İki santral ticari üretime geçti. Ek 80 MW ile hedef 2028 sonunda toplam 225 MW",
+   "url": "https://www.enerjigunlugu.net/aksanin-gabon-santrallerinde-ticari-uretim-basladi-71197h.htm"
   },
   {
    "title": "Ziraat: 2 mlr $ tahvil",
@@ -70,9 +70,9 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Doğal gaz lisansı 2027",
-   "note": "İletim 21,26 mn TL, ithalat 2,84 mn TL. EPDK'nın yeni bedelleri 1 Ocak'ta başlıyor",
-   "url": "https://www.enerjigunlugu.net/dogal-gazda-2027-lisans-tarifesi-netlesti-71168h.htm"
+   "title": "Şarj tüketimi %79,6 arttı",
+   "note": "Kasımda 90.318 MWh, EPDK verisi. Araç sayısı yıllık %48 artışla 520.918 oldu",
+   "url": "https://www.enerjigunlugu.net/sarj-istasyonlarinda-tuketim-yuzde-80-artti-71193h.htm"
   },
   {
    "title": "SASA: 500 mn $ tahvil",
@@ -80,55 +80,45 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Petrol katılma payı 2027",
-   "note": "Net satışın binde 1'i, en çok 2 mn $. 2026 satışı esas alınır, bayiler ödemez",
-   "url": "https://www.enerjigunlugu.net/epdk-petrol-katilma-payini-belirledi-71175h.htm"
+   "title": "Kömür talebi rekora gidiyor",
+   "note": "IEA 2026'da 8,9 mlr ton bekliyor. Türkiye'de talep %7 düşüşle 112 mn tona inecek",
+   "url": "https://www.enerjigunlugu.net/iea-kuresel-komur-talebi-bu-yil-rekor-seviyeye-ulasacak-71196h.htm"
   },
   {
    "title": "Birleşim G.: 13,7 mn TL ceza",
    "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
-  },
-  {
-   "title": "Balıkesir-3 RES: 170 MW",
-   "note": "3,43 mlr TL yatırım, 28 türbin. YEKA projesinde çevre değerlendirmesi başladı",
-   "url": "https://www.enerjigunlugu.net/enerji-bakanligindan-bir-balikesir-ve-kutahyada-res-hazirligi-daha-71172h.htm"
-  },
-  {
-   "title": "EPDK: bildirim takvimi yeni",
-   "note": "Dağıtımda Ar-Ge bildirimi nisan ve ekimde. Karar 27 Aralık'ta yürürlüğe girdi",
-   "url": "https://www.enerjigunlugu.net/enerji-sirketlerine-yeni-bildirim-tablolari-71169h.htm"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "11.043,34",
-   "change": "%0,27",
-   "dir": "down"
+   "value": "11.475,92",
+   "change": "%3,92",
+   "dir": "up"
   },
   {
    "name": "S&P 500",
-   "value": "7.418,97",
-   "change": "%0,16",
+   "value": "7.393,40",
+   "change": "%0,34",
    "dir": "down"
   },
   {
    "name": "USD/TRY",
-   "value": "51,65",
-   "change": "%0,06",
+   "value": "51,67",
+   "change": "%0,05",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "90,15",
-   "change": "%0,72",
+   "value": "89,37",
+   "change": "%0,87",
    "dir": "down"
   },
   {
    "name": "Altın",
-   "value": "3.593,35",
-   "change": "%1,19",
+   "value": "3.541,62",
+   "change": "%1,44",
    "dir": "down"
   }
  ]
