@@ -22,13 +22,13 @@
  --artis:#1F7A36;--dusus:#D70015;--artis-cizgi:#2DA44E;--dusus-cizgi:#FF3B30;--duz-cizgi:#8E8E93;--notr-cizgi:#1C1C1E;--vurgu:#0066CC;--uyari:#C93400;
  --seri1:#007AFF;--seri2:#F56300;--seri3:#AF52DE;--ulke:#8E8E93;--red-zemin:rgb(255 59 48/.11);--green-zemin:rgb(52 199 89/.14);
  --h-spk:#0A72E8;--h-enerji:#C27400;--h-sirket:#4C1D95;--h-not:#0F766E;--h-gazete:#3F3F46;--h-ihrac:#C026A3;--h-diger:#6C6C70;
- --cam:rgb(255 255 255/.72);--cam-dolu:#FFFFFF;--topuz:rgb(118 118 128/.18);--kenar:rgb(60 60 67/.14);--golge:0 .375rem 1.25rem rgb(0 0 0/.09)
+ --balon:rgb(0 122 255/.14);--cam:rgb(255 255 255/.72);--cam-dolu:#FFFFFF;--topuz:rgb(118 118 128/.18);--kenar:rgb(60 60 67/.14);--golge:0 .375rem 1.25rem rgb(0 0 0/.09)
 }
 @media (prefers-color-scheme:dark){:root{
  --zemin:#000000;--kart:#1C1C1E;--dolgu:#2C2C2E;--yazi:#FFFFFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--izgara:rgb(84 84 88/.45);--basili:rgb(120 120 128/.22);--soluk:rgb(235 235 245/.3);
  --artis:#30D158;--dusus:#FF6961;--artis-cizgi:#30D158;--dusus-cizgi:#FF453A;--duz-cizgi:#8E8E93;--notr-cizgi:#F2F2F7;--vurgu:#2997FF;--uyari:#FF9F0A;
  --seri1:#0A84FF;--seri2:#E8750A;--seri3:#C063E8;--ulke:#8E8E93;--h-sirket:#7C3AED;--h-gazete:#71717A;--red-zemin:rgb(255 69 58/.22);--green-zemin:rgb(48 209 88/.2);
- --cam:rgb(44 44 46/.72);--cam-dolu:#2C2C2E;--topuz:rgb(120 120 128/.42);--kenar:rgb(255 255 255/.1);--golge:0 .375rem 1.25rem rgb(0 0 0/.5)
+ --balon:rgb(10 132 255/.26);--cam:rgb(44 44 46/.72);--cam-dolu:#2C2C2E;--topuz:rgb(120 120 128/.42);--kenar:rgb(255 255 255/.1);--golge:0 .375rem 1.25rem rgb(0 0 0/.5)
 }}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
@@ -66,6 +66,15 @@ h1 span{display:block;color:var(--ikincil)}
 @container (max-width:19.5em){.paylas{padding:0}.paylas span{display:none}} /* dar ekranda yalnız simge */
 @container (max-width:22.5em){.paylas.kopya{padding:0}.paylas.kopya span{display:none}}
 header .not{margin-top:.5rem;font-size:.882rem}
+/* Yenilikler: saat satırındaki ünlemli balon. Alert'in kırmızı üçgeniyle karışmasın diye mavi; son güncelleme okununca soluk mavi olur */
+.sonSatir{display:flex;align-items:center;gap:.4375rem;margin-top:.5rem}
+header .sonSatir .not{margin:0}
+.unlem{position:relative;flex:none;border-radius:50%}
+.unlem::after{content:"";position:absolute;inset:-.6875rem} /* dokunma alanı 44 piksel */
+.balon{display:block;width:1.3125rem;height:1.3125rem;fill:var(--seri1);stroke:#FFF;stroke-width:2.5;stroke-linecap:round}
+.unlem .balon{transition:transform .1s ease-out}
+.unlem:active .balon{transform:scale(.88)}
+.unlem.goruldu .balon{fill:var(--balon);stroke:var(--vurgu)}
 .cumle{max-width:38rem;margin-top:.5rem;font-size:1.294rem;line-height:1.28;font-weight:600;letter-spacing:-.016em;text-wrap:pretty}
 /* Alert şeridi, sayfanın en üstünde: önce toplam ve dağılım, altında değerler. Red ve green yalnız renkle ayrılmaz, yazı ve işaret de vardır */
 .alert{margin:0 -.25rem 1rem;padding:.75rem .875rem;border-radius:1rem;font-size:1rem}
@@ -257,6 +266,26 @@ footer .not{max-width:64ch}
 .ozet .parca+tr:not(.parca)>*{border-top:1px solid var(--izgara)}
 .ozet .secili{font-weight:600}
 .ozet thead .secili{color:var(--yazi)}
+/* Yenilikler penceresi: balondan açılır, ortada küçük bir kart */
+.yenilikler{width:min(21.5rem,calc(100vw - 2.5rem));max-width:none;max-height:85vh;max-height:calc(100dvh - 3rem);margin:auto;padding:0;border:0;border-radius:1.5rem;background:var(--kart);color:var(--yazi);box-shadow:0 1.5rem 4rem rgb(0 0 0/.3);overflow:hidden;outline:0}
+.yenilikler::backdrop{background:rgb(0 0 0/.36)}
+.yenilikler[open]{display:flex;flex-direction:column;animation:balondan .24s cubic-bezier(.2,.9,.3,1)}
+.yenilikler[open]::backdrop{animation:belir .2s ease-out}
+.yenilikler.kapaniyor,.yenilikler.kapaniyor::backdrop{opacity:0;transition:opacity .13s ease-in,transform .13s ease-in}
+.yenilikler.kapaniyor{transform:scale(.86)}
+@keyframes balondan{from{opacity:0;transform:scale(.7)}}
+@keyframes belir{from{opacity:0}}
+.yBas{flex:none;display:flex;align-items:center;gap:.75rem;padding:1.125rem 3.5rem .125rem 1.125rem}
+.yListe{min-height:0;padding:0 1.125rem 1.125rem;overflow:auto;overscroll-behavior:contain} /* küçük ekranda yalnız liste kayar */
+.yBas .balon{flex:none;width:2.25rem;height:2.25rem}
+.yBas h2{font-size:1.176rem;line-height:1.2}
+.yenilikler li{margin-top:.6875rem}
+.yenilikler strong{display:block;font-weight:600}
+.yenilikler li span{font-size:.882rem;color:var(--ikincil)}
+.yenilikler details{margin-top:1rem}
+.yenilikler details ul{max-height:none;overflow:visible;padding-bottom:.25rem}
+.yenilikler details li{display:block;margin:0;padding:.5625rem .875rem}
+.yenilikler details li span{font-size:1em}
 details{margin-top:.75rem;border-radius:1rem;background:var(--dolgu);font-size:.882rem}
 summary{display:flex;justify-content:space-between;align-items:center;min-height:2.75rem;padding:.5rem .875rem;cursor:pointer;list-style:none;border-radius:1rem}
 summary::-webkit-details-marker{display:none}
@@ -321,7 +350,7 @@ details li span:first-child{color:var(--ikincil)}
 }
 @media (prefers-contrast:more){:root{--ikincil:var(--yazi);--izgara:var(--cizgi)}.secici{background:var(--cam-dolu);box-shadow:0 0 0 1px var(--yazi)}}
 @media (prefers-reduced-transparency:reduce){.secici{background:var(--cam-dolu);-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,::backdrop{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -342,7 +371,7 @@ details li span:first-child{color:var(--ikincil)}
   <div class="ust"><button class="paylas" id="paylas" type="button" hidden></button><h1>Günlük Bülten <span id="gun"></span></h1><span class="gizli" role="status" id="paylasSonuc"></span></div>
   <p class="cumle" id="cumle" hidden></p>
   <ul class="tarihler" id="tarihler" aria-label="Sıradaki tarihler" hidden></ul>
-  <p class="not" id="saat">Yükleniyor</p>
+  <div class="sonSatir"><p class="not" id="saat">Yükleniyor</p><button class="unlem" id="unlem" type="button" aria-haspopup="dialog" aria-label="Yenilikler" title="Yenilikler"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg></button></div>
  </header>
  <section class="hafta" id="hafta" hidden><div class="baslik"><h2>Geçen hafta</h2><p class="not" id="haftaGunu"></p></div><div class="kart"></div></section>
  <div class="donem" id="donem" hidden></div>
@@ -368,6 +397,25 @@ details li span:first-child{color:var(--ikincil)}
   <table class="ozet"><thead><tr id="aBaslik"></tr></thead><tbody id="aOzet"></tbody></table>
   <details id="aTumu"><summary>Bütün günler<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5L8.5 6 4 10.5"/></svg></summary><ul></ul></details>
   <p class="not" id="aKaynak"></p>
+ </div>
+</dialog>
+<!-- Sitede görünen bir değişiklik yayımlanınca en üste yeni tarih ve maddeler yazılır, eskisi "details" içine iner. Herkese açık: kişi adı ve şirket içi bilgi yazılmaz -->
+<dialog class="yenilikler" id="yenilikler" aria-labelledby="yAd" tabindex="-1">
+ <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not"><time datetime="2026-12-30">30 Aralık 2026</time></p></div>
+  <button class="kapat" id="yKapat" type="button" aria-label="Kapat"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 10.5l9 9m0-9l-9 9"/></svg></button></div>
+ <div class="yListe">
+  <ul>
+   <li><strong>Yeni haberler</strong><span>Resmî Gazete, şirket haberleri, kredi notu ve eurobond ihracı.</span></li>
+   <li><strong>Geçen hafta özeti</strong><span>Haftanın ilk iş gününde sayfanın başında.</span></li>
+   <li><strong>Özeti paylaşma</strong><span>Tek dokunuşla gönderilir veya kopyalanır.</span></li>
+   <li><strong>Ana ekrana ekleme</strong><span>Site uygulama gibi açılır.</span></li>
+  </ul>
+  <details><summary><time datetime="2026-12-29">29 Aralık 2026</time><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5L8.5 6 4 10.5"/></svg></summary><ul>
+   <li><strong>Türkiye kıyası</strong><span>Her tahvilin TR Hazine farkı.</span></li>
+   <li><strong>Sıradaki tarihler</strong><span>Enflasyon, faiz kararları, kupon günleri.</span></li>
+   <li><strong>Alert şeridi</strong><span>Büyük günlük hareketler en üstte.</span></li>
+   <li><strong>3 Ay düğmesi</strong><span>Tahvil grafikleri üç ay geriye gider.</span></li>
+  </ul></details>
  </div>
 </dialog>
 <script>
@@ -721,6 +769,15 @@ tutamac.onpointerup=tutamac.onpointercancel=e=>{if(e.pointerId!==cek?.id)return;
  const a=cek.iz[0],b=cek.iz.at(-1);v=e.timeStamp-b[0]>50||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0])*1000;const to=y+v/1000*.998/.002>boyY()/2?boyY():0;yayY(to,Math.abs(v)>300&&to===0?.8:1)};
 kutu.addEventListener("cancel",e=>{e.preventDefault();kapat()});kutu.addEventListener("click",e=>{if(e.target===kutu)kapat()});$("#kapat").onclick=kapat;
 kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";acik?.g?.kapat();acik=null;if(location.hash)history.replaceState(null,"",location.pathname);donulecek?.focus({preventScroll:true});yukle()}); // pencere açıkken gelen bülten şimdi gösterilir
+
+/* ---- Yenilikler: balona basınca açılır. En üstteki tarih bu cihazda açılmadıysa balon dolu mavidir ---- */
+{const balon=$("#unlem"),kart=$("#yenilikler"),son=kart.querySelector("time").dateTime,goruldu=()=>{balon.classList.add("goruldu");balon.setAttribute("aria-label","Yenilikler")};
+ let bakilmis="";try{bakilmis=localStorage.getItem("yenilik")}catch{}
+ if(bakilmis===son)goruldu();else balon.setAttribute("aria-label","Yenilikler, okunmadı");
+ balon.onclick=()=>{const b=balon.getBoundingClientRect();kart.showModal();kart.focus({preventScroll:true});kart.querySelectorAll("details").forEach(d=>d.open=false);kart.querySelector(".yListe").scrollTop=0;kart.style.transformOrigin=(b.left+b.width/2-kart.offsetLeft)+"px "+(b.top+b.height/2-kart.offsetTop)+"px";document.documentElement.style.overflow="hidden";goruldu();try{localStorage.setItem("yenilik",son)}catch{}};
+ const kapat=()=>{if(az.matches)return kart.close();kart.classList.add("kapaniyor");setTimeout(()=>kart.close(),130)};
+ kart.addEventListener("cancel",e=>{e.preventDefault();kapat()});kart.addEventListener("click",e=>{if(e.target===kart)kapat()});$("#yKapat").onclick=kapat;
+ kart.addEventListener("close",()=>{kart.classList.remove("kapaniyor");document.documentElement.style.overflow=""})}
 
 /* ---- Günün özeti: telefonda paylaşım menüsü açılır (WhatsApp, e-posta, kopyala), bilgisayarda panoya kopyalanır. Metinde kişi adı ve bağlantı yoktur ---- */
 function ozetMetni(d){
