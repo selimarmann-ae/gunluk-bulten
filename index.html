@@ -279,15 +279,20 @@ footer .not{max-width:64ch}
 .yBas .balon{flex:none;width:2.25rem;height:2.25rem}
 .yBas h2{font-size:1.176rem;line-height:1.2}
 /* Yalnız liste kayar; altı sönük durur ki devamı olduğu anlaşılsın */
-.yListe{min-height:0;padding:0 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
-.yListe h3{margin-top:1.25rem;font-size:.8235rem;font-weight:600;color:var(--ikincil)}
-.yListe h3:first-child{margin-top:.625rem}
+.yListe{min-height:0;padding:.625rem 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--topuz) transparent;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
+.yListe>div+div{margin-top:1.25rem}
+.yListe h3{font-size:.8235rem;font-weight:600;color:var(--ikincil)}
 .yListe li{display:grid;grid-template-columns:auto 1fr;column-gap:.75rem;align-items:center;margin-top:.625rem}
 .yListe li>*{grid-column:2}
 .yListe strong{font-weight:600;line-height:1.25}
 .yListe li>span{font-size:.882rem;line-height:1.3;color:var(--ikincil)}
 .yListe .tur{grid-area:1/1/3;display:grid;place-items:center;width:2rem;height:2rem;border-radius:.5rem;background:var(--seri1)}
 .yListe .tur svg{width:1.25rem;height:1.25rem;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:48rem){ /* bilgisayarda iki sütun: bütün maddeler kaydırmadan görünür */
+ .yenilikler{width:min(41rem,calc(100vw - 2.5rem))}
+ .yListe{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem 1.5rem}
+ .yListe>div+div{margin-top:0}
+}
 details{margin-top:.75rem;border-radius:1rem;background:var(--dolgu);font-size:.882rem}
 summary{display:flex;justify-content:space-between;align-items:center;min-height:2.75rem;padding:.5rem .875rem;cursor:pointer;list-style:none;border-radius:1rem}
 summary::-webkit-details-marker{display:none}
@@ -401,37 +406,33 @@ details li span:first-child{color:var(--ikincil)}
   <p class="not" id="aKaynak"></p>
  </div>
 </dialog>
-<!-- Sitede görünen bir değişiklik yayımlanınca üstteki tarih ve maddeler değişir; eskisi kalacaksa listenin altına, tarihi <h3><time> içinde iner.
+<!-- Sitede görünen bir değişiklik yayımlanınca üstteki tarih ve maddeler değişir; eskisi kalacaksa listenin altına, başlığında tarihiyle (<time>) iner.
      data-simge: haber türü (KAYNAK) veya YENI_SIMGE'deki ad. Herkese açık: kişi adı ve şirket içi bilgi yazılmaz -->
 <dialog class="yenilikler" id="yenilikler" aria-labelledby="yAd" tabindex="-1">
  <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not">29–<time datetime="2026-12-30">30 Aralık 2026</time></p></div>
   <button class="kapat" id="yKapat" type="button" aria-label="Kapat"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 10.5l9 9m0-9l-9 9"/></svg></button></div>
  <div class="yListe">
-  <h3>Tahviller</h3>
-  <ul>
+  <div><h3>Tahviller</h3><ul>
    <li data-simge="kiyas"><strong>Türkiye kıyası</strong><span>Hazine tahviliyle getiri farkı</span></li>
    <li data-simge="dokum"><strong>Getiri dökümü</strong><span>Değişimin nereden geldiği</span></li>
    <li data-simge="cizgi"><strong>Üç aylık grafik</strong><span>3 Ay düğmesi, şimdilik tahvillerde</span></li>
-  </ul>
-  <h3>Sayfanın başında</h3>
-  <ul>
+  </ul></div>
+  <div><h3>Sayfanın başında</h3><ul>
    <li data-simge="uyari"><strong>Alert şeridi</strong><span>Eşiği aşan günlük hareketler</span></li>
    <li data-simge="takvim"><strong>Sıradaki tarihler</strong><span>Enflasyon, faiz kararları, kuponlar</span></li>
    <li data-simge="gecen"><strong>Geçen hafta özeti</strong><span>Her haftanın ilk iş gününde</span></li>
-  </ul>
-  <h3>Haberler</h3>
-  <ul>
+  </ul></div>
+  <div><h3>Haberler</h3><ul>
    <li data-simge="gazete"><strong>Resmî Gazete</strong><span>Enerji, bankacılık ve vergi kararları</span></li>
    <li data-simge="sirket"><strong>Şirket haberleri</strong><span>GDZ, ADM ve Aydem adı geçenler</span></li>
    <li data-simge="not"><strong>Kredi notları</strong><span>Fitch, Moody's, S&amp;P ve JCR kararları</span></li>
    <li data-simge="ihrac"><strong>Eurobond ihraçları</strong><span>Türk şirket ve bankalarından</span></li>
-  </ul>
-  <h3>Paylaşım ve telefon</h3>
-  <ul>
+  </ul></div>
+  <div><h3>Paylaşım ve telefon</h3><ul>
    <li data-simge="paylas"><strong>Özeti paylaşma</strong><span>Tek dokunuşla gönder veya kopyala</span></li>
    <li data-simge="ekle"><strong>Ana ekrana ekleme</strong><span>Site uygulama gibi açılır</span></li>
    <li data-simge="widget"><strong>Widget</strong><span>Ekstra büyük boyda en yakın tarih</span></li>
-  </ul>
+  </ul></div>
  </div>
 </dialog>
 <script>
