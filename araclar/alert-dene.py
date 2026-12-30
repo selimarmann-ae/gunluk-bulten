@@ -41,9 +41,10 @@ def ornek(farklar, bu, sil=(), degisimsiz=(), eski=()):
         ham = [ham[0]] * (kac - 1 - len(ham)) + ham
         a, f = Decimal(str(ham[-1])), Decimal(str(farklar.get(ad, 0)))
         if tur == "piyasa":
-            a = a.quantize(Decimal(1)) if ad in ("BIST 100", "S&P 500") else a  # tam eşiği tam sayıyla kurabilmek için
-            b = a * (1 + f / 100)
-            b = b if a * (100 + f) % 1 == 0 else round(b, 4 if ad == "USD/TRY" else 2)
+            hane, oran = 4 if ad == "USD/TRY" else 2, 1 + f / 100
+            k = round(a * 10 ** hane)  # önceki kapanış, fark eklenince de küsuratsız çıkan en yakın fiyata çekilir: yuvarlama %2,5'i %2,4999 yapmasın
+            a = Decimal(next((x for i in range(k // 200) for x in (k - i, k + i) if x * oran % 1 == 0), k)) / 10 ** hane
+            b = round(a * oran, hane)
         else:
             b = a + f / (100 if tur == "faiz" else 1)
         ham[-1] = float(a)
