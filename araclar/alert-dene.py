@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Alert hesabını, TR Hazine farkını, günün cümlesini, sıradaki tarihleri, haftalık özeti ve haber süzgeçlerini örnek veriyle dener. Gerçek data.json ve
-gecmis.json dosyalarına dokunmaz, ağa çıkmaz.
+"""Alert hesabını, TR Hazine farkını, günün cümlesini, sıradaki tarihleri, haftalık özeti, haber süzgeçlerini, Gedik'in bülten listesini ve doviz.com'un yedeğini
+örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz, ağa çıkmaz.
 Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
 Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride. Tarih de yazılabilir (2026-12-02): o sabahın bülteni gerçek geçmişle
 yeniden kurulur, haberler bugünündür; widget'ı çizerken SIMDI=2026-12-02T09:00:00Z de ver"""
-import copy, datetime as dt, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, time
+import contextlib, copy, datetime as dt, http.server, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types
 from decimal import Decimal
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -212,6 +212,67 @@ class Suskun(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, *_):
         pass
+
+
+def kart(baslik, adres, abonelik=False):
+    """Gedik'in sayfasındaki bir bülten kaydı"""
+    return json.dumps({"title": baslik, "summaryTitle": None, "pdfUrl": "https://cdn.gedik.com/" + adres, "subscriptionRequired": abonelik}, ensure_ascii=False, separators=(",", ":"))
+
+
+# Gedik Günlük Bülten'in "pdftotext -raw" metni: düzeni gerçek, sayıları 29 Aralık 2026 kapanışından. Bültenin yazı tipi "i" harflerini vermiyor
+GUNLUK_BULTEN = """Günlük Bülten 30 Aralık 2026
+BIST 100 endeks dün 11.070 le 11.476 sev yeler arasında
+dalgalanarak günü yüzde 3,92'l k sert yüksel şle 11.476
+sev yes nden tamamladı.
+Veri Tarihi : 29.12.2026
+Kapanış Günlük Değ. (%) Yılbaşı Değ. (%)
+BİST 100 11,476 3.92 1.90
+BİST 30 14,570 4.20 19.20
+USD/TRY 51.6746 0.05 20.30
+EUR/TRY 54.9551 -0.32 8.71
+10 yıllık uzun vadel haz ne tahv l fa z 3 baz puan düşüşle yüzde 37,59, 2
+yıllık kısa vadel tahv l fa z 6 baz puan artışla yüzde 41,65 sev yes nde
+günü tamamladılar. ABD haz ne tahv ller nde 2 yıllıkta fa z %4,87, 5 yıllıkta
+fa z %4,90, 10 yıllıkta %5,06 sev yeler nde seyred yor.
+Türk ye 2 Yıllık 41.37 0.03 bp 4.15 bp
+Türk ye 10 yıllık 37.59 -0.03 bp 8.59 bp"""
+ONCEKI = {"TLREF": 38.99, "USD 5Y": 4.868, "TL 2Y": 41.59, "TL 10Y": 37.62, "BIST 100": 11043.34, "USD/TRY": 51.6472, "Altın": 3593.35}  # 28 Aralık 2026 kapanışları
+DUN = {"TLREF": 38.99, "USD 5Y": 4.896, "TL 2Y": 41.65, "TL 10Y": 37.59, "BIST 100": 11475.92, "USD/TRY": 51.6749, "Altın": 3541.62}  # 29 Aralık
+
+
+def sabah(kapali=(), eksik=(), bulten=GUNLUK_BULTEN, gecmis=None):
+    """30 Aralık 2026 sabahı "python3 gecmis.py", ağ yerine örnek sayfalarla. kapali: açılmayan doviz.com sayfaları, eksik: son günün satırı olmayanlar, bulten: Gedik Günlük Bülten'in
+    metni, None ise daha yok, gecmis: önceki çalışmadan kalan seriler. Dönen: (çıktı, kaydedilen seriler, istenen adresler, sayfa başına bekleme)"""
+    istenen, sureler, saat = [], [], [0]
+    seriler = gecmis or {ad: {"2026-12-25": v, "2026-12-28": v} for ad, v in ONCEKI.items()}
+
+    def indir(adres, dosya, sure=None):
+        istenen.append(adres)
+        ad = next((x for x, y in G.DOVIZ.items() if y[0] == adres), None)
+        if ad:
+            sureler.append(sure)
+            if ad in kapali:
+                saat[0] += sure  # yanıt vermeyen sayfa süresinin sonuna kadar bekletir
+                return False
+            gunler = [("28 Aralık 2026", ONCEKI[ad])] + ([] if ad in eksik else [("29 Aralık 2026", DUN[ad])])
+            satir = "".join(f"<tr><td>{g}</td>" + "<td>1</td>" * 3 + f"<td>{G.yaz(v, 4)}</td></tr>" for g, v in [("24 Aralık 2026", ONCEKI[ad]), *gunler])
+            sayfa = f'<a href="{adres}"></a><table> <thead><tr>' + "".join(f"<th>{x}</th>" for x in ("Tarih", "Açılış", "Yüksek", "Düşük", "Kapanış")) + f"</tr></thead><tbody>{satir}</tbody></table>"
+        else:
+            sayfa = kart("Günlük Bülten - 30.12.2026", "a/Gunluk_Bulten_30122026_a.pdf") if bulten and adres in G.YEDEK_LISTELER else ""
+        open(dosya, "w", encoding="utf-8").write(sayfa)
+        return True
+    eski = G.indir, G.bugun, G.GECMIS, G.subprocess, G.time
+    with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as cikti:
+        try:
+            G.GECMIS = os.path.join(t, "gecmis.json")
+            G.kaydet({ad: seriler.get(ad, {}) for ad in G.SIRA}, {ad: {} for ad in G.GETIRILI})
+            G.indir, G.bugun, G.time = indir, lambda at=None: dt.date(2026, 12, 30), types.SimpleNamespace(monotonic=lambda: saat[0])
+            G.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=bulten))
+            G.oku()
+        except SystemExit:
+            return json.loads(cikti.getvalue()), G.ac()[0], istenen, sureler
+        finally:
+            G.indir, G.bugun, G.GECMIS, G.subprocess, G.time = eski
 
 
 def denetle(haberler):
@@ -521,6 +582,8 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
         bak("olmayan sayfa yinelenmez", (al("/yok", 30), Suskun.sayac["/yok"]), ((404, 0), 1))
         an = time.monotonic()
         bak("süre bitince bırakılır", (al("/hic", 5)[0], time.monotonic() - an < 7), (0, True))
+        an, once_ = time.monotonic(), Suskun.sayac["/hic"]
+        bak("süre sınırlı sayfa bir kez beklenir", (T.indir(f"http://127.0.0.1:{sunucu.server_port}/hic", f"{t}/x", 1), Suskun.sayac["/hic"] - once_, time.monotonic() - an < 4), (False, 1, True))
     sunucu.server_close()
 
     print("Haber denetimi")
@@ -561,6 +624,57 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     except ValueError as e:
         bicim = str(e)
     bak("bülten okunamadıysa hepsini yeni sanmaz", bicim, "iki bülten karşılaştırılamadı (3 ve 25 tahvil)")
+
+    print("Gedik'in bülten listesi")
+    e_ = lambda *kartlar: {k: v.removeprefix("https://cdn.gedik.com/") for k, v in T.bultenler("".join(kartlar)).items()}
+    olagan = kart("Eurobond Fiyat Bülteni - 28.12.2026", "cdn/bulletin/2026/12/28/Eurobond_Bulten_28_12_26_c8.pdf")
+    baska = kart("Eurobond Fiyat Bülteni  - 25.12.2026", "media/media/ayij/eurobond-bulten_251226.pdf")
+    bak("başka klasöre konan bülten de görülür", e_(olagan, baska), {"2026-12-28": "cdn/bulletin/2026/12/28/Eurobond_Bulten_28_12_26_c8.pdf", "2026-12-25": "media/media/ayij/eurobond-bulten_251226.pdf"})
+    bak("gün başlıktan alınır, klasördeki tarihten değil", list(e_(kart("Eurobond Fiyat Bülteni - 30.10.2026", "cdn/bulletin/2026/10/29/Eurobond_Bulten_30_10_26_ba.pdf"))), ["2026-10-30"])
+    bak("dosya adı yanlışsa da başlık geçerlidir, aynı dosya iki güne yazılmaz", e_(kart("Eurobond Fiyat Bülteni - 05.01.2026", "media/a/eurobond-bulten_020126.pdf")), {"2026-01-05": "media/a/eurobond-bulten_020126.pdf"})
+    bak("başlığı okunamayan dosyada adındaki tarih", [list(T.bultenler(f'<a href="https://cdn.gedik.com/{x}">')) for x in ("cdn/bulletin/2026/10/29/Eurobond_Bulten_30_10_26_ba.pdf", "media/a/eurobond-bulten_251226.pdf", "media/a/eurobond_bulten-31072025.pdf")],
+        [["2026-10-30"], ["2026-12-25"], ["2025-07-31"]])
+    bak("ana sayfadaki gibi kaçışlı yazılsa da okunur", list(T.bultenler(olagan.replace('"', '\\"').replace("/", "\\/"))), ["2026-12-28"])
+    bak("sitenin abonelik istediği dosya alınmaz", e_(olagan, kart("Eurobond Fiyat Bülteni - 29.12.2026", "cdn/bulletin/2026/12/29/Eurobond_Bulten_29_12_26_aa.pdf", True)), {"2026-12-28": "cdn/bulletin/2026/12/28/Eurobond_Bulten_28_12_26_c8.pdf"})
+    gunluk_kart = kart("Günlük Bülten - 30.12.2026", "cdn/bulletin/2026/12/30/Gunluk_Bulten_30122026_d0.pdf")
+    bak("iki bülten türü karışmaz", (list(e_(gunluk_kart, olagan)), list(T.bultenler(gunluk_kart + olagan, G.YEDEK_BULTEN))), (["2026-12-28"], ["2026-12-30"]))
+    bak("olmayan tarih atlanır", e_(kart("Eurobond Fiyat Bülteni - 31.02.2026", "a/Eurobond_Bulten_31_02_26_a.pdf")), {})
+    bak("ana sayfaya da bakılır", "https://gedik.com/" in T.LISTELER and "https://gedik.com/" in G.YEDEK_LISTELER, True)
+
+    print("doviz.com'un yedeği")
+    TAMAMI = {"USD 5Y": (4.9, None), "TL 2Y": (41.65, 6), "TL 10Y": (37.59, -3), "BIST 100": (11476.0, 3.92), "USD/TRY": (51.6746, 0.05)}
+    bak("beş değer okunur, tablodaki farklı 2 yıllık alınmaz", G.gedik_gunluk(GUNLUK_BULTEN), ("2026-12-29", TAMAMI))
+    bak('"i" harfleri tam olsa da okunur', G.gedik_gunluk(GUNLUK_BULTEN.replace("vadel haz ne tahv l fa z", "vadeli hazine tahvil faizi").replace("vadel tahv l fa z", "vadeli tahvil faizi").replace("sev yes n", "seviyesin"))[1], TAMAMI)
+    b_ = lambda eski, yeni: G.gedik_gunluk(GUNLUK_BULTEN.replace(eski, yeni))[1]
+    bak("BIST'in hücresi boşsa cümleden", b_("BİST 100 11,476 3.92", "BİST 100 3.92")["BIST 100"], (11476.0, 3.92))
+    bak("sabit kalan ve yuvarlak yazılan faiz", (b_("tahv l fa z 6 baz puan artışla yüzde 41,65", "tahv l fa z -de sab t kalarak yüzde 41,59")["TL 2Y"], b_("6 baz puan artışla yüzde 41,65", "se 41 baz puan artışla yüzde 42")["TL 2Y"], b_("yüzde 37,59, 2", "yüzde 37, 2")["TL 10Y"]), ((41.59, 0), (42.0, 41), (37.0, -3)))
+    bak("biçim değiştiyse uydurmaz", G.gedik_gunluk("Günlük Bülten 30 Aralık 2026\nBIST 100 güne yükselişle başladı"), (None, {}))
+    ozet_ = lambda d: {k: (v["value"], v["change"], v["dir"], v["tarih"][8:]) for k, v in d.get("degerler", {}).items()}
+    YEDEKTEN = {"USD 5Y": ("%4,90", "", "flat", "29"), "TL 2Y": ("%41,65", "6 bp", "up", "29"), "TL 10Y": ("%37,59", "3 bp", "down", "29"), "BIST 100": ("11.476", "%3,92", "up", "29"), "USD/TRY": ("51,67", "%0,05", "up", "29")}
+    d, s, istenen, _ = sabah()
+    bak("doviz.com açıkken Gedik'e hiç gidilmez", (len(d["degerler"]), d["okunamayan"], d["yedek"], [x for x in istenen if "gedik" in x]), (7, {}, None, []))
+    d, s, istenen, sureler = sabah(kapali=G.DOVIZ)
+    bak("doviz.com kapalıysa beş değer Gedik'ten, USD 5Y'nin farkı boş", ozet_(d), YEDEKTEN)
+    bak("TLREF ve altın okunamayan listesinde kalır", (sorted(d["okunamayan"]), d["hata"]), (["Altın", "TLREF"], None))
+    bak("geçmişe yuvarlanmamış değer yazılır, okunamayanlara dokunulmaz", (s["USD/TRY"]["2026-12-29"], s["TL 2Y"]["2026-12-29"], "2026-12-29" in s["Altın"]), (51.6746, 41.65, False))
+    bak("güncel liste bulununca öbür sayfalara bakılmaz", [x for x in istenen if "gedik" in x], [G.YEDEK_LISTELER[0], "https://cdn.gedik.com/a/Gunluk_Bulten_30122026_a.pdf"])
+    bak("yanıt vermeyen site sabahı bekletmez", (sureler, sum(sureler) < 200), ([60, 60, 8, 8, 8, 8, 8], True))
+    x = json.load(open(G.VERI, encoding="utf-8"))
+    x.update(at="2026-12-30T06:40:00Z", gun="2026-12-29")
+    for r in x["rates"] + x["markets"]:
+        if r["name"] in d["degerler"]:
+            r.update({k: d["degerler"][r["name"]][k] for k in ("value", "change", "dir")})
+    a = G.alertleri_hesapla(x, s, {k: v for k, v in ESIK.items() if k in G.YEDEK})
+    bak("alert yedekteki değerle de hesaplanır, farkı yazılmayan USD 5Y hesaba girmez", ([y["metin"] for y in a["liste"]], [(y["metrik"], y["neden"]) for y in a["kontrolsuz"]]), (["BIST +%3,9"], [("USD 5Y", "günlük değişim yazılmamış")]))
+    bak("doviz.com açılınca onun değeri geçer", (sabah(gecmis=s)[1]["BIST 100"]["2026-12-29"], ozet_(sabah(gecmis=s)[0])["BIST 100"][0]), (11475.92, "11.475,92"))
+    d, s, _, _ = sabah(kapali=G.DOVIZ, bulten=None)
+    bak("bülten daha çıkmadıysa hiçbir şey yazılmaz", (d["hata"], d["yedek"], "2026-12-29" in s["BIST 100"]), ("doviz.com okunamadı", "Gedik Günlük Bülten bugün için daha yok", False))
+    d, _, _, _ = sabah(eksik=["TL 10Y"])
+    bak("son günün satırı olmayan tek değer tamamlanır, öbürleri doviz.com'dan kalır", (ozet_(d)["TL 10Y"], [k for k, v in d["degerler"].items() if "kaynak" in v]), (YEDEKTEN["TL 10Y"], ["TL 10Y"]))
+    d, s, _, _ = sabah(kapali=["USD/TRY"], bulten=GUNLUK_BULTEN.replace("51.6746 0.05", "51.6188 0.26"))
+    bak("bültende bir gün eski kalan dolar satırı alınmaz", ("USD/TRY" in d["degerler"], list(d["okunamayan"]), "2026-12-29" in s["USD/TRY"], "0.26" in d["yedek"]), (False, ["USD/TRY"], False, True))
+    bak("bültenin verisi eskiyse hiçbiri alınmaz", ozet_(sabah(kapali=G.DOVIZ, bulten=GUNLUK_BULTEN.replace("29.12.2026", "28.12.2026"))[0]), {})
+    bak("önceki kapanış yoksa sınanamaz, alınmaz", ozet_(sabah(kapali=G.DOVIZ, gecmis={"TLREF": {"2026-12-28": 38.99}})[0]), {})
 
     print("Öğle alarmı")
     def alarm(bu, bulten, saat="08:40", cds=None):

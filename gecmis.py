@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Grafiklerin geçmişini, tahvillerin ve kıyas Hazine tahvillerinin getirisini, günün cümlesini, alert'leri ve sıradaki tarihleri tutar: gecmis.json
-Kullanım: python3 gecmis.py          doviz.com'dan 7 değerin son bir ayını okur, geçmişi yeniler, günün değerlerini yazar
+Kullanım: python3 gecmis.py          doviz.com'dan 7 değerin son bir ayını okur, geçmişi yeniler, günün değerlerini yazar. Orada bulunamayan beşini Gedik'in Günlük Bülten'inden tamamlar
           python3 gecmis.py ekle     data.json bittikten sonra: kalan değerleri ve getirileri ekler, günün cümlesini yazar, alert'leri hesaplar, liste ile grafiği karşılaştırır
           python3 gecmis.py hafta    haftanın ilk çalışmasında, "ekle"den sonra: geçen hafta yayımlanmış haberleri numaralı listeler
           python3 gecmis.py hafta 4 1 7   haftalık özete bu numaraları bu sırayla yazar (en çok 5). Yeni cümle yazılmaz, haberler yayımlandığı gibi geçer
           python3 gecmis.py doldur   gerekirse bir kez: son üç ayın eksik Gedik bültenlerini arşivden okur. Günlük işleyişte gerekmez, "ekle" son günleri kendisi tamamlar
 Bozuk veya şüpheli veri dosyaya hiç yazılmaz, eski geçmiş kalır.
 Çıkış kodu 0: dosya sağlam. 1: hiçbir şey eklenemedi, nedeni "hata" alanında."""
-import datetime as dt, html, json, os, re, subprocess, sys, tempfile
+import datetime as dt, html, json, os, re, subprocess, sys, tempfile, time
 from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import median
@@ -15,7 +15,7 @@ from statistics import median
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, KLASOR)
 sys.dont_write_bytecode = True
-from tahvil import HAZINE, KIYAS, LISTELER, TAHVILLER, bultenler, fiyatlar, getiriler, gunluk, indir  # noqa: E402
+from tahvil import EUROBOND, HAZINE, KIYAS, LISTELER, TAHVILLER, bultenler, fiyatlar, getiriler, gunluk, indir  # noqa: E402
 
 GECMIS, VERI, ALERT_AYAR, TARIHLER = (os.path.join(KLASOR, x) for x in ("gecmis.json", "data.json", "alert-ayar.json", "takvim.json"))
 SAKLA = 75  # iş günü: üç ay, bir de dönem başı tatile gelirse veya bülten gecikirse diye pay
@@ -30,6 +30,15 @@ DOVIZ = {
     "USD/TRY": ("https://kur.doviz.com/serbest-piyasa/amerikan-dolari/tarihsel-veri", "piyasa", 0.12),
     "Altın": ("https://altin.doviz.com/ons/tarihsel-veri", "piyasa", 0.15),
 }
+DOVIZ_SURESI = 120  # saniye: doviz.com yanıt vermezse yedi sayfa için toplam bekleme. Dolunca kalan sayfalar en çok 8'er saniye beklenir, yedeğe geçilir
+# doviz.com'da bulunamayan beş değerin yedeği: Gedik'in Günlük Bülten'i, hafta içi 09:00 civarında yüklenir. TLREF ve altın onda her gün yazmıyor
+YEDEK = ("USD 5Y", "TL 2Y", "TL 10Y", "BIST 100", "USD/TRY")
+YEDEK_BULTEN = ("Günlük Bülten", "gunluk[-_]bulten")
+YEDEK_LISTELER = [
+    "https://gedik.com/analiz/rapor-ve-analizler/yurt-ici-piyasa-rapor-ve-analizleri?categoryName=G%C3%BCnl%C3%BCk-B%C3%BClten",
+    "https://gedik.com/",
+    "https://gedik.com/yurt-ici-piyasa-bultenleri/gunluk-bulten",
+]
 TAHVIL = [t[0] for t in TAHVILLER]
 GETIRILI = TAHVIL + [h[0] for h in HAZINE]  # getirisi tutulanlar
 SIRA = TAHVIL + ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS", "BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]
@@ -131,13 +140,71 @@ def bitir(hata=None, **alan):
     sys.exit(1 if hata else 0)
 
 
+def gedik_gunluk(metin):
+    """Gedik Günlük Bülten'in "pdftotext -raw" metni -> (verinin günü, {ad: (değer, bültenin yazdığı günlük değişim)}). Değişim yüzde veya baz puandır, USD 5Y için yazmaz: None.
+    Bazı bültenlerin yazı tipi "i" harfini vermiyor ("tahv l fa z"), BIST'in tablodaki hücresi boş kalabiliyor: cümleler boşluksuz ve "i"siz aranır.
+    Tablodaki "Türkiye 2 Yıllık" cümledekinden farklı çıkıyor (30 Aralık 2026'da 41,37 ve 41,65); doviz.com ile tutan cümledekidir, o alınır"""
+    gun, sonuc, duz = re.search(r"Veri Tarihi\s*:\s*(\d\d)\.(\d\d)\.(\d{4})", metin), {}, re.sub(r"[iıİ\s]", "", metin)
+    if m := re.search(r"BİST 100\s+(?:(\d{1,3}(?:,\d{3})+)\s+)?(-?\d+\.\d\d)\s+-?\d+\.\d\d\b", metin):
+        kapanis = m[1] or next(iter(re.findall(r"(\d{1,2}\.\d{3})sevyesnden\D{0,20}?tamamla", duz)), None)
+        if kapanis:
+            sonuc["BIST 100"] = float(re.sub(r"[.,]", "", kapanis)), float(m[2])
+    if m := re.search(r"USD/TRY\s+(\d+\.\d{4})\s+(-?\d+\.\d\d)\s", metin):
+        sonuc["USD/TRY"] = float(m[1]), float(m[2])
+    for ad, bas, son in (("TL 10Y", "10yllkuzunvade", ",2yllkksa"), ("TL 2Y", "2yllkksavade", "sevye")):  # "... faizi 3 baz puan düşüşle yüzde 37,59" veya "... sabit kalarak yüzde 42"
+        if m := re.search(bas + r"\D{0,30}?(?:(\d+)bazpuan([ad])|sab)\D{0,20}?yüzde(\d\d(?:,\d\d?)?)" + son, duz):
+            sonuc[ad] = float(m[3].replace(",", ".")), int(m[1] or 0) * (-1 if m[2] == "d" else 1)
+    if m := re.search(r"5yllktafaz%(\d,\d\d)", duz):
+        sonuc["USD 5Y"] = float(m[1].replace(",", ".")), None
+    return "-".join(gun.groups()[::-1]) if gun else None, sonuc
+
+
+def yedekten_oku(aranan, seriler, bu, t):
+    """aranan: {ad: gün}. O günün değerini Gedik'in bu sabahki Günlük Bülten'inden okur, geçmişe de yazar. Dönen: ({ad: değer}, çalışma günlüğü için açıklama).
+    Bültenin yazdığı günlük değişim bizim önceki kapanışımızla tutmuyorsa değer alınmaz: döviz tablosu tatil ertesinde bir gün eski kalabiliyor (28 Aralık 2026).
+    USD 5Y'nin değişimi bültende yazmaz, sınanamaz: yalnız düzeyi alınır, farkı boş kalır"""
+    pdf = next((y for adres in YEDEK_LISTELER if (y := yayinlari_oku(adres, t, YEDEK_BULTEN, 20).get(bu.isoformat()))), None)
+    if not pdf or not indir(pdf, f"{t}/g.pdf", 30):
+        return {}, "Gedik Günlük Bülten " + ("inmedi" if pdf else "bugün için daha yok")
+    try:
+        gun, okunan = gedik_gunluk(subprocess.run(["pdftotext", "-raw", f"{t}/g.pdf", "-"], capture_output=True, text=True).stdout)
+    except FileNotFoundError:
+        return {}, "pdftotext yok (poppler-utils kurulmalı)"
+    sonuc, alinmayan = {}, []
+    for ad, g in aranan.items():
+        (_, tur, sinir), onceki = DOVIZ[ad], max((x for x in seriler[ad] if x < g), default=None)
+        deger, yazan = okunan.get(ad, (None, None))
+        fark = hareket(tur, seriler[ad][onceki], deger) if deger is not None and onceki else None
+        if fark is None:
+            neden = "okunamadı" if onceki else "önceki kapanış yok"
+        elif not g <= (gun or "") < bu.isoformat() or yazan is None and gun != g:
+            neden = f"verinin günü {gun}"
+        elif abs(fark) > sinir * 100 if yazan is None else abs(fark - yazan) > (1.01 if tur == "faiz" else 0.02):
+            neden = f"günlük değişim {fark:.2f} çıkıyor, bültende {yazan}"
+        else:
+            neden = None
+        if neden:
+            alinmayan.append(f"{ad} ({neden})")
+            continue
+        if yazan is None:
+            metin, yon = "", "flat"
+        elif ad == "BIST 100" and abs(fark - yazan) <= 0.01:  # kapanışı yuvarlak yazıldığı için bültenin kendi yüzdesi daha doğrudur
+            metin, yon = "%" + yaz(abs(yazan), 2), "up" if yazan > 0 else "down" if yazan < 0 else "flat"
+        else:
+            metin, yon = degisim(tur, deger, seriler[ad][onceki])
+        seriler[ad][g] = deger
+        sonuc[ad] = {"value": ("%" if tur == "faiz" else "") + yaz(deger, 0 if ad == "BIST 100" else 2), "change": metin, "dir": yon, "tarih": g, "onceki": onceki, "kaynak": "Gedik Günlük Bülten"}
+    return sonuc, "Gedik Günlük Bülten: " + "; ".join(x for x in (", ".join(sonuc), "alınmayan " + ", ".join(alinmayan) if alinmayan else "") if x)
+
+
 def oku():
-    """Sabahın ilk adımı: doviz.com tabloları"""
-    (seriler, getiri, ek), degerler, okunamayan, bitis = ac(), {}, {}, bugun()
+    """Sabahın ilk adımı: doviz.com tabloları. Sayfası açılmayan veya son iş gününün satırı olmayan değer yedekten tamamlanır"""
+    (seriler, getiri, ek), degerler, okunamayan, bitis, yedek = ac(), {}, {}, bugun(), None
+    son_an = time.monotonic() + DOVIZ_SURESI
     with tempfile.TemporaryDirectory() as t:
         for ad, (adres, tur, _) in DOVIZ.items():
             try:
-                if not indir(adres, f"{t}/s"):
+                if not indir(adres, f"{t}/s", max(8, min(60, round(son_an - time.monotonic())))):
                     raise ValueError("sayfa açılmadı")
                 with open(f"{t}/s", encoding="utf-8", errors="replace") as f:
                     yeni = acik_gunler(ad, tablo(f.read(), adres, bitis))
@@ -153,10 +220,15 @@ def oku():
             once, son = sorted(yeni)[-2:]
             metin, yon = degisim(tur, yeni[son], yeni[once])
             degerler[ad] = {"value": ("%" if tur == "faiz" else "") + yaz(yeni[son], 2), "change": metin, "dir": yon, "tarih": son, "onceki": once}
+        aranan = {ad: g for ad in YEDEK if degerler.get(ad, {"tarih": ""})["tarih"] < (g := onceki_gun(bitis, TAKVIM.get(ad, tr_tatili)))}
+        if aranan:
+            bulunan, yedek = yedekten_oku(aranan, seriler, bitis, t)
+            degerler.update(bulunan)
+            okunamayan = {ad: neden for ad, neden in okunamayan.items() if ad not in bulunan}
     if not degerler:
-        bitir("doviz.com okunamadı", okunamayan=okunamayan)
+        bitir("doviz.com okunamadı", okunamayan=okunamayan, yedek=yedek)
     kaydet(seriler, getiri, **ek)
-    bitir(degerler=degerler, okunamayan=okunamayan)
+    bitir(degerler=degerler, okunamayan=okunamayan, yedek=yedek)
 
 
 def paskalya(yil):
@@ -282,11 +354,11 @@ def bultenleri_isle(seriler, getiri, gunler, liste, t):
     return eklenen, uyari
 
 
-def yayinlari_oku(adres, t):
-    if not indir(adres, f"{t}/l"):
+def yayinlari_oku(adres, t, tur=EUROBOND, sure=None):
+    if not indir(adres, f"{t}/l", sure):
         return {}
     with open(f"{t}/l", encoding="utf-8", errors="replace") as f:
-        return bultenler(f.read())
+        return bultenler(f.read(), tur)
 
 
 def eksik_bultenler(seriler, getiri):

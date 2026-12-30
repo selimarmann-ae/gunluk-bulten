@@ -10,7 +10,9 @@ import datetime as dt, html, json, re, subprocess, sys, tempfile, urllib.parse
 LISTELER = [
     "https://gedik.com/analiz/rapor-ve-analizler/yurt-disi-piyasa-rapor-ve-analizleri?categoryName=Eurobond-Fiyat-B%C3%BClteni",
     "https://gedik.com/yurt-disi-piyasa-bultenleri/eurobond-fiyat-bulteni",
+    "https://gedik.com/",  # liste sayfaları bazen günlerce eski kalıyor, son bülten ana sayfada oluyor (30 Aralık 2026)
 ]
+EUROBOND = ("Eurobond Fiyat Bülteni", "eurobond[-_]bulten")  # bültenin sitedeki başlığı ve dosya adı
 TAHVILLER = [  # ad, satır başı, vade, kupon
     ("GDZ Elektrik", "GDZ ELEKTRIK DAGITIM", "15/10/2029", "9.000"),
     ("ADM Elektrik", "ADM ELEKTRIK DAGITIM", "05/02/2031", "9.500"),
@@ -27,18 +29,29 @@ HAZINE = [
 gunluk = []
 
 
-def indir(adres, dosya):
-    r = subprocess.run(["curl", "-sSL", "--retry", "2", "-m", "60", "-o", dosya, "-w", "%{http_code}", adres], capture_output=True, text=True)
+def indir(adres, dosya, sure=None):
+    """sure (saniye) verilirse yanıt vermeyen sayfa yalnız o kadar beklenir"""
+    r = subprocess.run(["curl", "-sSL", "--retry", "2", *(["--retry-max-time", str(sure)] if sure else []), "-m", str(sure or 60), "-o", dosya, "-w", "%{http_code}", adres], capture_output=True, text=True)
     gunluk.append(f"{adres} -> {r.stdout.strip()} {r.stderr.strip()[:160]}".strip())
     return r.returncode == 0 and r.stdout.strip() == "200"
 
 
-def bultenler(metin):
-    """Sayfadaki bülten PDF'leri: {yayın günü, YYYY-AA-GG: adres}"""
-    metin = html.unescape(metin.replace("\\/", "/").replace("\\u002F", "/"))
-    bulunan = {}
-    for m in re.finditer(r"https://cdn\.gedik\.com/[A-Za-z0-9/_.%-]*?/(\d{4})/(\d\d)/(\d\d)/Eurobond_Bulten_[A-Za-z0-9_.%-]*?\.pdf", urllib.parse.unquote(metin)):
-        bulunan["-".join(m.groups())] = m.group(0)
+def bultenler(metin, tur=EUROBOND):
+    """Sayfadaki bülten PDF'leri: {yayın günü, YYYY-AA-GG: adres}. Gün, sitenin kendi başlığından okunur ("Eurobond Fiyat Bülteni - 25.12.2026"), adresten değil: Gedik dosyayı
+    ara sıra başka klasöre koyuyor (25 Aralık 2026), klasördeki tarih bir gün eski olabiliyor (30 Ekim 2026). Başlığı okunamayan dosyada adındaki tarih geçerlidir. Sitenin abonelik istediği dosya alınmaz"""
+    baslik, ad = tur
+    metin = urllib.parse.unquote(html.unescape(metin.replace('\\"', '"').replace("\\/", "/").replace("\\u002F", "/")))
+    abonelik = set(re.findall(r'"pdfUrl":"([^"]+)","subscriptionRequired":true', metin))
+    gun, ay, yil, pdf, bulunan = r"(?P<gun>\d\d)", r"(?P<ay>\d\d)", r"(?P<yil>(?:20)?\d\d)", r"https://cdn\.gedik\.com/[^\s\"'<>\\]*?", {}
+    for desen in (rf'"title":"{baslik}\s*-\s*{gun}\.{ay}\.{yil}\s*"(?:(?!"title":).)*?"pdfUrl":"(?P<adres>{pdf}\.pdf)"',
+                  rf"(?P<adres>{pdf}/{ad}[-_]{gun}[-_]?{ay}[-_]?{yil}(?!\d)[^\s\"'<>\\/]*?\.pdf)"):
+        for m in re.finditer(desen, metin, re.S | re.I):
+            try:
+                tarih = dt.date(2000 + int(m["yil"]) % 100, int(m["ay"]), int(m["gun"])).isoformat()
+            except ValueError:
+                continue
+            if m["adres"] not in abonelik and m["adres"] not in bulunan.values():
+                bulunan.setdefault(tarih, m["adres"])
     return bulunan
 
 
@@ -110,7 +123,7 @@ def main():
     if len(sys.argv) > 1:
         bitir(fiyatlar=fiyatlar(open(sys.argv[1], encoding="utf-8").read()))
     sys.dont_write_bytecode = True
-    from gecmis import fiyat_gunu  # takvimler gecmis.py'de; o da bu dosyayı kullandığı için burada çağrılır
+    from gecmis import bugun, fiyat_gunu  # takvimler gecmis.py'de; o da bu dosyayı kullandığı için burada çağrılır
     with tempfile.TemporaryDirectory() as t:
         hepsi = {}
         for i, adres in enumerate(LISTELER):
@@ -120,7 +133,7 @@ def main():
                 hepsi.update(b)
         if not hepsi:
             bitir("Bülten listesi okunamadı")
-        for tarih in sorted(hepsi, reverse=True)[:2]:
+        for tarih in sorted((x for x in hepsi if x <= bugun().isoformat()), reverse=True)[:2]:  # akşamdan yüklenen yarının bülteni sabahı bekler
             if not indir(hepsi[tarih], f"{t}/b.pdf"):
                 continue
             okumalar = []
