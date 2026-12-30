@@ -438,15 +438,15 @@ details li span:first-child{color:var(--ikincil)}
 <script>
 const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],GUNLER=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
 const SAAT=3600000,GUN=24*SAAT,ist=t=>new Date(t+3*SAAT); // İstanbul: UTC+3
-const DOVIZ="Kaynak: doviz.com, gün sonu değerleri.";
+const DOVIZ="Kaynak: doviz.com, gün sonu değerleri.",YEDEKLI=DOVIZ+" Orada bulunamadığı gün Gedik Yatırım'ın Günlük Bülteni.";
 // tur: "puan" fark, "bp" baz puan, "yuzde" yüzde. enAz: grafikte dikey eksenin en küçük aralığı (küçük oynamalar büyük görünmesin)
 // notr: faiz, risk, dolar/TL, Brent ve altın. Yükselmesi "iyi" olmadığı için yeşil ve kırmızı kullanmaz, yönü ok söyler (widget-kodu.js içindeki NOTR ile aynı)
 const BILGI={
  "GDZ Elektrik":{ac:"Eurobond, Ekim 2029, %9 kupon",tur:"puan",hane:3,enAz:3},"ADM Elektrik":{ac:"Eurobond, Şubat 2031, %9,5 kupon",tur:"puan",hane:3,enAz:3},"Aydem Yen.":{ac:"Eurobond, Eylül 2030, %9,875 kupon",tur:"puan",hane:3,enAz:3},
- "TLREF":{kisa:"Gecelik referans",ac:"Türk lirası gecelik referans faiz oranı",tur:"bp",kat:100,hane:2,on:"%",enAz:.6,notr:true,kaynak:DOVIZ},"USD 5Y":{kisa:"ABD Hazinesi",ac:"ABD Hazine tahvili, 5 yıl",tur:"bp",kat:100,hane:2,on:"%",enAz:.12,notr:true,kaynak:DOVIZ},
- "TL 2Y":{kisa:"Devlet tahvili",ac:"Devlet tahvili, 2 yıl",tur:"bp",kat:100,hane:2,on:"%",enAz:.6,notr:true,kaynak:DOVIZ},"TL 10Y":{kisa:"Devlet tahvili",ac:"Devlet tahvili, 10 yıl",tur:"bp",kat:100,hane:2,on:"%",enAz:.6,notr:true,kaynak:DOVIZ+" İşlem görmediği günler tabloda yok."},
+ "TLREF":{kisa:"Gecelik referans",ac:"Türk lirası gecelik referans faiz oranı",tur:"bp",kat:100,hane:2,on:"%",enAz:.6,notr:true,kaynak:DOVIZ},"USD 5Y":{kisa:"ABD Hazinesi",ac:"ABD Hazine tahvili, 5 yıl",tur:"bp",kat:100,hane:2,on:"%",enAz:.12,notr:true,kaynak:YEDEKLI},
+ "TL 2Y":{kisa:"Devlet tahvili",ac:"Devlet tahvili, 2 yıl",tur:"bp",kat:100,hane:2,on:"%",enAz:.6,notr:true,kaynak:YEDEKLI},"TL 10Y":{kisa:"Devlet tahvili",ac:"Devlet tahvili, 10 yıl",tur:"bp",kat:100,hane:2,on:"%",enAz:.6,notr:true,kaynak:YEDEKLI+" İşlem görmediği günler tabloda yok."},
  "CDS":{kisa:"Türkiye, 5 yıl",ac:"Türkiye 5 yıllık risk primi, baz puan",tur:"bp",kat:1,hane:1,enAz:10,notr:true,kaynak:"Kaynak: BMD Araştırma günlük notu (hibya.com). 18 Aralık 2026 ve öncesi Investing.com."},
- "BIST 100":{ac:"Borsa İstanbul",tur:"yuzde",hane:0,oran:.02,kaynak:DOVIZ},"S&P 500":{ac:"ABD borsası",tur:"yuzde",hane:0,oran:.02,kaynak:"Kaynak: Investing.com, gün sonu değerleri."},"USD/TRY":{ac:"Serbest piyasa",tur:"yuzde",hane:2,oran:.012,notr:true,kaynak:DOVIZ},
+ "BIST 100":{ac:"Borsa İstanbul",tur:"yuzde",hane:0,oran:.02,kaynak:YEDEKLI},"S&P 500":{ac:"ABD borsası",tur:"yuzde",hane:0,oran:.02,kaynak:"Kaynak: Associated Press (AP) günlük kapanış haberi. 29 Aralık 2026 ve öncesi Investing.com."},"USD/TRY":{ac:"Serbest piyasa",tur:"yuzde",hane:2,oran:.012,notr:true,kaynak:YEDEKLI},
  "Brent":{ac:"Dolar, varil",tur:"yuzde",hane:2,oran:.03,notr:true,kaynak:"ICE Brent, en yakın vadeli kontrat. Kontrat ay sonunda değişir, o gün çizgide basamak olabilir. Kaynak: basın haberleri."},"Altın":{ac:"Dolar, ons",tur:"yuzde",hane:2,oran:.02,notr:true,kaynak:DOVIZ}};
 const TAHVIL_KAYNAK="Alış fiyatı, yatırımcının tahvili satın alırken ödediği fiyattır (ask). Kaynak: Gedik Yatırım Eurobond Fiyat Bülteni.",RENK=["var(--seri1)","var(--seri2)","var(--seri3)"];
 const GETIRI=" getirisi"; // "GDZ Elektrik getirisi": aynı tahvilin yıllık alış getirisi, gecmis.json'un "getiriler" bölümünden
