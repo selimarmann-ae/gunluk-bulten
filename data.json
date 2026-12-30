@@ -1,19 +1,19 @@
 {
- "at": "2026-12-30T08:39:32Z",
+ "at": "2026-12-30T13:40:14Z",
  "gun": "2026-12-29",
- "bultenGunu": "2026-12-24",
+ "bultenGunu": "2026-12-29",
  "bonds": [
   {
    "name": "GDZ Elektrik",
-   "price": "74,236"
+   "price": "74,217"
   },
   {
    "name": "ADM Elektrik",
-   "price": "80,269"
+   "price": "80,312"
   },
   {
    "name": "Aydem Yen.",
-   "price": "91,357"
+   "price": "91,464"
   }
  ],
  "rates": [
@@ -65,13 +65,33 @@
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
+   "title": "Emisyon cezası: +%27,83",
+   "note": "1 Ocak'ta başlıyor. Rapor vermeyene 0,8-8 mn TL. ETS'de iki katı, pilot dönem %80 az",
+   "url": "https://www.enerjigunlugu.net/emisyon-raporu-cezasi-8-milyon-liraya-cikiyor-71213h.htm"
+  },
+  {
+   "title": "Ziraat: 2 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
+   "title": "Fırat EDAŞ: 5,6 mlr TL",
+   "note": "Kış dönemi şebeke ve teknoloji yatırımı. 43 bin yeni direk dikildi",
+   "url": "https://www.enerjigunlugu.net/firat-edas-kis-donemi-yatirimlarini-6-milyar-tl-uzerine-cikardi-71215h.htm"
+  },
+  {
+   "title": "SASA: 500 mn $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
    "title": "Aksa: Gabon'da 123 MW",
    "note": "İki santral ticari üretime geçti. Ek 80 MW ile hedef 2028 sonunda toplam 225 MW",
    "url": "https://www.enerjigunlugu.net/aksanin-gabon-santrallerinde-ticari-uretim-basladi-71197h.htm"
   },
   {
-   "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "title": "Birleşim G.: 13,7 mn TL ceza",
+   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
@@ -80,24 +100,9 @@
    "url": "https://www.enerjigunlugu.net/bakanlik-r26-balikesir-2-res-calismalarina-basladi-71207h.htm"
   },
   {
-   "title": "SASA: 500 mn $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
-  },
-  {
    "title": "Şarj tüketimi %79,6 arttı",
    "note": "Kasımda 90.318 MWh, EPDK verisi. Araç sayısı yıllık %48 artışla 520.918 oldu",
    "url": "https://www.enerjigunlugu.net/sarj-istasyonlarinda-tuketim-yuzde-80-artti-71193h.htm"
-  },
-  {
-   "title": "Birleşim G.: 13,7 mn TL ceza",
-   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
-  },
-  {
-   "title": "Kömür talebi rekora gidiyor",
-   "note": "IEA 2026'da 8,9 mlr ton bekliyor. Türkiye'de talep %7 düşüşle 112 mn tona inecek",
-   "url": "https://www.enerjigunlugu.net/iea-kuresel-komur-talebi-bu-yil-rekor-seviyeye-ulasacak-71196h.htm"
   }
  ],
  "markets": [
