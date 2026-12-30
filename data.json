@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T06:41:46Z",
+ "at": "2026-12-30T07:40:28Z",
  "gun": "2026-12-29",
  "bultenGunu": "2026-12-24",
  "bonds": [
@@ -42,13 +42,18 @@
    "dir": "down"
   },
   {
-   "name": "CDS",
-   "value": "–",
+   "name": "CDS 29.12",
+   "value": "279",
    "change": "",
    "dir": "flat"
   }
  ],
  "news": [
+  {
+   "title": "Verimlilik cezası: +%27,83",
+   "note": "1 Ocak'ta başlıyor. Enerji Verimliliği Kanunu cezaları, yeniden değerleme kadar arttı",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261230-8.htm"
+  },
   {
    "title": "YEKA: 2.285 MW sözleşme",
    "note": "18 projede imza atıldı, 29 Aralık. Güneş 785, rüzgâr 1.500 MW; katkı payı 113,4 mn €",
