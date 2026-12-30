@@ -319,6 +319,32 @@ def sina():
     s["USD/TRY"][gunler[-1]] = 50.0749  # listede yine %0,15 yazar
     bak("USD/TRY %0,1498: listede %0,15 yazsa da çıkmaz", kisa(G.alertleri_hesapla(d, s, ESIK)), ([], []))
 
+    print("USD/TRY: hafta sonu ve tatil öncesi kapanış birkaç günün artışını taşır")
+    for once, son, beklenen, neden in (
+            ("2026-12-15", "2026-12-16", 1, "olağan gün"), ("2026-12-17", "2026-12-18", 3, "cuma"), ("2026-12-18", "2026-12-21", 1, "pazartesi"),
+            ("2026-11-24", "2026-11-25", 2, "Şükran Günü'nden önceki çarşamba"), ("2026-12-23", "2026-12-24", 4, "Noel cumaya gelince perşembe"), ("2026-12-24", "2026-12-25", 1, "Noel günü"),
+            ("2026-12-30", "2026-12-31", 4, "yılbaşı cumaya gelince perşembe"), ("2026-12-31", "2027-01-01", 1, "yılbaşı günü"), ("2027-03-05", "2027-03-08", 4, "Ramazan Bayramı'ndan önceki pazartesi"),
+            ("2027-06-17", "2027-06-18", 3, "cumartesiye gelen ABD tatili cumaya alınmaz"), ("2027-07-01", "2027-07-02", 4, "pazara gelen ABD tatilinde pazartesi kapalı"),
+            ("2027-10-07", "2027-10-08", 4, "Columbus Day'den önceki cuma"), ("2027-03-25", "2027-03-26", 3, "Kutsal Cuma'da ABD bankaları açık"), ("2027-01-13", "2027-01-14", 1, "kışın perşembe"),
+            ("2027-06-09", "2027-06-10", 3, "ABD yaz saatinde perşembe"), ("2026-03-04", "2026-03-05", 1, "yaz saatinden önceki son perşembe"), ("2026-03-11", "2026-03-12", 3, "yaz saatindeki ilk perşembe"),
+            ("2026-10-28", "2026-10-29", 3, "yaz saatindeki son perşembe"), ("2026-11-04", "2026-11-05", 1, "yaz saati bitince ilk perşembe")):
+        bak(f"{son}, {neden}: {beklenen} gün", G.tasidigi_gun(once, son), beklenen)
+    usd = lambda a: [(x["tur"], x["esik"]) for x in a["liste"] if x["metrik"] == "USD/TRY"]
+    for bu, ad, f, beklenen in ((dt.date(2026, 12, 21), "cuma", 0.29, []), (dt.date(2026, 12, 21), "cuma", 0.30, [("red", 0.3)]), (dt.date(2026, 12, 21), "cuma", -0.05, [("green", -0.05)]),
+                                (dt.date(2026, 12, 25), "Noel öncesi", 0.37, []), (dt.date(2026, 12, 25), "Noel öncesi", 0.38, [("red", 0.375)]), (dt.date(2026, 12, 22), "pazartesi", 0.16, [("red", 0.15)])):
+        bak(f"{ad} kapanışı {f}: {beklenen or 'çıkmaz'}", usd(hesapla({"USD/TRY": f}, bu)), beklenen)
+    # Eski kuralın boş yere red verdiği gerçek kapanışlar (doviz.com). Son ikisi yaz perşembesi. En sondaki 14 Eylül pazartesisi olağan gün sayılır, red kalır
+    for once, a, son, b, beklenen in (("2026-11-26", 50.6653, "2026-11-27", 50.7674, []), ("2026-12-03", 50.8786, "2026-12-04", 50.9836, []), ("2026-12-10", 51.0972, "2026-12-11", 51.2017, []),
+                                      ("2026-12-17", 51.3017, "2026-12-18", 51.4176, []), ("2026-12-23", 51.4837, "2026-12-24", 51.6148, []), ("2026-09-16", 48.6528, "2026-09-17", 48.7307, []),
+                                      ("2026-10-21", 49.5590, "2026-10-22", 49.6507, []), ("2026-09-11", 48.5250, "2026-09-14", 48.6190, [("red", 0.15)])):
+        bu = dt.date.fromisoformat(son) + dt.timedelta(1 if dt.date.fromisoformat(son).weekday() < 4 else 3)
+        d, s, _ = ornek(SAKIN, bu)
+        s["USD/TRY"] = {**{g: v for g, v in s["USD/TRY"].items() if g < once}, once: a, son: b}
+        metin, yon = G.degisim("piyasa", b, a)
+        next(x for x in d["markets"] if x["name"] == "USD/TRY").update(value=G.yaz(b, 2), change=metin, dir=yon)
+        sonuc = G.alertleri_hesapla(d, s, ESIK)
+        bak(f"{son} gerçek kapanışı ({metin}): {beklenen or 'çıkmaz'}", (usd(sonuc), "USD/TRY" in [x["metrik"] for x in sonuc["kontrolsuz"]]), (beklenen, False))
+
     print("Eksik ve eski veri")
     d, s, _ = ornek({**SAKIN, "TL 2Y": 304}, gun, sil={"TL 2Y": 1})
     gunler = sorted(s["TL 2Y"])
