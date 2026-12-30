@@ -579,7 +579,7 @@ const alertOf=ad=>alertler.find(a=>a.metrik===ad);
 const goster_=s=>getiriVar&&kip.k?{...s,ad:s.ad+GETIRI,w:s.wG,guncel:true,deger:s.getiri,gosterilen:s.gosterilen+GETIRI}:s;
 function yazilar(){
  satirlar.forEach(s=>{if(!s.w)return;const g=s.tahvil?goster_(s):s;if(s.tahvil){const u=g===s&&alertOf(s.ad);s.b.className="sayi"+(u?" etiket "+u.tur:"");akit(s.b,g.deger);if(g.deger==="–")return s.fark.replaceChildren()}
-  if(!g.guncel)return s.fark.replaceChildren();
+  if(!g.guncel){s.fark.replaceChildren();return s.renk?.()} // günün değeri boş olsa da geçmişin çizgisi ve dolgusu renklenir
   const k=donemK(g.w),w=g.w[k],f=fark(g.ad,w[0].v,w.at(-1).v);farkYaz(s.fark,g.ad,f,(s.tahvil?DONEMDE:DONEMI)[k]+" ","",s.tahvil);s.renk?.()});
  kiyaslar.forEach(s=>{const k=donemK(s.w),w=s.w[k];farkYaz(s.fark,s.ad,fark(s.ad,w[0].v,w.at(-1).v),DONEMDE[k]+" ")});
  document.querySelectorAll(".kapanis").forEach(e=>{const ul=e.closest("section").querySelector("ul"),kisa=satirlar.some(s=>s.w&&s.w.length<=donem.k&&ul.contains(s.dugme));e.textContent=(kapanis?kapanis+" kapanışı":"")+(kisa?", grafik 1 ay":"")}); // 3 Ay seçiliyken geçmişi yetmeyenler
