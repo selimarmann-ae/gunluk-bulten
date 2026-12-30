@@ -209,6 +209,21 @@ def tahvil_tatili(g):
     return ice_tatili(g) or g == paskalya(g.year) + dt.timedelta(1) or g.month == 12 and g.day in noel
 
 
+def brent_son_gunu(yil, ay):
+    """O ay biten Brent kontratının son işlem günü, ICE'nin kuralıyla: ayın son iş günü, yılbaşından önceki iş gününe denk gelirse bir önceki iş günü.
+    İngiltere'nin resmî tatilleri iş günü sayılmaz; ay sonuna mayıs ve ağustosun son pazartesisi de gelebilir"""
+    kapali = lambda g: tahvil_tatili(g) or g.month in (5, 8) and g.weekday() == 0 and g.day > 24
+    son = onceki_gun(dt.date(yil + ay // 12, ay % 12 + 1, 1), kapali)
+    return onceki_gun(dt.date.fromisoformat(son), kapali) if ay == 12 else son
+
+
+def kontrat_degisti(once, bitis):
+    """İki kapanış arasında en yakın Brent kontratı bitti mi? Bittiyse fark, fiyat hareketi değil iki kontratın farkı da olabilir (29 Aralık 2026'da 2,19 dolar).
+    Son işlem günü iki uçta da sayılır: o günün kapanışı hangi kontrattan yazıldı, belli değildir"""
+    b = dt.date.fromisoformat(bitis)
+    return any(once <= brent_son_gunu(g.year, g.month) <= bitis for g in (b, b.replace(day=1) - dt.timedelta(1)))
+
+
 def altin_tatili(g):
     """Altının işlem görmediği iş günleri: yılbaşı ve Noel"""
     return (g.month, g.day) in ((1, 1), (12, 25))
@@ -518,7 +533,7 @@ def hafta_ozeti(seriler, getiri, bu):
     hareketler, tahviller = [], []
     for ad in [x for x in SIRA if x not in TAHVIL]:
         s, tur, uc = seriler[ad], cumle_turu(ad), hafta_uclari(seriler[ad], ilk, son)
-        if not uc:
+        if not uc or ad == "Brent" and kontrat_degisti(*uc):  # iki ayrı kontratın kapanışı karşılaştırılmaz
             continue
         gunler = [g for g in sorted(s) if g <= uc[1]]
         fark = hareket(tur, s[uc[0]], s[uc[1]])

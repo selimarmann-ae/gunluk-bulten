@@ -381,6 +381,12 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("kendi olağan haftasına göre en büyük üç hareket", [(x["ad"], x["fark"], x["yon"]) for x in o["hareketler"]], [("CDS", "40 bp", "up"), ("Brent", "%7,00", "down"), ("TL 2Y", "31 bp", "up")])
     bak("tahviller ayrı yazılır: fiyat, getiri, TR Hazine farkı", [(x["ad"], x["fiyat"], x["getiri"], x["hazine"]) for x in o["tahviller"]][0], ("GDZ Elektrik", -1.25, 0.25, 0.25))
     bak("hiçbiri oynamadıysa hareket yazılmaz", haftalik({})["hareketler"], [])
+    bak("Brent kontratının son günü: ay sonu, İngiltere tatili, yılbaşı", [G.brent_son_gunu(*x) for x in ((2026, 11), (2027, 1), (2026, 8), (2027, 5), (2026, 12), (2027, 12), (2028, 12))],
+        ["2026-11-30", "2027-01-29", "2026-08-28", "2027-05-28", "2026-12-30", "2027-12-30", "2028-12-28"])
+    bak("Brent kontratının değiştiği hafta", [G.kontrat_degisti(*x) for x in (("2026-12-18", "2026-12-24"), ("2026-12-24", "2026-12-31"), ("2026-12-31", "2027-01-08"), ("2027-01-22", "2027-01-29"), ("2027-01-29", "2027-02-05"), ("2027-02-05", "2027-02-12"))],
+        [False, True, False, True, True, False])
+    brent = lambda bu, **s: [x["ad"] for x in G.hafta_ozeti({ad: {} for ad in G.SIRA} | {"Brent": {g.replace("_", "-")[1:]: v for g, v in s.items()}}, {ad: {} for ad in [*G.TAHVIL, *G.KIYAS.values()]}, bu)["hareketler"]]
+    bak("kontratın değiştiği haftada Brent karşılaştırılmaz", (brent(pzt, _2026_12_18=84.0, _2026_12_24=90.8), brent(dt.date(2027, 1, 4), _2026_12_24=90.8, _2026_12_31=86.6)), (["Brent"], []))
     s2, g2 = {ad: {} for ad in G.SIRA} | {"GDZ Elektrik": {"2026-12-18": 80.0, "2026-12-24": 79.0}}, {ad: {"2026-12-17": 15.0, "2026-12-24": 16.0} for ad in [*G.TAHVIL, *G.KIYAS.values()]}
     bak("getirisi aynı iki güne ait değilse boş kalır", G.hafta_ozeti(s2, g2, pzt)["tahviller"][0], {"ad": "GDZ Elektrik", "gun": "2026-12-24", "fiyat": -1.0, "getiri": None, "hazine": None})
     bak("salı özet hesaplanmaz, kayıttaki silinmez", G.hafta_tazele({"ilk": "a"}, G.hafta_ozeti({}, {}, dt.date(2026, 12, 29))), {"ilk": "a"})
