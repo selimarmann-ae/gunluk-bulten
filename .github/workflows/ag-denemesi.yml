@@ -1,0 +1,28 @@
+# GEÇİCİ: Gedik ve doviz.com GitHub makinelerinden okunabiliyor mu? Sitenin kendi programlarıyla ölçer, siteye ve repoya hiçbir şey yazmaz.
+# Yalnız devamlilik-dene dalında, yalnız aşağıdaki iki dosya değişince çalışır. Deneme bitince dalla birlikte silinecek.
+name: Ağ denemesi (geçici)
+on:
+  push:
+    branches: [devamlilik-dene]
+    paths: [.github/workflows/ag-denemesi.yml, araclar/ag-dene.py]
+permissions: {}
+concurrency: ag-denemesi
+jobs:
+  olc:
+    name: Makine ${{ matrix.makine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # kaynakları aynı anda yormamak için makineler sırayla çalışır, her biri yeni bir makinedir
+      matrix:
+        makine: [1, 2, 3, 4, 5]
+    steps:
+      - name: Programları kur ve main'in güncel halini al
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null
+          git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" repo
+          git -C repo fetch -q --depth 1 origin "$GITHUB_SHA"
+          git -C repo show "$GITHUB_SHA:araclar/ag-dene.py" > ag-dene.py
+      - name: Ölç
+        run: python3 ag-dene.py repo "${{ matrix.makine }}"
