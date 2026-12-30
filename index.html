@@ -677,7 +677,7 @@ function haber(n,noktali=true){
  const a=el(url?"a":"div","haber",kaynakSimgesi(haberTuru(n)),el("span","",el("strong","",baslik),yaz(n.note)?el("span","hnot",yaz(n.note).replace(/(\d) (?=mn|mlr|[$€]|TL|yıl|\p{Lu}\p{Ll}+$)/gu,"$1\u00a0")):null,url?el("span","gizli",". Kaynak: "+kaynakAdi(n,yer)):null),noktali?nokta:null);
  if(url){a.href=url;a.rel="noopener noreferrer"}return el("li","",a)}
 function haberleriYaz(l,gun){
- const kart=$("#haberler .kart"),li=l.map(haber),ILK=l.length>5?4:l.length;haberGunu=gun;
+ const kart=$("#haberler .kart"),li=l.map(n=>haber(n)),ILK=l.length>5?4:l.length;haberGunu=gun;
  const turler=l.map(haberTuru);$("#kaynaklar").replaceChildren(...Object.keys(KAYNAK).filter(t=>t&&turler.includes(t)).map(t=>el("span","",kaynakSimgesi(t),KAYNAK[t][0])));
  if(!l.length)return kart.replaceChildren(el("p","bos","Bugün yeni haber yok."));
  const dugme=el("button","haberDugme",el("span"),el("span","yeniler",el("span","yeni"),el("span")),cz("svg",{viewBox:"0 0 14 14","aria-hidden":"true"},cz("path",{d:"M2 4.5l5 5 5-5"}))),kalan=el("div","acilir",el("ul","",...li.slice(ILK)));
