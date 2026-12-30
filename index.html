@@ -67,6 +67,7 @@ h1 span{display:block;color:var(--ikincil)}
 @container (max-width:22.5em){.paylas.kopya{padding:0}.paylas.kopya span{display:none}}
 header .not{margin-top:.5rem;font-size:.882rem;text-wrap:balance} /* iki satıra inince tek sözcük alta düşmesin */
 .cumle{max-width:38rem;margin-top:.5rem;font-size:1.294rem;line-height:1.28;font-weight:600;letter-spacing:-.016em;text-wrap:pretty}
+.cumle span{display:inline-block} /* satıra sığan parça bölünmez; çok büyük yazıda sığmayan kendi içinde bölünür, telefon çevrilince de taşmaz */
 /* Alert şeridi, sayfanın en üstünde: önce toplam ve dağılım, altında değerler. Red ve green yalnız renkle ayrılmaz, yazı ve işaret de vardır */
 .alert{margin:0 -.25rem 1rem;padding:.75rem .875rem;border-radius:1rem;font-size:1rem}
 .alert.red{background:var(--red-zemin)}.alert.green{background:var(--green-zemin)}
@@ -659,8 +660,7 @@ function goster(d){
  cizilecek.clear();gozcu.disconnect();tahvilG?.kapat();tahvilG=null;satirlar=[];
  $("#gun").textContent=z.getUTCDate()+" "+AYLAR[z.getUTCMonth()]+" "+GUNLER[z.getUTCDay()];
  const c=gecmis?.cumle?.at===d.at?gecmis.cumle:{},not=yaz(c.not); // cümle yalnız ait olduğu bültenle birlikte gösterilir
- $("#cumle").textContent=yaz(c.metin).replace(/ (?=%|puan|baz |yükseldi|düştü|100 |500 )/g,"\u00a0");$("#cumle").hidden=!yaz(c.metin);
- if($("#cumle").scrollWidth>$("#cumle").clientWidth)$("#cumle").textContent=yaz(c.metin); // çok büyük puntoda her yerden bölünebilir
+ $("#cumle").replaceChildren(...yaz(c.metin).split(/ (?!%|puan|baz |yükseldi|düştü|100 |500 )/).flatMap((x,i)=>[i?" ":"",x.includes(" ")?el("span","",x):x]));$("#cumle").hidden=!yaz(c.metin); // değer ile fiili ayrılmaz
  const alertNotu=alertYaz(d,eski);$("#saat").textContent="Son güncelleme "+iki(z.getUTCHours())+":"+iki(z.getUTCMinutes())+[not,alertNotu].filter(Boolean).map((x,i)=>(i?" ":". ")+x).join("");tarihleriYaz();
  $(".uyari")?.remove();if(eski)$("header").append(el("p","uyari",uyariSimgesi(),"Bugünün bülteni henüz gelmedi, son bülten gösteriliyor."));
  const varMi=adlar.length>0&&adlar.every(pencereler),bg=gecmis?gecmis.gunler.indexOf(d.bultenGunu):-1,getiriler=adlar.map(ad=>gecmis?.seriler[ad+GETIRI]?.[bg]);
