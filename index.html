@@ -92,6 +92,7 @@ header .not{margin-top:.5rem;font-size:.8125rem;text-wrap:balance} /* üstündek
 /* Alert şeridi, sayfanın en üstünde: önce toplam ve dağılım, altında değerler. Red ve green yalnız renkle ayrılmaz, yazı ve işaret de vardır */
 .alert{margin:0 -.25rem 1rem;padding:.75rem .875rem;border-radius:var(--kose);font-size:1rem}
 .alert.red{background:var(--red-zemin)}.alert.green{background:var(--green-zemin)}
+@media (prefers-color-scheme:light){.alert{--dusus:#C90013;--artis:#1B7231;--ikincil:#636366}} /* renkli zemin kontrastı düşürür: aynı renklerin bir ton koyusu, hepsi en az 4,5:1 */
 .alert svg{flex:none;width:1rem;height:1rem;fill:currentColor}
 .alert p{display:flex;flex-wrap:wrap;align-items:center;gap:0 .3125rem}
 .alert p svg{color:var(--dusus)}.alert.green p svg{color:var(--artis)}
@@ -393,7 +394,7 @@ details li span:first-child{color:var(--ikincil)}
  :root{--ikincil:var(--yazi);--cizgi:rgb(60 60 67/.7);--soluk:rgb(60 60 67/.8);--izgara:var(--cizgi)}
  .secici,.donem .secici{background:var(--cam-dolu);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--yazi)}
  .secici i{box-shadow:0 0 0 1.5px var(--yazi)}.secici span{opacity:1}
- .kapsul{box-shadow:0 0 0 1px var(--yazi)}.grafik .izgara{stroke-opacity:.5}
+ .kapsul{box-shadow:0 0 0 1px var(--yazi)}.grafik .izgara{stroke-opacity:.5}.alert{--ikincil:var(--yazi)}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--soluk:rgb(235 235 245/.7)}}
 /* Saydamlığı azalt: cam yerine dolu kanal; topuzla arasındaki fark açık ve koyu temada korunur */

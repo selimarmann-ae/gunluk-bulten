@@ -64,7 +64,8 @@ const kopyala=async()=>{
  catch(e){await navigator.clipboard.writeText(await inen)} // sözle yazmayı bilmeyen tarayıcı
 };
 const onay='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.4l2.9 2.9 5.9-6.4"/></svg>Kopyalandı';
-d.onclick=async()=>{try{await kopyala();d.innerHTML=onay;setTimeout(()=>d.textContent="Kodu kopyala",2500)}catch(e){d.textContent="Kodu kopyala";location.href="telefon-kodu.js"}}; // kod inmediyse veya kopyalanamadıysa dosyanın kendisi açılır
+let sayac; // art arda basınca önceki basışın sayacı yeni onayı erken silmesin
+d.onclick=async()=>{clearTimeout(sayac);try{await kopyala();clearTimeout(sayac);d.innerHTML=onay;sayac=setTimeout(()=>d.textContent="Kodu kopyala",2500)}catch(e){d.textContent="Kodu kopyala";location.href="telefon-kodu.js"}}; // kod inmediyse veya kopyalanamadıysa dosyanın kendisi açılır
 document.addEventListener("touchstart",()=>{},{passive:true});
 </script>
 </body></html>
