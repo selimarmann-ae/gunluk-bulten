@@ -10,33 +10,42 @@
 <style>
 @font-face{font-family:Inter;src:url(yazi/inter-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
 @font-face{font-family:Inter;src:url(yazi/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+2000-206F}
-:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--mavi:#0066CC;--mavi-basili:#0055AA;--no:rgb(118 118 128/.14)}
-@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--mavi:#0071E3;--mavi-basili:#005EBD;--no:rgb(120 120 128/.32)}}
+:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--mavi:#0066CC;--mavi-basili:#0055AA;--vurgu:#0066CC;--no:rgb(0 122 255/.12);--no-yazi:#0062CE;--ease-out:cubic-bezier(0.23,1,0.32,1)}
+@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--mavi:#0071E3;--mavi-basili:#005EBD;--vurgu:#2997FF;--no:rgb(10 132 255/.24);--no-yazi:#6CB8FF}}
 *{box-sizing:border-box;margin:0}
 html{font-size:106.25%;-webkit-text-size-adjust:100%}
 @media (hover:none) and (pointer:coarse){@supports (font:-apple-system-body){html{font:-apple-system-body}}}
-body{background:var(--zemin);color:var(--yazi);font:400 1rem/1.4 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:34rem;margin:0 auto;padding:max(2rem,env(safe-area-inset-top)) 1rem max(3rem,env(safe-area-inset-bottom))}
+body{background:var(--zemin);color:var(--yazi);font:400 1rem/1.4 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+main{max-width:34rem;margin:0 auto;padding:max(.75rem,env(safe-area-inset-top)) 1rem max(3rem,env(safe-area-inset-bottom))}
+.geri{display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;margin-bottom:.375rem;padding:0 .5rem 0 .25rem;border-radius:.625rem;color:var(--vurgu);text-decoration:none;transition:opacity .15s var(--ease-out)}
+.geri svg{flex:none;width:.625rem;height:1.0625rem;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.geri:active{opacity:.55}
 h1{padding:0 .25rem;font-size:2rem;line-height:1.16;font-weight:700;letter-spacing:-.022em}
 .giris{padding:.5rem .25rem 1.25rem;color:var(--ikincil)}
 ol{list-style:none;padding:0;border-radius:1.375rem;background:var(--kart);counter-reset:adim;overflow:hidden}
 li{position:relative;padding:.875rem 1rem .875rem 3.375rem;counter-increment:adim}
-li::before{content:counter(adim);position:absolute;top:.8125rem;left:1rem;display:grid;place-items:center;width:1.625rem;height:1.625rem;border-radius:50%;background:var(--no);font-size:.882rem;font-weight:600}
+li::before{content:counter(adim);position:absolute;top:.8125rem;left:1rem;display:grid;place-items:center;width:1.625rem;height:1.625rem;border-radius:50%;background:var(--no);color:var(--no-yazi);font-size:.882rem;font-weight:600}
+.dugmeli{padding-block:.625rem}.dugmeli::before{top:1.3125rem} /* adım yalnız düğmeden oluşur, numara düğmenin ortasına gelir */
 li+li::after{content:"";position:absolute;top:0;left:3.375rem;right:0;height:1px;background:var(--cizgi);transform:scaleY(.5);transform-origin:top}
 strong{font-weight:600}
-button{display:block;width:100%;min-height:3rem;margin-top:.75rem;padding:.75rem 1rem;border:0;border-radius:99rem;background:var(--mavi);color:#FFF;font:600 1rem/1.2 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;cursor:pointer;transition:transform .1s ease-out,background .15s ease-out}
+button{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:3rem;padding:.75rem 1rem;border:0;border-radius:99rem;background:var(--mavi);color:#FFF;font:600 1rem/1.2 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;cursor:pointer;transition:transform .15s var(--ease-out),background .15s var(--ease-out)}
 button:active{transform:scale(.97);background:var(--mavi-basili)}
-button:focus-visible{outline:3px solid var(--mavi);outline-offset:3px}
+button svg{flex:none;width:1.25rem;height:1.25rem}button circle{fill:#FFF}button path{fill:none;stroke:#1F7A36;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round} /* mavi üstünde yeşil okunmaz, onay beyaz dairenin içinde durur */
+button:focus-visible,.geri:focus-visible{outline:3px solid var(--vurgu);outline-offset:3px}.geri:focus-visible{outline-offset:-2px}
 .not{padding:1rem .25rem 0;font-size:.882rem;color:var(--ikincil)}
-@media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+@supports (corner-shape:squircle){ol{border-radius:2.2rem;corner-shape:squircle}} /* index.html'deki kartlarla aynı */
+@media (prefers-contrast:more){:root{--ikincil:var(--yazi);--cizgi:rgb(60 60 67/.7);--mavi:#0050A0;--mavi-basili:#003F80;--vurgu:#0050A0;--no-yazi:#0050A0}li::before{box-shadow:0 0 0 1px var(--no-yazi)}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--mavi:#0058B0;--mavi-basili:#004890;--vurgu:#7CC0FF;--no-yazi:#A8D5FF}}
+@media (prefers-reduced-motion:reduce){button,.geri{transition:none}button:active{transform:none}}
 </style>
 </head>
 <body><main>
+<a class="geri" href="./"><svg viewBox="0 0 10 17" aria-hidden="true"><path d="M8.5 1.5l-7 7 7 7"/></svg>Günlük Bülten</a>
 <h1>Widget kurulumu</h1>
 <p class="giris">Bir kez yapılır, birkaç dakika sürer.</p>
 <ol>
 <li>App Store'dan ücretsiz <strong>Scriptable</strong> uygulamasını indir.</li>
-<li>Kodu kopyala.<button id="kopyala" type="button" aria-live="polite">Kodu kopyala</button></li>
+<li class="dugmeli"><button id="kopyala" type="button" aria-live="polite">Kodu kopyala</button></li>
 <li>Scriptable'ı aç, sağ üstteki <strong>+</strong> işaretine bas ve kodu yapıştır.</li>
 <li>Üstteki ada dokunup <strong>Günlük Bülten</strong> yaz. Sağ alttaki oynat düğmesine bas, bülten görünmeli. Sonra <strong>Done</strong>'a bas.</li>
 <li>Ana ekranda boş bir yere basılı tut, <strong>Düzenle</strong> ve <strong>Araç Takımı Ekle</strong>'yi seç. Scriptable'ı bul, <strong>en uzun boyu</strong> ekle. O boy yoksa büyük boy da olur.</li>
@@ -54,7 +63,8 @@ const kopyala=async()=>{
  try{await navigator.clipboard.write([new ClipboardItem({"text/plain":dosya})])}
  catch(e){await navigator.clipboard.writeText(await inen)} // sözle yazmayı bilmeyen tarayıcı
 };
-d.onclick=async()=>{try{await kopyala();d.textContent="Kopyalandı";setTimeout(()=>d.textContent="Kodu kopyala",2500)}catch(e){d.textContent="Kodu kopyala";location.href="telefon-kodu.js"}}; // kod inmediyse veya kopyalanamadıysa dosyanın kendisi açılır
+const onay='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.4l2.9 2.9 5.9-6.4"/></svg>Kopyalandı';
+d.onclick=async()=>{try{await kopyala();d.innerHTML=onay;setTimeout(()=>d.textContent="Kodu kopyala",2500)}catch(e){d.textContent="Kodu kopyala";location.href="telefon-kodu.js"}}; // kod inmediyse veya kopyalanamadıysa dosyanın kendisi açılır
 document.addEventListener("touchstart",()=>{},{passive:true});
 </script>
 </body></html>
