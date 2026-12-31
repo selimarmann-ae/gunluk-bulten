@@ -1,6 +1,6 @@
 {
- "at": "2026-12-30T13:40:14Z",
- "gun": "2026-12-29",
+ "at": "2026-12-31T03:41:32Z",
+ "gun": "2026-12-30",
  "bultenGunu": "2026-12-29",
  "bonds": [
   {
@@ -25,21 +25,21 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,90",
-   "change": "2,8 bp",
-   "dir": "up"
+   "value": "%4,88",
+   "change": "1,6 bp",
+   "dir": "down"
   },
   {
    "name": "TL 2Y",
-   "value": "%41,65",
-   "change": "6 bp",
+   "value": "%41,78",
+   "change": "13 bp",
    "dir": "up"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,59",
+   "value": "%37,62",
    "change": "3 bp",
-   "dir": "down"
+   "dir": "up"
   },
   {
    "name": "CDS 29.12",
@@ -50,19 +50,9 @@
  ],
  "news": [
   {
-   "title": "Verimlilik cezası: +%27,83",
-   "note": "1 Ocak'ta başlıyor. Enerji Verimliliği Kanunu cezaları, yeniden değerleme kadar arttı",
-   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261230-8.htm"
-  },
-  {
-   "title": "YEKA: 2.285 MW sözleşme",
-   "note": "18 projede imza atıldı, 29 Aralık. Güneş 785, rüzgâr 1.500 MW; katkı payı 113,4 mn €",
-   "url": "https://www.enerjigunlugu.net/ruzgar-ve-guneste-2-bin-285-mwlik-yeka-imzasi-71201h.htm"
-  },
-  {
-   "title": "Eximbank: 8 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "Dağıtım ihale kuralı değişti",
+   "note": "EPDK, 31 Aralık'ta yürürlükte. Yapım ve mal alımında yerli malına %10 avantaj zorunlu",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-18.htm"
   },
   {
    "title": "Emisyon cezası: +%27,83",
@@ -70,9 +60,14 @@
    "url": "https://www.enerjigunlugu.net/emisyon-raporu-cezasi-8-milyon-liraya-cikiyor-71213h.htm"
   },
   {
-   "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
+   "title": "Eximbank: 8 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
+   "title": "İştirak satışı istisnası: %0",
+   "note": "Kurumlar vergisinde 31 Aralık'ta kalktı. En az 2 yıl tutulan hisselerde geçerliydi",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-6.pdf"
   },
   {
    "title": "Fırat EDAŞ: 5,6 mlr TL",
@@ -80,19 +75,14 @@
    "url": "https://www.enerjigunlugu.net/firat-edas-kis-donemi-yatirimlarini-6-milyar-tl-uzerine-cikardi-71215h.htm"
   },
   {
-   "title": "SASA: 500 mn $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "title": "Ziraat: 2 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
    "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   },
   {
-   "title": "Aksa: Gabon'da 123 MW",
-   "note": "İki santral ticari üretime geçti. Ek 80 MW ile hedef 2028 sonunda toplam 225 MW",
-   "url": "https://www.enerjigunlugu.net/aksanin-gabon-santrallerinde-ticari-uretim-basladi-71197h.htm"
-  },
-  {
-   "title": "Birleşim G.: 13,7 mn TL ceza",
-   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "TEİAŞ geliri: 155,2 mlr TL",
+   "note": "1 Ocak'ta başlıyor. EPDK'nın sistem kullanım tavanı. 2027-2029 reel getirisi %13,47",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-25.pdf#page=23"
   },
   {
    "title": "Balıkesir: 235 MW rüzgâr",
@@ -100,40 +90,50 @@
    "url": "https://www.enerjigunlugu.net/bakanlik-r26-balikesir-2-res-calismalarina-basladi-71207h.htm"
   },
   {
-   "title": "Şarj tüketimi %79,6 arttı",
-   "note": "Kasımda 90.318 MWh, EPDK verisi. Araç sayısı yıllık %48 artışla 520.918 oldu",
-   "url": "https://www.enerjigunlugu.net/sarj-istasyonlarinda-tuketim-yuzde-80-artti-71193h.htm"
+   "title": "SASA: 500 mn $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+  },
+  {
+   "title": "Motorin: 3,26 TL indirim",
+   "note": "31 Aralık'ta başladı. Litresi İstanbul Avrupa'da 85,94 TL, Ankara'da 87,04 TL",
+   "url": "https://www.enerjigunlugu.net/motorine-indirim-71220h.htm"
+  },
+  {
+   "title": "Birleşim G.: 13,7 mn TL ceza",
+   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
+   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "11.475,92",
-   "change": "%3,92",
+   "value": "11.516,85",
+   "change": "%0,36",
    "dir": "up"
   },
   {
    "name": "S&P 500",
-   "value": "7.393,40",
-   "change": "%0,34",
+   "value": "7.331,44",
+   "change": "%0,84",
    "dir": "down"
   },
   {
    "name": "USD/TRY",
-   "value": "51,67",
-   "change": "%0,05",
+   "value": "51,70",
+   "change": "%0,06",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "89,37",
-   "change": "%0,87",
+   "value": "87,03",
+   "change": "%2,62",
    "dir": "down"
   },
   {
    "name": "Altın",
-   "value": "3.541,62",
-   "change": "%1,44",
+   "value": "3.521,85",
+   "change": "%0,56",
    "dir": "down"
   }
  ]
