@@ -41,7 +41,9 @@ def bultenler(metin, tur=EUROBOND):
     ara sıra başka klasöre koyuyor (25 Aralık 2026), klasördeki tarih bir gün eski olabiliyor (30 Ekim 2026). Başlığı okunamayan dosyada adındaki tarih geçerlidir. Sitenin abonelik istediği dosya alınmaz"""
     baslik, ad = tur
     metin = urllib.parse.unquote(html.unescape(metin.replace('\\"', '"').replace("\\/", "/").replace("\\u002F", "/")))
-    abonelik = set(re.findall(r'"pdfUrl":"([^"]+)","subscriptionRequired":true', metin))
+    # Abonelik işareti, adresle aynı JSON nesnesindeyse onundur; hangisinin önce yazıldığına bakılmaz. Aradaki alt nesneler atlanır, komşu bültenin nesnesine geçilmez
+    ara = r"(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?"
+    abonelik = {x for cift in re.findall(rf'"pdfUrl":\s*"([^"]+)"{ara}"subscriptionRequired":\s*true|"subscriptionRequired":\s*true{ara}"pdfUrl":\s*"([^"]+)"', metin) for x in cift}
     gun, ay, yil, pdf, bulunan = r"(?P<gun>\d\d)", r"(?P<ay>\d\d)", r"(?P<yil>(?:20)?\d\d)", r"https://cdn\.gedik\.com/[^\s\"'<>\\]*?", {}
     for desen in (rf'"title":"{baslik}\s*-\s*{gun}\.{ay}\.{yil}\s*"(?:(?!"title":).)*?"pdfUrl":"(?P<adres>{pdf}\.pdf)"',
                   rf"(?P<adres>{pdf}/{ad}[-_]{gun}[-_]?{ay}[-_]?{yil}(?!\d)[^\s\"'<>\\/]*?\.pdf)"):
