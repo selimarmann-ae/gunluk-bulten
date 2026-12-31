@@ -28,7 +28,7 @@ def ornek(farklar, bu, sil=(), degisimsiz=(), eski=()):
     seriler, getiri, _ = G.ac()
     d = json.load(open(G.VERI, encoding="utf-8"))
     d.update(at=dt.datetime.combine(bu, dt.time(4, 40)).isoformat() + "Z", gun=G.onceki_gun(bu, G.tr_tatili))
-    satirlar = {x["name"].split(" 2")[0] if x["name"].startswith("CDS") else x["name"]: x for x in d["rates"] + d["markets"]}
+    satirlar = {re.sub(r" \d\d\.\d\d$", "", x["name"]): x for x in d["rates"] + d["markets"]}  # "CDS 30.12" > "CDS", ayın her gününde
     s2, sil, eski = {}, dict(sil), dict(eski)
     for ad in G.SIRA:
         tur, kapali, gunler = G.cumle_turu(ad), G.TAKVIM.get(ad, G.tr_tatili), []
