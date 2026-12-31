@@ -151,10 +151,12 @@ def gedik_gunluk(metin):
             sonuc["BIST 100"] = float(re.sub(r"[.,]", "", kapanis)), float(m[2])
     if m := re.search(r"USD/TRY\s+(\d+\.\d{4})\s+(-?\d+\.\d\d)\s", metin):
         sonuc["USD/TRY"] = float(m[1]), float(m[2])
-    for ad, bas, son in (("TL 10Y", "10yllkuzunvade", ",2yllkksa"), ("TL 2Y", "2yllkksavade", "sevye")):  # "... faizi 3 baz puan düşüşle yüzde 37,59" veya "... sabit kalarak yüzde 42"
-        if m := re.search(bas + r"\D{0,30}?(?:(\d+)bazpuan([ad])|sab)\D{0,20}?yüzde(\d\d(?:,\d\d?)?)" + son, duz):
-            sonuc[ad] = float(m[3].replace(",", ".")), int(m[1] or 0) * (-1 if m[2] == "d" else 1)
-    if m := re.search(r"5yllktafaz%(\d,\d\d)", duz):
+    for ad, bas, son in (("TL 10Y", "10yllkuzunvade", ",2yllkksa"), ("TL 2Y", "2yllkksavade", "sevye")):  # "... faizi 3 baz puan düşüşle yüzde 37,59", "... sabit kalarak yüzde 42" veya "... değişmeyerek yüzde 41,22"
+        # Yönü sözcüğün kökü söyler: düşüşle, azalışla, gerilemeyle eksi; artışla, yükselişle artı. "arışla" gibi yazım hataları da çıkıyor (9 Ekim 2026), artıda "ar" yeter
+        if m := re.search(bas + r"\D{0,30}?(?:(\d+)bazpuan(?:(düş|azal|ger)|ar|yüks)|sab|değşme)\D{0,20}?yüzde(\d\d(?:,\d\d?)?)" + son, duz):
+            sonuc[ad] = float(m[3].replace(",", ".")), int(m[1] or 0) * (-1 if m[2] else 1)
+    # "ABD hazine tahvillerinde 2 yıllıkta faiz %4,87, 5 yıllıkta faiz %4,90": önünde ABD tahvili yazmayan 5 yıllık başka ülkenindir, alınmaz. Araya yalnız ABD'nin öbür vadeleri girebilir
+    if m := re.search(r"(?:ABD|Amerkan?)(?:['’]\w{2,3})?(?:hazne|devlet)?tahvl[^\W\d]{0,12}(?:\d+yllkta[^\W\d]{0,6}%\d+(?:,\d+)?(?:,|ve))*5yllktafaz%(\d,\d\d)", duz, re.I):
         sonuc["USD 5Y"] = float(m[1].replace(",", ".")), None
     return "-".join(gun.groups()[::-1]) if gun else None, sonuc
 
@@ -397,7 +399,7 @@ def eksik_bultenler(seriler, getiri):
     with tempfile.TemporaryDirectory() as t:
         for adres in LISTELER if gunler else []:
             yayinlar.update(yayinlari_oku(adres, t))
-        liste = {fiyat_gunu(y): yayinlar[y] for y in sorted(yayinlar)}
+        liste = {fiyat_gunu(y): yayinlar[y] for y in sorted(yayinlar) if y <= bugun().isoformat()}  # akşamdan yüklenen yarının bülteni sabahı bekler, tahvil.py'deki gibi
         return bultenleri_isle(seriler, getiri, [x for x in gunler if x in liste][:4], liste, t)
 
 

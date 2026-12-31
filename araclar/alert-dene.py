@@ -662,10 +662,37 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
         [["2026-10-30"], ["2026-12-25"], ["2025-07-31"]])
     bak("ana sayfadaki gibi kaçışlı yazılsa da okunur", list(T.bultenler(olagan.replace('"', '\\"').replace("/", "\\/"))), ["2026-12-28"])
     bak("sitenin abonelik istediği dosya alınmaz", e_(olagan, kart("Eurobond Fiyat Bülteni - 29.12.2026", "cdn/bulletin/2026/12/29/Eurobond_Bulten_29_12_26_aa.pdf", True)), {"2026-12-28": "cdn/bulletin/2026/12/28/Eurobond_Bulten_28_12_26_c8.pdf"})
+    basligi, adresi, isareti = {"title": "Eurobond Fiyat Bülteni - 29.12.2026"}, {"pdfUrl": "https://cdn.gedik.com/cdn/bulletin/2026/12/29/Eurobond_Bulten_29_12_26_aa.pdf"}, {"subscriptionRequired": True}
+    for ad, nesne in (("en başta", {**isareti, **basligi, **adresi}), ("başlıkla adresin arasında", {**basligi, **isareti, **adresi}), ("en sonda, araya alan ve alt nesne girmiş", {**basligi, **adresi, "period": "Günlük", "category": {"id": 3, "ust": {"id": 1}}, "tabs": [{"id": 2}], **isareti})):
+        yazimlar = [json.dumps(nesne, ensure_ascii=False, separators=(",", ":")), json.dumps(nesne, ensure_ascii=False), json.dumps(nesne, ensure_ascii=False, separators=(",", ":")).replace('"', '\\"').replace("/", "\\/")]
+        bak(f"abonelik işareti {ad}: yalnız kendi bülteni elenir, iki komşusu kalır", [list(e_(olagan, ",", x, ",", baska)) for x in yazimlar], [["2026-12-28", "2026-12-25"]] * 3)
+    kayit = lambda **k: json.dumps({x: "https://cdn.gedik.com/" + v if x == "pdfUrl" and v else v for x, v in k.items()}, ensure_ascii=False, separators=(",", ":"))
+    ters = [kayit(pdfUrl=dosya, period="Günlük", title="Eurobond Fiyat Bülteni - " + g) for g, dosya in (("28.12.2026", "a/Eurobond_Bulten_28_12_26_c8.pdf"), ("29.12.2026", None), ("25.12.2026", "a/Eurobond_Bulten_25_12_26_d1.pdf"), ("05.01.2026", "a/eurobond-bulten_020126.pdf"))]
+    bak("adres başlıktan önce yazılsa da her başlık kendi dosyasıyla eşleşir, dosyası olmayan komşusununkini almaz", [e_(",".join(x)) for x in (ters, [y.replace('"', '\\"').replace("/", "\\/") for y in ters])],
+        [{"2026-12-28": "a/Eurobond_Bulten_28_12_26_c8.pdf", "2026-12-25": "a/Eurobond_Bulten_25_12_26_d1.pdf", "2026-01-05": "a/eurobond-bulten_020126.pdf"}] * 2)  # sonuncusunda dosya adı yanlış, başlık geçerli
+    bak("başlıkla adresin arasına alt nesne girse de gün başlıktan alınır", e_(kayit(title="Eurobond Fiyat Bülteni - 05.01.2026", category={"id": 3, "title": "Günlük"}, pdfUrl="a/eurobond-bulten_020126.pdf")), {"2026-01-05": "a/eurobond-bulten_020126.pdf"})
     gunluk_kart = kart("Günlük Bülten - 30.12.2026", "cdn/bulletin/2026/12/30/Gunluk_Bulten_30122026_d0.pdf")
     bak("iki bülten türü karışmaz", (list(e_(gunluk_kart, olagan)), list(T.bultenler(gunluk_kart + olagan, G.YEDEK_BULTEN))), (["2026-12-28"], ["2026-12-30"]))
     bak("olmayan tarih atlanır", e_(kart("Eurobond Fiyat Bülteni - 31.02.2026", "a/Eurobond_Bulten_31_02_26_a.pdf")), {})
     bak("ana sayfaya da bakılır", "https://gedik.com/" in T.LISTELER and "https://gedik.com/" in G.YEDEK_LISTELER, True)
+
+    def tamamla(bu):
+        """O gün "ekle"nin eksik bülten adımı: 24 Aralık'ın getirileri eksik, listelerde 25 ve 28 Aralık bültenleri var, ikisi de o kapanışı taşır. Dönen: (tamamlanan günler, inen dosyalar)"""
+        inen, sahte = [], types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=PDF))
+
+        def al(adres, dosya, sure=None):
+            if adres.endswith(".pdf"):
+                inen.append(adres.rsplit("/", 1)[1])
+            else:
+                open(dosya, "w", encoding="utf-8").write(olagan + baska)
+            return True
+        eski, G.indir, G.bugun, G.subprocess = (G.indir, G.bugun, G.subprocess), al, lambda at=None: bu, sahte
+        try:
+            return G.eksik_bultenler({x: {"2026-12-24": G.sayi(v)} for x, v in T.fiyatlar(PDF).items()}, {x: {} for x in G.GETIRILI})[0], inen
+        finally:
+            G.indir, G.bugun, G.subprocess = eski
+    bak("akşamdan yüklenen yarının bülteni sabahı bekler: 25 Aralık akşamı o günkü, 28 Aralık'ta yenisi okunur", [tamamla(dt.date(2026, 12, g)) for g in (25, 27, 28)],
+        [(["2026-12-24"], ["eurobond-bulten_251226.pdf"])] * 2 + [(["2026-12-24"], ["Eurobond_Bulten_28_12_26_c8.pdf"])])
 
     print("doviz.com'un yedeği")
     TAMAMI = {"USD 5Y": (4.9, None), "TL 2Y": (41.65, 6), "TL 10Y": (37.59, -3), "BIST 100": (11476.0, 3.92), "USD/TRY": (51.6746, 0.05)}
@@ -674,7 +701,19 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     b_ = lambda eski, yeni: G.gedik_gunluk(GUNLUK_BULTEN.replace(eski, yeni))[1]
     bak("BIST'in hücresi boşsa cümleden", b_("BİST 100 11,476 3.92", "BİST 100 3.92")["BIST 100"], (11476.0, 3.92))
     bak("sabit kalan ve yuvarlak yazılan faiz", (b_("tahv l fa z 6 baz puan artışla yüzde 41,65", "tahv l fa z -de sab t kalarak yüzde 41,59")["TL 2Y"], b_("6 baz puan artışla yüzde 41,65", "se 41 baz puan artışla yüzde 42")["TL 2Y"], b_("yüzde 37,59, 2", "yüzde 37, 2")["TL 10Y"]), ((41.59, 0), (42.0, 41), (37.0, -3)))
+    bak('"değişmeyerek" yazan faiz de okunur, farkı 0', (b_("tahv l fa z 6 baz puan artışla yüzde 41,65", "tahv l fa z se değ şmeyerek yüzde 41,59").get("TL 2Y"), b_("tahv l fa z 3 baz puan düşüşle yüzde 37,59", "tahvil faizi değişmeyerek yüzde 37,62").get("TL 10Y")), ((41.59, 0), (37.62, 0)))
     bak("biçim değiştiyse uydurmaz", G.gedik_gunluk("Günlük Bülten 30 Aralık 2026\nBIST 100 güne yükselişle başladı"), (None, {}))
+    yonlu = lambda soz: G.gedik_gunluk(GUNLUK_BULTEN.replace("puan düşüşle", "puan " + soz).replace("puan artışla", "puan " + soz))[1]
+    for yonu, sozler in ((-1, ("düşüşle", "düşerek", "azalışla", "gerilemeyle", "ger lemeyle")), (1, ("artışla", "artarak", "yükselişle", "yüksel şle", "arışla"))):  # sonuncu Gedik'in yazım hatası (9 Ekim 2026)
+        bak(("düşüş" if yonu < 0 else "artış") + " sözcükleri: " + ", ".join(sozler), [[yonlu(x).get(ad, (0, 0))[1] for ad in ("TL 10Y", "TL 2Y")] for x in sozler], [[3 * yonu, 6 * yonu]] * len(sozler))
+    bak('yön sözcüğü yoksa ("3 baz puan yüzde 37,59", 1 Temmuz 2026) değer alınmaz', [ad for ad in yonlu("") if ad.startswith("TL")], [])
+    once5, sonra5 = GUNLUK_BULTEN.split("ABD haz ne tahv ller nde")  # örnekteki tek ABD cümlesi, yerine başkası konur
+    bes = lambda cumle: G.gedik_gunluk(once5 + cumle + sonra5.split("seyred yor.")[1])[1].get("USD 5Y", (None,))[0]
+    ALMAN = "Almanya tahvillerinde 2 yıllıkta faiz %2,31, 5 yıllıkta faiz %2,45, 10 yıllıkta %2,88 seviyelerinde."
+    bak("başka ülkenin 5 yıllığı ABD'ninki sanılmaz", [bes(x) for x in (ALMAN, "ABD hazine tahvillerinde 2 yıllıkta faiz %4,87. " + ALMAN, "ABD hazine tahvillerinde 2 yıllıkta faiz %4,87, İngiltere'de 5 yıllıkta faiz %4,41.",
+        "ABD ile Almanya tahvillerinde 5 yıllıkta faiz %2,45.", "ABD hazine tahvilleri gerilerken İtalya tahvillerinde 5 yıllıkta faiz %3,02.", "ABD hazine tahvillerinde 2 yıllıkta faiz %4,87, 15 yıllıkta faiz %5,10.")], [None] * 6)
+    bak("ABD cümlesi başka ülkeden sonra gelse de, başka türlü yazılsa da bulunur", [bes(x) for x in (ALMAN + " ABD hazine tahvillerinde 2 yıllıkta faiz %4,87, 5 yıllıkta faiz %4,90 ve 10 yıllıkta ise %5,06.",
+        "Abd hazine tahvillerinde 2 yıllıkta faiz %4,87, 5 yıllıkta faiz %4,90.", "Amerikan tahvillerinde 5 yıllıkta faiz %4,90.", "ABD'nin devlet tahvillerinde 10 yıllıkta ise %5,06 ve 5 yıllıkta faiz %4,90.")], [4.9] * 4)  # "Abd" Ekim 2025 bültenlerinde
     ozet_ = lambda d: {k: (v["value"], v["change"], v["dir"], v["tarih"][8:]) for k, v in d.get("degerler", {}).items()}
     YEDEKTEN = {"USD 5Y": ("%4,90", "", "flat", "29"), "TL 2Y": ("%41,65", "6 bp", "up", "29"), "TL 10Y": ("%37,59", "3 bp", "down", "29"), "BIST 100": ("11.476", "%3,92", "up", "29"), "USD/TRY": ("51,67", "%0,05", "up", "29")}
     d, s, istenen, _ = sabah()
@@ -701,6 +740,10 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
     bak("bültende bir gün eski kalan dolar satırı alınmaz", ("USD/TRY" in d["degerler"], list(d["okunamayan"]), "2026-12-29" in s["USD/TRY"], "0.26" in d["yedek"]), (False, ["USD/TRY"], False, True))
     bak("bültenin verisi eskiyse hiçbiri alınmaz", ozet_(sabah(kapali=G.DOVIZ, bulten=GUNLUK_BULTEN.replace("29.12.2026", "28.12.2026"))[0]), {})
     bak("önceki kapanış yoksa sınanamaz, alınmaz", ozet_(sabah(kapali=G.DOVIZ, gecmis={"TLREF": {"2026-12-28": 38.99}})[0]), {})
+    bak('"azalışla" ve "yükselişle" yazan gün de iki faiz yedekten alınır', {k: v for k, v in ozet_(sabah(kapali=G.DOVIZ, bulten=GUNLUK_BULTEN.replace("düşüşle", "azalışla").replace("artışla", "yükselişle"))[0]).items() if k.startswith("TL")}, {k: v for k, v in YEDEKTEN.items() if k.startswith("TL")})
+
+    d, s, _, _ = sabah(kapali=G.DOVIZ, bulten=GUNLUK_BULTEN.replace("6 baz puan artışla yüzde 41,65", "değ şmeyerek yüzde 41,59"))
+    bak('"değişmeyerek" yazan gün de faiz yedekten alınır, geçmişe yazılır', (ozet_(d).get("TL 2Y"), s["TL 2Y"].get("2026-12-29")), (("%41,59", "0 bp", "flat", "29"), 41.59))
 
     print("Öğle alarmı")
     def alarm(bu, bulten, saat="08:40", cds=None):
