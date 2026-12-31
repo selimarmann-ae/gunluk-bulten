@@ -305,17 +305,22 @@ async function ciz(veri, boy, site, hata, iz) {
   // setAction yalnız ölçülü ve arka planlı kutuda çalışır
   const baslik = (yer, en, yuk) => {
     const tam = uzun && en > 200, daire = !tam ? 0 : alertli ? 22 : 28; // en uzun boyda ok yuvarlak bir düğmenin içindedir
-    const dis = kutu(yer, en, UST + yuk, true), notu = !alertli && notlar.length && boy === "medium" && !(eski && mesaj), o = tam ? (alertli ? 11 : 13) : notu ? 11 : boy === "small" ? 12 : 13; // not başlığa yalnız orta boyda yazılır; kırmızı "eski" ve sonuç varken sığmaz
+    const dis = kutu(yer, en, UST + yuk, true), notu = !alertli && notlar.length && boy === "medium" && !eski, o = tam ? (alertli ? 11 : 13) : notu ? 11 : boy === "small" ? 12 : 13; // not başlığa yalnız orta boyda yazılır; bülten eskiyse yalnız kırmızı "eski" yazar, ikisi birden sığmaz
     dis.backgroundColor = renk("#FFFFFF", "#1C1C1E", 0.01); // görünmez
     dis.addSpacer(UST + yuk - (daire || yuk));
     const s = kutu(dis, en, daire || yuk);
-    // Yer yetmezse ay kısalır ("23 Ara"): orta boyda not ve sonuç bir aradaysa; en uzun boyda sonucun adı yazılıyor ve sığmıyorsa (155: satırdaki sabit parçalar)
-    const kisaAy = mesaj && (notu || (tam && mesaj.m !== "Güncel" && enOf(tarih, 16) + enOf(mesaj.m, 12) + (eski ? 31 : 0) + 155 + daire > en));
+    // Oka basınca çıkan sonuç en uzun boyda tarihin hemen yanında durur: sağda dursaydı süre kutusunun boş yarısı yüzünden ortada tek başına kalırdı (31 Aralık 2026'da telefonda görüldü).
+    // Bülten eskiyse küçük ve en uzun boyda ikisi birden sığmaz: olumsuz sonuç kırmızı yazılır ve "eski"nin yerine geçer, olumlu sonuçta "eski" kalır
+    const dar = tam || boy === "small", iyi = !!mesaj && mesaj.y === "up", eskiYaz = eski && !(dar && mesaj && !iyi);
+    const sonuc = tam && mesaj && mesaj.m !== "Güncel" && !eskiYaz ? mesaj.m : "", isaretli = mesaj && !(notu && en < 165) && !(boy === "small" && eskiYaz); // yer yoksa sonucu yalnız renk gösterir
+    // Yer yetmezse ay kısalır ("23 Ara"): orta boyda not ve sonuç bir aradaysa; en uzun boyda sonuç, küçük boyda "eski" veya sonuç tarihle sığmıyorsa. Sayılar satırdaki sabit parçalar;
+    // 1,12 ve 12,4: iPhone'da Kalın Metin açıkken yazı tahminden o kadar geniş
+    const kisaAy = (mesaj && notu) || (sonuc && 1.12 * enOf(tarih, 16) + enOf(sonuc, 12) + (iyi ? 155 : 136) + daire > en) || (boy === "small" && enOf(tarih + (eskiYaz ? " eski" : "") + " 00:00", 12.4) + (isaretli ? 37 : 25) > en);
     const gunAdi = kisaAy ? tarih.replace(/( \S{3})\S+$/, "$1") : tarih;
     koy(s, gunAdi, uzun ? 16 : 12, "kalin");
-    if (eski) { s.addSpacer(4); koy(s, "eski", uzun ? 12 : 11, "yari", YAZI_RENGI.down); }
+    if (eskiYaz) { s.addSpacer(4); koy(s, "eski", uzun ? 12 : 11, "yari", YAZI_RENGI.down); }
     // Küçük ve en uzun boyda sağ üstte, diğerlerinde tarihin yanında (sağda sütun başlıkları var). Ok ve zaman hiç kalkmaz.
-    const sagda = boy === "small" || tam, p = uzun ? 12 : 11, zamanRengi = mesaj ? YAZI_RENGI[mesaj.y] : GRI;
+    const sagda = dar, p = uzun ? 12 : 11, zamanRengi = mesaj ? YAZI_RENGI[mesaj.y] : GRI, sonucRengi = eski && !eskiYaz ? YAZI_RENGI.down : zamanRengi;
     const an = bakis ? iki(ist(bakis).getUTCHours()) + ":" + iki(ist(bakis).getUTCMinutes()) : "";
     const ok = () => { // düğme desteklenmiyorsa ok çizilmez, zaman yine yazar
       try {
@@ -329,9 +334,9 @@ async function ciz(veri, boy, site, hata, iz) {
         if (!sagda) s.addSpacer(3);
       } catch (e) { console.error(e); }
     };
-    const simge = (ad, b) => { const im = SFSymbol.named(ad); im.applySemiboldWeight(); const i = s.addImage(im.image); i.imageSize = new Size(b, b); i.tintColor = zamanRengi; s.addSpacer(tam ? 5 : 3); };
-    // "4 dk. 12 sn. önce": süreyi iPhone kendisi ilerletir, kodun yeniden çalışması gerekmez. iOS bu yazıyı kutusuna yayar ve sola yaslar, kutu bu yüzden
-    // yazıya göre dardır. Küçültme açık olursa iOS 17'den beri hep en küçük boyda çizer: minimumScaleFactor 1 kalmalı. Desteklenmiyorsa saat yazar
+    const simge = (ad, b) => { const im = SFSymbol.named(ad); im.applySemiboldWeight(); const i = s.addImage(im.image); i.imageSize = new Size(b, b); i.tintColor = sonucRengi; };
+    // "4 dk. 12 sn. önce": süreyi iPhone kendisi ilerletir, kodun yeniden çalışması gerekmez. iOS bu yazıyı kutusuna yayar, kutu bu yüzden en uzun süreye göredir
+    // ("59 dk. 59 sn."); kısa sürede solu boş kalır. Küçültme açık olursa iOS 17'den beri hep en küçük boyda çizer: minimumScaleFactor 1 kalmalı. Desteklenmiyorsa saat yazar
     const once = () => {
       try {
         if (typeof s.addDate !== "function") return false;
@@ -342,16 +347,14 @@ async function ciz(veri, boy, site, hata, iz) {
       } catch (e) { console.error(e); return false; }
     };
     if (hata) { s.addSpacer(6); if (!sagda) ok(); koy(s, "hata: " + String(hata.message || hata).slice(0, 80), 10, "normal", YAZI_RENGI.down, 0.6); s.addSpacer(); if (sagda) ok(); return; }
+    if (tam && iyi) { s.addSpacer(6); simge("checkmark.circle.fill", 15); }
+    if (sonuc) { s.addSpacer(iyi ? 4 : 6); koy(s, sonuc, 12, "orta", sonucRengi); }
     if (sagda) s.addSpacer(); else { s.addSpacer(6); ok(); }
-    const isaretli = mesaj && !(notu && en < 165); // dar ekranda sonucu yalnız renk gösterir
-    if (isaretli) {
-      simge(tam && mesaj.s === "checkmark" ? "checkmark.circle.fill" : mesaj.s, tam ? 15 : p - 2); // oka basıldı: belirgin yeşil onay
-      if (tam && mesaj.m !== "Güncel") { koy(s, mesaj.m + (bakis ? "," : ""), p, "yari", zamanRengi); s.addSpacer(4); }
-    }
+    if (isaretli && !tam) { simge(mesaj.s, p - 2); s.addSpacer(3); }
     if (bakis && !(tam && once())) koy(s, an, p, mesaj ? "yari" : "normal", zamanRengi);
     if (sagda) { ok(); return; }
     s.addSpacer();
-    if (notu) notYaz(s, en - 8 - enOf(gunAdi, 12) - 9 - o - (isaretli ? p + 1 : 0) - enOf(an, p) - (eski ? 4 + enOf("eski", 11) : 0), 10);
+    if (notu) notYaz(s, en - 8 - enOf(gunAdi, 12) - 9 - o - (isaretli ? p + 1 : 0) - enOf(an, p), 10);
   };
 
   if (boy === "small") {
@@ -418,11 +421,12 @@ async function ciz(veri, boy, site, hata, iz) {
   // Beşli şerit: ad, değer, günlük değişim, grafik. Sütunun yazıları alt alta tek kutudadır; onları sola, sütunun tam eninde çizilen grafik yaslar
   const serit = (l, grafikBoyu) => {
     const yuk = SERIT + (grafikBoyu ? grafikBoyu + 3 : 0), s = kutu(w, en, yuk), k = Math.floor(en / 5), son = en - 4 * k;
+    const punto = Math.min(Y.d, Math.round((k - 8) / 2.06) / 2); // "%38,99" iPhone'da Kalın Metin açıkken puntosunun 4,12 katı yer tutar: yandaki değere en az 7 birim kalsın
     l.forEach((r, i) => {
       const g = i < 4 ? k : son, c = kutu(s, g, yuk, true), ad = kok(yazi(r.name)), cizilir = grafikBoyu && !!pencere(ad);
       c.url = adres(yazi(r.name)); c.spacing = uzun ? 2 : 1;
       if (cizilir) koy(c, yazi(r.name), Y.ad, "normal", GRI); else hucre(c, g, Y.sat[0] - 1, yazi(r.name), Y.ad, "normal", GRI);
-      koy(c, kisa(yazi(r.value)) || "–", Y.d, "yari", YAZI);
+      koy(c, kisa(yazi(r.value)) || "–", punto, "yari", YAZI);
       degisim(c, g, yazi(r.change).replace(" bp", "") || "–", yonOf(r), Y.f, NOTR.includes(ad), alertOf(ad));
       if (grafikBoyu && !(cizilir && grafik(c, ad, k - 9, grafikBoyu, g))) c.addSpacer(grafikBoyu);
     });
@@ -454,12 +458,14 @@ const haberTuru=n=>{const y=(n.title||"")+" "+(n.note||""),u=n.url||"";return/\b
     try { const i = k.addImage(SFSymbol.named(ad).image); i.imageSize = new Size(SIMGE * 0.58, SIMGE * 0.58); i.tintColor = BEYAZ; } catch (e) { console.error(e); } // simge yoksa renkli kutu yine ayırt eder
   };
   const yazilan = haberler.slice(0, sayi), artan = yazilan.length ? alan - pay * yazilan.length : 0; // haber azsa ortada dururlar
+  // Notların hepsi aynı puntodadır, onu en uzunu belirler (en az 11): her not kendi başına küçülünce alt alta iki ayrı boy görünüyordu
+  const notP = Math.max(11, Math.min(Y.n, ...yazilan.map(n => (en - SIMGE - ARA - 8) / (enOf(yazi(n.note), 1.05) || 1))));
   if (artan > 1) w.addSpacer(artan / 2);
   for (const n of yazilan) {
     const s = kutu(w, en, pay);
     kaynakSimgesi(s, n); s.addSpacer(ARA);
     const sag = s.addStack(); sag.layoutVertically(); sag.spacing = uzun ? 1 : 0;
-    koy(sag, yazi(n.title), Y.h, "yari", YAZI); koy(sag, yazi(n.note), Y.n, "normal", GRI, 0.9);
+    koy(sag, yazi(n.title), Y.h, "yari", YAZI); koy(sag, yazi(n.note), notP, "normal", GRI, notP > 11 ? 0.96 : 1);
     s.addSpacer();
     if (/^https:\/\//.test(n.url || "")) s.url = n.url;
   }
