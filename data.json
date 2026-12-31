@@ -1,19 +1,19 @@
 {
- "at": "2026-12-31T03:41:32Z",
+ "at": "2026-12-31T07:40:36Z",
  "gun": "2026-12-30",
- "bultenGunu": "2026-12-29",
+ "bultenGunu": "2026-12-30",
  "bonds": [
   {
    "name": "GDZ Elektrik",
-   "price": "74,217"
+   "price": "74,122"
   },
   {
    "name": "ADM Elektrik",
-   "price": "80,312"
+   "price": "80,231"
   },
   {
    "name": "Aydem Yen.",
-   "price": "91,464"
+   "price": "91,388"
   }
  ],
  "rates": [
@@ -42,9 +42,9 @@
    "dir": "up"
   },
   {
-   "name": "CDS 29.12",
+   "name": "CDS 30.12",
    "value": "279",
-   "change": "",
+   "change": "0 bp",
    "dir": "flat"
   }
  ],
