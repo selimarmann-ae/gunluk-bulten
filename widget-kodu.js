@@ -259,7 +259,7 @@ async function ciz(veri, boy, site, hata, iz) {
   // Red ve green yalnız renkle ayrılmaz: yazı ve işaret de vardır
   const alertSeridi = en => {
     const kucuk_ = boy === "small", kirmizi = alertler.filter(a => a.tur === "red").length, yesil = alertler.length - kirmizi, ana = kirmizi ? "red" : "green";
-    const R = { red: renk("#C90013", "#FF6961"), green: renk("#1B7231", "#30D158") }, NOT = renk("#636366", "#98989F"); // renkli zemin kontrastı düşürür: açık temada sitedeki gibi bir ton koyu, hepsi en az 5,1:1
+    const R = { red: renk("#C90013", "#FF6961"), green: renk("#1B7231", "#30D158") }, NOT = renk("#636366", "#AEAEB2"); // renkli zemin kontrastı düşürür: açık temada sitedeki gibi bir ton koyu (en az 5,1:1), koyu temada not bir ton açık (hepsi en az 4,6:1)
     const p1 = uzun ? 14 : 13, p2 = uzun ? 13 : 12, y1 = p1 + 4, y2 = p2 + 4, KENAR = 10, ic = en - 2 * KENAR, pay = (SERIT_ALERT - y1 - y2) / 2;
     const s = kutu(w, en, SERIT_ALERT, true); s.cornerRadius = uzun ? 12 : 10; s.backgroundColor = kirmizi ? renk("#FF3B30", "#FF453A", 0.11, 0.22) : renk("#34C759", "#30D158", 0.14, 0.2);
     if (!kucuk_) s.url = adres(yazi(alertler[0].metrik));
@@ -389,8 +389,8 @@ async function ciz(veri, boy, site, hata, iz) {
         w.addSpacer(5);
       }
       const alt = kutu(w, en, 15), bos = en - 66 - HAFTA - SON - 8;
-      if (notlar.length && !alertli) notYaz(alt, bos, 10); // sütun başlıklarının solunda "kontrol edilemedi" notu, o yoksa sıradaki tarih. Alert günü boş kalır
-      else if (siradaki && !alertli) { const m = (yakin || Number(siradaki.gun.slice(8)) + " " + AYLAR[siradaki.gun.slice(5, 7) - 1]) + ": " + yazi(siradaki.ad); koy(alt, m, Math.max(8, Math.min(Y.ad, bos / enOf(m, 1))), yakin === "Bugün" ? "orta" : "normal", yakin === "Bugün" ? MAVI : GRI, 0.8); }
+      if (notlar.length && !alertli) notYaz(alt, bos, 10); // sütun başlıklarının solunda "kontrol edilemedi" notu, o yoksa sıradaki tarih. Alert günü boş kalır. Tarih bugünse sitedeki yazı mavisi: MAVI beyaz zeminde 4,0:1 kalır
+      else if (siradaki && !alertli) { const m = (yakin || Number(siradaki.gun.slice(8)) + " " + AYLAR[siradaki.gun.slice(5, 7) - 1]) + ": " + yazi(siradaki.ad); koy(alt, m, Math.max(8, Math.min(Y.ad, bos / enOf(m, 1))), yakin === "Bugün" ? "orta" : "normal", yakin === "Bugün" ? renk("#0066CC", "#0A84FF") : GRI, 0.8); }
       alt.addSpacer();
       koy(alt, alis, Y.ad, "normal", GRI);
       for (const [m, g] of donemler) hucre(alt, g, 15, m, Y.ad, "normal", GRI, true);
