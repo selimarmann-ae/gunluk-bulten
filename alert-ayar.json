@@ -1,5 +1,5 @@
 {
- "aciklama": "Alert eşikleri. Artı sayı yükselişi, eksi sayı düşüşü yakalar: günlük değişim sayıya eşitse veya onu aşıyorsa alert çıkar. Birim tahvilde puan, faiz ve CDS'te baz puan, diğerlerinde yüzde. Listede olmayan değer alert üretmez. \"cumle\" alert değildir: bir tahvilin TR Hazine farkı bir günde en az bu kadar puan değişirse günün cümlesi onunla başlar.",
+ "aciklama": "Alert eşikleri. Artı sayı yükselişi, eksi sayı düşüşü yakalar: günlük değişim sayıya eşitse veya onu aşıyorsa alert çıkar. Birim tahvilde puan, faiz ve CDS'te baz puan, diğerlerinde yüzde. Listede olmayan değer alert üretmez. USD/TRY'nin red eşiği hafta sonu ve tatil öncesi kapanışta kendiliğinden büyür (cuma iki katı). \"cumle\" alert değildir: bir tahvilin TR Hazine farkı bir günde en az bu kadar puan değişirse günün cümlesi onunla başlar.",
  "cumle": {"TR Hazine farkı": 0.40},
  "esikler": {
   "GDZ Elektrik": {"red": -1.00, "green": 1.00},

@@ -268,6 +268,16 @@ def abd_tahvil_tatili(g):
     return abd_tatili(g) or g in (kacinci(g.year, 10, 0, 2), kasim + dt.timedelta(kasim.weekday() == 6))
 
 
+def abd_banka_tatili(g):
+    """ABD bankalarının kapalı olduğu iş günleri (Fed takvimi). Borsadan farkı: cumartesiye gelen tatil cumaya alınmaz, Kutsal Cuma açıktır, Columbus Day ile 11 Kasım kapalıdır"""
+    n, mayis = lambda *x: kacinci(g.year, *x), dt.date(g.year, 5, 31)
+    gunler = {n(1, 0, 3), n(2, 0, 3), mayis - dt.timedelta(mayis.weekday()), n(9, 0, 1), n(10, 0, 2), n(11, 3, 4)}
+    for ay, gun in ((1, 1), (6, 19), (7, 4), (11, 11), (12, 25)):
+        t = dt.date(g.year, ay, gun)
+        gunler.add(t + dt.timedelta(t.weekday() == 6))
+    return g in gunler
+
+
 def ice_tatili(g):
     """Brent'in uzlaşma fiyatı yayımlanmayan iş günleri: yılbaşı, Noel ve Kutsal Cuma"""
     return (g.month, g.day) in ((1, 1), (12, 25)) or (g.month in (3, 4) and abd_tatili(g))
@@ -316,6 +326,26 @@ def onceki_gun(g, kapali=lambda x: False):
     while g.weekday() > 4 or kapali(g):
         g -= dt.timedelta(1)
     return g.isoformat()
+
+
+def teslim_gunu(g):
+    """Dolar/TL işleminin teslim günü: Türkiye'de ve ABD'de bankaların açık olduğu ertesi ilk gün"""
+    g += dt.timedelta(1)
+    while g.weekday() > 4 or tr_tatili(g) or abd_banka_tatili(g):
+        g += dt.timedelta(1)
+    return g
+
+
+def tasidigi_gun(once, son):
+    """Dolar/TL'nin son kapanışı kaç takvim gününün artışını taşıyor: olağan gün 1, cuma 3, uzun tatil öncesi daha çok. İki kapanış arasında teslim gününün ilerlediği gündür:
+    kur her takvim günü biraz arttığı için teslim pazartesiye geçince üç günlük artış bir kapanışa yazılır. Geçiş New York'ta 17:00'dedir; kışın İstanbul'da 01:00, artış hep o günün
+    kapanışında durur. ABD yaz saatindeyken tam gece yarısıdır, artış bir önceki kapanışa da yazılabilir (2026 yazında perşembe ile cumaya bölündü): o aylarda ertesi günün taşıdığı da sayılır"""
+    a, b = dt.date.fromisoformat(once), dt.date.fromisoformat(son)
+    gun = max(1, (teslim_gunu(b) - teslim_gunu(a)).days)
+    if kacinci(b.year, 3, 6, 2) <= b < kacinci(b.year, 11, 6, 1):
+        ertesi = b + dt.timedelta({4: 3, 5: 2}.get(b.weekday(), 1))
+        gun = max(gun, (teslim_gunu(ertesi) - teslim_gunu(b)).days)
+    return gun
 
 
 def fiyat_gunu(yayin):
@@ -542,7 +572,10 @@ def alertleri_hesapla(d, seriler, esikler):
             a, b = Decimal(str(s[once])), Decimal(str(s[son]))
             fark = (b / a - 1) * 100 if tur == "piyasa" else (b - a) * (100 if tur == "faiz" else 1)
             asti = lambda e: ((b - a) * 100 - e * a if tur == "piyasa" else fark - e) * (1 if e > 0 else -1) >= 0  # bölmesiz: tam eşikteki değer kaçmaz
-            alert = next((t for t in ("red", "green") if asti(esikler[ad][t])), None)
+            esik = esikler[ad]
+            if ad == "USD/TRY":  # hafta sonu ve tatil öncesi kapanış birkaç günün artışını taşır: her ek gün red eşiğini yarısı kadar büyütür, cuma iki katıdır
+                esik = {**esik, "red": esik["red"] * (tasidigi_gun(once, son) + 1) / 2}
+            alert = next((t for t in ("red", "green") if asti(esik[t])), None)
             if gun_eksik(once, son, kapali):
                 neden = f"{once} ile {son} arasında gün eksik"
             elif tur != "tahvil":
@@ -557,7 +590,7 @@ def alertleri_hesapla(d, seriler, esikler):
             buyuk = neden.endswith("gün eksik") and alert
             kontrolsuz.append({"metrik": ad, "neden": neden, "fark": fark_metni(ad, tur, fark) if buyuk else None})
         elif alert:
-            e, gecikti = esikler[ad][alert], sabah_gelir and son < beklenen
+            e, gecikti = esik[alert], sabah_gelir and son < beklenen
             tarihli = KISA_AD.get(ad, ad) + (f" {son[8:]}.{son[5:7]}" if gecikti else "")
             liste.append({"metrik": ad, "tur": alert, "degisim": float(round(fark, 4)), "birim": BIRIM[tur], "esik": float(e), "tarih": son, "onceki": once,
                           "kat": float(round(fark / e, 3)), "metin": f"{tarihli} {fark_metni(ad, tur, fark)}"})
