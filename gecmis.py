@@ -151,9 +151,9 @@ def gedik_gunluk(metin):
             sonuc["BIST 100"] = float(re.sub(r"[.,]", "", kapanis)), float(m[2])
     if m := re.search(r"USD/TRY\s+(\d+\.\d{4})\s+(-?\d+\.\d\d)\s", metin):
         sonuc["USD/TRY"] = float(m[1]), float(m[2])
-    for ad, bas, son in (("TL 10Y", "10yllkuzunvade", ",2yllkksa"), ("TL 2Y", "2yllkksavade", "sevye")):  # "... faizi 3 baz puan düşüşle yüzde 37,59" veya "... sabit kalarak yüzde 42"
+    for ad, bas, son in (("TL 10Y", "10yllkuzunvade", ",2yllkksa"), ("TL 2Y", "2yllkksavade", "sevye")):  # "... faizi 3 baz puan düşüşle yüzde 37,59", "... sabit kalarak yüzde 42" veya "... değişmeyerek yüzde 41,22"
         # Yönü sözcüğün kökü söyler: düşüşle, azalışla, gerilemeyle eksi; artışla, yükselişle artı. "arışla" gibi yazım hataları da çıkıyor (9 Ekim 2026), artıda "ar" yeter
-        if m := re.search(bas + r"\D{0,30}?(?:(\d+)bazpuan(?:(düş|azal|ger)|ar|yüks)|sab)\D{0,20}?yüzde(\d\d(?:,\d\d?)?)" + son, duz):
+        if m := re.search(bas + r"\D{0,30}?(?:(\d+)bazpuan(?:(düş|azal|ger)|ar|yüks)|sab|değşme)\D{0,20}?yüzde(\d\d(?:,\d\d?)?)" + son, duz):
             sonuc[ad] = float(m[3].replace(",", ".")), int(m[1] or 0) * (-1 if m[2] else 1)
     # "ABD hazine tahvillerinde 2 yıllıkta faiz %4,87, 5 yıllıkta faiz %4,90": önünde ABD tahvili yazmayan 5 yıllık başka ülkenindir, alınmaz. Araya yalnız ABD'nin öbür vadeleri girebilir
     if m := re.search(r"(?:ABD|Amerkan?)(?:['’]\w{2,3})?(?:hazne|devlet)?tahvl[^\W\d]{0,12}(?:\d+yllkta[^\W\d]{0,6}%\d+(?:,\d+)?(?:,|ve))*5yllktafaz%(\d,\d\d)", duz, re.I):
