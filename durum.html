@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Bülten durumu</title>
+<!-- Takip sayfası: hangi değerin hangi günü geldi, hangisi eksik. Yalnız data.json ve gecmis.json'u okur, hiçbir yere bir şey yazmaz. Sitenin sayfalarından buraya bağlantı verilmez.
+     Tatil takvimi burada tutulmaz: kapalı günler gecmis.json'daki "kapali" alanından gelir, onu gecmis.py kendi takvimleriyle yazar. -->
+<style>
+@font-face{font-family:Inter;src:url(yazi/inter-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
+@font-face{font-family:Inter;src:url(yazi/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+2212}
+/* Renkler index.html ile aynı ailedendir. Yazı renkleri en az 4,5:1, kutular ve içlerindeki işaretler en az 3:1 */
+:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--k-var:#2DA44E;--k-tatil:#E5E5EA;--k-tatil-ic:#6C6C70;--k-bekle:#FFCC00;--k-bekle-ic:#3D3000;--k-eksik:#E0251B;--k-eksik-ic:#FFF;--eksik-yazi:#D70015}
+@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--k-var:#30D158;--k-tatil:#3A3A3C;--k-tatil-ic:#AEAEB2;--k-bekle:#FFD60A;--k-eksik:#FF453A;--k-eksik-ic:#000;--eksik-yazi:#FF6961}}
+@media (prefers-contrast:more){:root{--ikincil:var(--yazi);--k-tatil-ic:var(--yazi);--cizgi:rgb(60 60 67/.7);--k-var:#1F7A36}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--k-var:#30D158}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{font-size:106.25%;-webkit-text-size-adjust:100%}
+@media (hover:none) and (pointer:coarse){@supports (font:-apple-system-body){html{font:-apple-system-body}}}
+body{background:var(--zemin);color:var(--yazi);font:400 1rem/1.35 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{max-width:52rem;margin:0 auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(2.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+header{padding:1rem .25rem 1.25rem}
+h1{font-size:2rem;line-height:1.16;font-weight:700;letter-spacing:-.022em}
+h1 span{display:block;color:var(--ikincil)}
+.ozet{display:flex;flex-wrap:wrap;gap:.125rem 1.25rem;margin-top:.625rem;font-size:.941rem;font-weight:500}
+.ozet span{display:flex;align-items:center;gap:.3125rem}
+.im{flex:none;width:1rem;height:1rem}
+.uyari{color:var(--eksik-yazi);font-weight:600}
+.kart{padding-left:1rem;border-radius:1.375rem;background:var(--kart);overflow:hidden;container-type:inline-size}
+@supports (corner-shape:squircle){.kart{border-radius:2.2rem;corner-shape:squircle}}
+table{width:100%;border-collapse:collapse;font-size:.941rem}
+th,td{padding:.5rem 0;text-align:right;font-weight:400;white-space:nowrap}
+thead th{padding-block:.75rem .125rem;font-size:.765rem;line-height:1.3;color:var(--ikincil);vertical-align:bottom;letter-spacing:.01em}
+thead tr+tr th{padding-top:0}
+tbody tr:not(.grup):not(.grup+tr)>*{border-top:1px solid var(--cizgi)}
+.grup th{padding-block:1rem .125rem;text-align:left;font-size:.8235rem;font-weight:600;color:var(--ikincil)}
+.ad{width:100%;text-align:left}
+tbody .ad{font-weight:600;white-space:normal}
+.deger{padding-left:.5rem}
+/* Beş kutu eşit aralıklı durur: eni --k ile içindeki kutu ve gün sayısı belirler, yan boşluklar ilkinin soluna ve sonuncunun sağına eklenir */
+.g{--k:1.0625rem;--b:.125rem;width:1px;text-align:center}.g.ilk{padding-left:.75rem}.g.son{padding-right:.875rem}.g.hepsi{padding-inline:.75rem .875rem}
+.g svg{display:block;width:var(--k);height:var(--k);margin:0 var(--b)}.g b{display:block;width:calc(var(--k) + 2*var(--b));font-weight:400}
+small{display:flex;align-items:center;gap:.25rem;font-size:.765rem;line-height:1.35;font-weight:400;color:var(--ikincil)}
+small .im{width:.8125rem;height:.8125rem}
+.deger small{justify-content:flex-end}
+.genis{display:none}
+.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lejant{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:1rem .25rem 0;list-style:none}
+.lejant li{display:flex;align-items:center;gap:.375rem}
+.lejant svg{width:1.0625rem;height:1.0625rem}
+.lejant,.not{font-size:.8235rem;line-height:1.4;color:var(--ikincil)}
+.not{padding:.625rem .25rem 0;max-width:64ch;text-wrap:pretty}
+/* Geniş ekranda beş sütun. Dar ekranda son gün değerin, durum adın altındadır */
+@container (min-width:41rem){
+ .genis{display:table-cell}.dar{display:none}
+ .ad{width:auto}.deger{width:7rem}.gun{width:7.75rem}
+ .g{--k:1.25rem;--b:.1875rem}.g.ilk{padding-left:2.25rem}.g.son{padding-right:0}.g.hepsi{padding-inline:2.25rem 0}
+ .durum{width:9.75rem;padding-inline:2.25rem 1rem;text-align:left}.durum span{display:flex;align-items:center;gap:.3125rem}
+}
+@container (max-width:20em){table{font-size:.882rem}.g{--b:.09375rem}}
+/* Çok dar ekran veya çok büyük punto: kutular kendi satırına iner, başlıktaki günlerle yine aynı hizada */
+@container (max-width:17.5em){
+ table,thead,tbody,.grup,.grup th{display:block}
+ tr:not(.grup){display:grid;grid-template-columns:1fr repeat(5,auto);align-items:center;padding:.4375rem .875rem .5rem 0}
+ tr:not(.grup)>*{width:auto;padding:0!important;border:0!important}
+ tbody tr:not(.grup):not(.grup+tr){border-top:1px solid var(--cizgi)}
+ tbody .ad,.deger{grid-area:1/1/2/-1}.deger{justify-self:end}tbody .g{margin-top:.375rem}.g.ilk{grid-column:2}
+ thead tr{padding-block:.625rem 0!important}thead tr+tr{padding-top:0!important}thead .deger{display:none}.g.hepsi{grid-column:2/-1;text-align:right}
+}
+@media (prefers-contrast:more){.g svg,.lejant svg{border-radius:.25rem;outline:1px solid var(--yazi)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <!-- Kutular: yeşil düz durur, diğer üçünün içinde işaret vardır; yalnız renkle ayrılmazlar -->
+ <symbol id="k-var" viewBox="0 0 18 18"><rect width="18" height="18" rx="5" fill="var(--k-var)"/></symbol>
+ <symbol id="k-tatil" viewBox="0 0 18 18"><rect width="18" height="18" rx="5" fill="var(--k-tatil)"/><path d="M5.5 9h7" fill="none" stroke="var(--k-tatil-ic)" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="k-bekle" viewBox="0 0 18 18"><rect width="18" height="18" rx="5" fill="var(--k-bekle)"/><path d="M9 4.8V9.2l2.9 2" fill="none" stroke="var(--k-bekle-ic)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="k-eksik" viewBox="0 0 18 18"><rect width="18" height="18" rx="5" fill="var(--k-eksik)"/><path d="M6 6l6 6m0-6l-6 6" fill="none" stroke="var(--k-eksik-ic)" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="k-belirsiz" viewBox="0 0 18 18"><rect x=".75" y=".75" width="16.5" height="16.5" rx="4.5" fill="none" stroke="var(--k-tatil-ic)" stroke-width="1.5" stroke-dasharray="2.5 2.5"/></symbol>
+ <!-- Durum simgeleri: daire, saat ve üçgen -->
+ <symbol id="d-var" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="var(--k-var)"/><path d="M5.6 9.3l2.4 2.4 4.5-5.2" fill="none" stroke="var(--kart)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="d-bekle" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="var(--k-bekle)"/><path d="M9 4.6V9.2l2.9 1.9" fill="none" stroke="var(--k-bekle-ic)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="d-eksik" viewBox="0 0 18 18"><path d="M7.3 1.9a2 2 0 0 1 3.4 0l6.6 11.6a1.9 1.9 0 0 1-1.65 2.85H2.35A1.9 1.9 0 0 1 .7 13.5z" fill="var(--k-eksik)"/><path d="M9 6.2v3.9M9 13.1v.01" fill="none" stroke="var(--k-eksik-ic)" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="d-belirsiz" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.25" fill="none" stroke="var(--k-tatil-ic)" stroke-width="1.5" stroke-dasharray="2.5 2.5"/></symbol>
+</defs></svg>
+<main>
+ <header><h1>Bülten durumu <span id="gun"></span></h1><p class="ozet" id="ozet">Yükleniyor</p></header>
+ <div class="kart"><table id="tablo" role="table" aria-label="13 değerin son veri günü ve son beş iş günü" hidden></table></div>
+ <div id="alt" hidden>
+  <ul class="lejant">
+   <li><svg aria-hidden="true"><use href="#k-var"/></svg>Veri var</li><li><svg aria-hidden="true"><use href="#k-tatil"/></svg>Piyasa tatili</li><li><svg aria-hidden="true"><use href="#k-bekle"/></svg>Bekleniyor</li><li><svg aria-hidden="true"><use href="#k-eksik"/></svg>Açık günde eksik</li>
+  </ul>
+  <p class="not">Tahvil fiyatları ve CDS, günü izleyen iş gününde 11:00'e kadar gelir; Türkiye'de tatil olan gün yayımlanmaz. Diğer değerler ertesi bültenle, en geç 08:30'da gelir. Saatler İstanbul'a göredir.</p>
+  <p class="not" id="belirsizNot" hidden>Tatil bilgisi daha yazılmadı, sonraki bültenle gelir. O zamana kadar boş günün tatil mi eksik mi olduğu belli değildir.</p>
+ </div>
+</main>
+<script>
+const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],GUNLER=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+const BULTEN=510,KAYNAK=660; // dakika. 08:30: günün bülteni en geç (index.html, eskiMi). 11:00: Gedik bülteni ve CDS notu en geç (gecmis.py, GELME_SAATI)
+const DURUM={var:"Güncel",bekle:"Bekleniyor",eksik:"Eksik",belirsiz:"Belirsiz"},KUTU={var:"veri var",tatil:"piyasa tatili",bekle:"bekleniyor",eksik:"eksik",belirsiz:"belli değil"}; // satırın durumu, kutunun okunuşu
+const $=q=>document.querySelector(q),yaz=v=>typeof v==="string"?v.trim():"",liste=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];
+const el=(ad,sinif,...ic)=>{const e=document.createElement(ad);if(sinif)e.className=sinif;e.append(...ic.filter(x=>x!=null));return e};
+const simge=(ad,sinif="")=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg"),u=document.createElementNS("http://www.w3.org/2000/svg","use");s.setAttribute("aria-hidden","true");s.setAttribute("class",sinif);u.setAttribute("href","#"+ad);s.append(u);return s};
+const ist=t=>new Date(t+108e5),gunu=t=>ist(t).toISOString().slice(0,10),kay=(g,n)=>new Date(Date.parse(g)+n*864e5).toISOString().slice(0,10),an=(g,dk)=>Date.parse(g)+dk*6e4-108e5; // İstanbul: UTC+3
+const haftaSonu=g=>new Date(g).getUTCDay()%6===0,gunAy=g=>+g.slice(8)+" "+AYLAR[g.slice(5,7)-1],gunAdi=g=>GUNLER[new Date(g).getUTCDay()],kok=ad=>ad.replace(/ \d\d\.\d\d$/,""); // "CDS 30.12" > "CDS"
+const sayi=(v,enAz,enCok=enAz)=>v.toLocaleString("tr-TR",{minimumFractionDigits:enAz,maximumFractionDigits:enCok});
+
+let veri=null,gecmis=null,simdi=0;
+const kapali=(ad,g)=>!!gecmis.kapali?.[g]?.includes(ad),ilerle=(g,ad,adim)=>{do g=kay(g,adim);while(haftaSonu(g)||ad&&kapali(ad,g));return g}; // sonraki veya önceki hafta içi gün; ad verilirse onun piyasasının açık olduğu gün
+/* Bir değerin o günkü hali. Veri varsa "var"dır, piyasası kapalı sayılsa da. Veri yoksa ve piyasa açıksa: gelme saati dolmadıysa beklenir, dolduysa eksiktir.
+   Tahviller ve CDS, günü izleyen iş gününün sabahı 11:00'e kadar gelir; Gedik bülteni ve CDS notu Türkiye'de tatil olan gün çıkmaz. Diğerleri günü izleyen hafta içi gününün bülteniyle gelir:
+   o bülten çıktıysa ve değer yoksa eksiktir, çıkmadıysa 08:30'a kadar beklenir. Geçmiş dosyası önbellekten eski gelebilir; bu yüzden data.json'un değil, onun ait olduğu bültene bakılır */
+function hal(ad,g,sabahGelir){
+ if(typeof gecmis.seriler[ad]?.[gecmis.gunler.indexOf(g)]==="number")return"var";if(kapali(ad,g))return"tatil";
+ const ertesi=ilerle(g,sabahGelir?"BIST 100":"",1),bulten=gecmis.alertler?.at||gecmis.cumle?.at||veri.at;
+ return simdi<an(ertesi,sabahGelir?KAYNAK:BULTEN)&&(sabahGelir||gunu(Date.parse(bulten))<ertesi)?"bekle":gecmis.kapali?"eksik":"belirsiz"}
+const kutuSinifi=n=>"g"+(n===0?" ilk":n===4?" son":"");
+function satir(r,tur,gunler){
+ const ad=kok(yaz(r.name)),s=gecmis.seriler[ad]||[],i=s.findLastIndex(v=>typeof v==="number"),sabahGelir=tur==="tahvil"||ad==="CDS",d=hal(ad,ilerle(gunu(simdi),ad,-1),sabahGelir);
+ const yazan=yaz(tur==="tahvil"?r.price:r.value),v=s[i],ayni=Math.abs(Number(yazan.replace(/[%$\s.]/g,"").replace(",","."))-v)<.006; // listedeki yazı, geçmişin son değeriyle aynıysa olduğu gibi yazılır; boşsa veya farklıysa geçmişteki, kendi günüyle
+ const deger=i<0?"–":ayni?yazan:tur==="tahvil"?sayi(v,3):ad==="CDS"?sayi(v,0,1):(tur==="faiz"?"%":"")+sayi(v,2),gun=i<0?"–":gunAy(gecmis.gunler[i]),durum=()=>[simge("d-"+d,"im"),el("span",d==="eksik"?"uyari":"",DURUM[d])];
+ const bas=el("th","ad",ad,el("small","dar",...durum())),h=(sinif,...ic)=>{const e=el("td",sinif,...ic);e.setAttribute("role","cell");return e};bas.scope="row";bas.setAttribute("role","rowheader");
+ const kutular=gunler.map((g,n)=>{const k=hal(ad,g,sabahGelir),e=h(kutuSinifi(n),simge("k-"+k),el("span","gizli",KUTU[k]));e.title=gunAy(g)+" "+gunAdi(g)+": "+KUTU[k];return e}),e=el("tr","",bas,h("deger",deger,el("small","dar",gun)),h("genis gun",gun),...kutular,h("genis durum",el("span","",...durum())));
+ e.setAttribute("role","row");e.dataset.ad=ad;e.dataset.durum=d;return e}
+function tabloYaz(){
+ const gunler=[];for(let g=gunu(simdi);gunler.length<5;)gunler.unshift(g=ilerle(g,"",-1)); // bugünden önceki beş hafta içi gün: kapanışlar hep bir önceki gününkidir
+ const bas=(metin,sinif,oz={})=>{const e=el("th",sinif,metin);e.setAttribute("role","columnheader");for(const k in oz)e.setAttribute(k,oz[k]);return e},tr=(...h)=>{const e=el("tr","",...h);e.setAttribute("role","row");return e},bolum=(ad,...ic)=>{const e=el(ad,"",...ic);e.setAttribute("role","rowgroup");return e},iki={rowspan:2,scope:"col"};
+ const grup=(ad,l,tur)=>{const e=el("th","",ad);e.colSpan=9;e.scope="rowgroup";e.setAttribute("role","rowheader");const t=tr(e);t.className="grup";return bolum("tbody",t,...liste(l).map(r=>satir(r,tur,gunler)))};
+ $("#tablo").replaceChildren(bolum("thead",tr(bas("Ad","ad",iki),bas("Son değer","deger",iki),bas("Son veri günü","genis gun",iki),bas("Son 5 iş günü","g hepsi",{colspan:5,scope:"colgroup"}),bas("Durum","genis durum",iki)),
+   tr(...gunler.map((g,n)=>bas(el("b","",+g.slice(8)),kutuSinifi(n),{scope:"col",title:gunAy(g)+" "+gunAdi(g),"aria-label":gunAy(g)})))),
+  grup("Tahviller",veri.bonds,"tahvil"),grup("Faiz ve risk",veri.rates,"faiz"),grup("Piyasalar",veri.markets,"piyasa"));
+ $("#belirsizNot").hidden=!!gecmis.kapali}
+const sure=ms=>{const dk=Math.floor(ms/6e4),s=Math.floor(dk/60),g=Math.floor(s/24);return dk<1?"az önce":(g?g+" gün"+(s%24?" "+s%24+" sa":""):s?s+" sa"+(dk%60?" "+dk%60+" dk":""):dk+" dk")+" önce"};
+function ozetYaz(){ // son yayın, yaşı, günün bülteni, varsa alert ve kontrol edilemeyenler
+ const at=Date.parse(veri.at),gun=gunu(at),bugun=gunu(simdi),z=ist(at),saat=z.toISOString().slice(11,16),beklenen=haftaSonu(bugun)||simdi<an(bugun,BULTEN)?ilerle(bugun,"",-1):bugun,eski=gun<beklenen; // index.html'deki eskiMi ile aynı
+ const[d,metin]=gun===bugun&&!haftaSonu(bugun)?["var","Bugünün bülteni yayında"]:eski?["eksik",beklenen===bugun?"Bugünün bülteni gelmedi":gunAy(beklenen)+" bülteni gelmedi"]:haftaSonu(bugun)?["var","Hafta sonu bülten yok"]:["bekle","Bugünün bülteni bekleniyor"];
+ const h=!eski&&gecmis?.alertler?.at===veri.at?gecmis.alertler:null,l=liste(h?.liste),red=l.filter(a=>a.tur==="red").length,tahviller=liste(veri.bonds).map(b=>yaz(b.name)),olmayan=liste(h?.kontrolsuz).map(x=>yaz(x.metrik)),uc=tahviller.every(ad=>olmayan.includes(ad));
+ const alert=l.length?l.length+" alert ("+[red&&red+" red",l.length-red&&l.length-red+" green"].filter(Boolean).join(", ")+")":"",not=eski||!gecmis?"":!h?"Alert'ler kontrol edilemedi":olmayan.length?"Kontrol edilemedi: "+(uc?["3 tahvil",...olmayan.filter(ad=>!tahviller.includes(ad))]:olmayan).join(", "):"";
+ $("#gun").textContent=+bugun.slice(8)+" "+AYLAR[bugun.slice(5,7)-1]+" "+gunAdi(bugun);
+ $("#ozet").replaceChildren(el("span","","Son yayın "+(gun===bugun?"":gunAy(gun)+" ")+saat+", "+sure(Math.max(0,simdi-at))),el("span",d==="eksik"?"uyari":"",simge("d-"+d,"im"),metin),...[alert,not].filter(Boolean).map(x=>el("span","",x)))}
+function ciz(){
+ simdi=Date.now();if(!veri)return $("#ozet").replaceChildren(el("span","uyari",simge("d-eksik","im"),"data.json okunamadı. Bağlantını kontrol edip sayfayı yenile."));
+ ozetYaz();if(gecmis)tabloYaz();else $("#ozet").append(el("span","uyari",simge("d-eksik","im"),"gecmis.json okunamadı, tablo çizilemedi"));
+ $("#tablo").hidden=$("#alt").hidden=!gecmis}
+const oku=async ad=>{const k=new AbortController(),z=setTimeout(()=>k.abort(),15000);try{const y=await fetch(ad+"?t="+Date.now(),{cache:"no-store",signal:k.signal});return y.ok?await y.json():null}catch{return null}finally{clearTimeout(z)}};
+async function yukle(){
+ const[d,g]=await Promise.all([oku("data.json"),oku("gecmis.json")]);if(d&&!isNaN(Date.parse(d.at)))veri=d;if(g&&Array.isArray(g.gunler)&&g.seriler)gecmis=g;ciz()} // bir okuma başarısızsa ekrandaki son hali kalır
+if(parseFloat(getComputedStyle(document.documentElement).fontSize)>28)document.documentElement.style.fontSize="28px";
+yukle();setInterval(()=>{if(!document.hidden)ciz()},6e4);setInterval(()=>{if(!document.hidden)yukle()},3e5);document.addEventListener("visibilitychange",()=>{if(!document.hidden)yukle()}); // açık dururken saat ilerledikçe durum da değişir
+</script>
+</body>
+</html>

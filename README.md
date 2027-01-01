@@ -5,10 +5,11 @@ Site: https://selimarmann-ae.github.io/gunluk-bulten/
 | Dosya | Görevi |
 |---|---|
 | `data.json` | Günün verisi. Hafta içi 07:00 ile 12:00 arasında, yeni veri geldikçe yenilenir. |
-| `gecmis.json` | Grafiklerin geçmişi (13 değerin son üç aya kadarki gün sonu değerleri), tahvillerin ve kıyaslandıkları Hazine tahvillerinin getirisi, günün cümlesi, günün alert'leri, sıradaki tarihler ve haftalık özet. Yalnız `gecmis.py` yazar. |
+| `gecmis.json` | Grafiklerin geçmişi (13 değerin son üç aya kadarki gün sonu değerleri), tahvillerin ve kıyaslandıkları Hazine tahvillerinin getirisi, günün cümlesi, günün alert'leri, sıradaki tarihler, haftalık özet ve piyasaların kapalı günleri (`kapali`). Yalnız `gecmis.py` yazar. |
 | `alert-ayar.json` | Alert eşikleri. Eşik değiştirmek için yalnız bu dosyadaki sayı değişir, sonraki güncellemede geçerli olur. |
 | `takvim.json` | Sıradaki tarihler: enflasyon, TCMB ve Fed kararları, kuponlar, itfa hakkı ve anapara günleri. Yalnız resmî kaynaktan doğrulanan tarih elle yazılır, sonraki güncellemede siteye çıkar. |
 | `index.html` | Site |
+| `durum.html` | Salt okunur takip sayfası: 13 değerin son veri günü, son beş iş günü ve durumu. Yalnız `data.json` ve `gecmis.json` dosyalarını okur. Sitenin sayfalarından buraya bağlantı verilmez. |
 | `manifest.webmanifest`, `simge/` | Site ana ekrana eklenince uygulama gibi açılsın diye: adı ve simgesi. Önbellek (service worker) bilerek yok, eski bülten yeniymiş gibi görünmesin. |
 | `widget-kodu.js` | Widget'ın tasarımı. Telefon bunu siteden okur. |
 | `telefon-kodu.js` | Scriptable'a bir kez yapıştırılan kısa kod |
@@ -36,6 +37,7 @@ Kurallar:
 - Haftalık özet haftanın ilk iş gününde sitenin başındadır, widget'ta yoktur. En büyük üç hareket kuralla seçilir: her değerin haftalık değişimi, kendi olağan haftalık hareketine bölünür. Brent, kontratının bittiği haftada karşılaştırmaya girmez: iki ayrı kontratın farkı fiyat hareketi sanılır. Tahvillerin fiyat, getiri ve TR Hazine farkı değişimi aynı iki kapanıştan hesaplanır, biri yoksa o alan boş kalır. Haberler o hafta yayımlandığı gibi durur, yeni cümle yazılmaz. Başlığı gün içinde düzeltilen haber bir kez listelenir: haberi adresi belirler, yalnız SPK bülteninde ve aynı belgeden çıkan ayrı kararlarda başlığına da bakılır.
 - Paylaşılan özet metni sayfadaki değerlerden kurulur; kişi adı ve bağlantı içermez. Her tahvil kendi satırındadır: fiyat, haftalık değişim, getiri ve TR Hazine farkı. Getiri ve fark yalnız listedeki fiyatla aynı kapanışa aitse yazılır, bulunmayan parça düşer.
 - Ayrıntı penceresindeki çubuk, güncel değerin seçili dönemin en düşüğü ile en yükseği arasındaki yerini gösterir. Dönem boyunca değer değişmediyse nokta ortada durur; listedeki değer geçmişin son değeri değilse çubuk gösterilmez.
+- `durum.html` tatil takvimi tutmaz. Kapalı günler `gecmis.json` içindeki `kapali` alanındadır: `gecmis.py` dosyayı her yazışında, alert hesabında kullandığı takvimlerden, son veri gününün üç hafta öncesinden beş hafta sonrasına kadar yeniden hesaplar. Veri yoksa: tahviller ve CDS izleyen iş gününün 11:00'ine kadar, diğerleri günün bülteni çıkana kadar (en geç 08:30) "bekleniyor", sonra "eksik" sayılır.
 - Sayfanın en altındaki ünlemli "Yenilikler" düğmesi sitedeki yenilikleri gösterir, günlük veriyi değil; fiyat haberi sanılmasın diye üst bölümde durmaz. Metni `index.html` içindeki `#yenilikler` bölümünde elle yazılır: görünen bir değişiklik yayımlanınca yayın günü ve kısa maddeler yenilenir, düğmedeki tarih oradan gelir. Maddenin `data-simge` adı bir haber türüdür veya `YENI_SIMGE` içindedir.
 - Yeşil iyi, kırmızı kötü demektir ve yalnız tahvil fiyatı ile borsalarda kullanılır. Faiz, risk primi, getiri, dolar/TL, Brent ve altın nötrdür, yönü ok söyler.
 - Alert'e kural karar verir: son iki iş gününün yuvarlanmamış kapanışları arasındaki fark eşiğe eşitse veya onu aşıyorsa alert vardır. Red kötü, green iyi yöndeki hareket demektir. Altın alert üretmez. Şerit widget'ta ve sitede en üsttedir, sitede dokununca açılan pencerede aşılan eşik yazar.
