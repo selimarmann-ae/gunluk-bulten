@@ -58,7 +58,7 @@ thead .g{padding-bottom:.375rem}thead :not(.hepsi)>span{display:flex;justify-con
 .kutu{padding:var(--y) calc((var(--p) - var(--k))/2);border:0;background:none;cursor:pointer;touch-action:manipulation;scroll-margin:3.5rem 0 6rem} /* scroll-margin: klavyeyle gezerken odaktaki kutu başlığın veya açıklamanın altında kalmaz */
 .kutu svg{display:block;width:var(--k);height:var(--k);border-radius:.3125rem;transition:transform .1s var(--ease-out)}
 .kutu:active svg{transform:scale(.86)}
-.kutu[aria-pressed=true] svg{outline:2px solid var(--yazi);outline-offset:2px}
+.kutu[aria-pressed=true] svg{outline:2px solid var(--yazi);outline-offset:min(2px,var(--p) - var(--k) - 4px)} /* dar ekranda halka yandaki kutuya değmez */
 .kutu:focus-visible{outline:0}.kutu:focus-visible svg{outline:3px solid var(--vurgu);outline-offset:2px}
 small{display:flex;align-items:center;gap:.25rem;font-size:.765rem;line-height:1.35;font-weight:400;color:var(--ikincil)}
 small .im{width:.8125rem;height:.8125rem}
@@ -85,7 +85,7 @@ small .im{width:.8125rem;height:.8125rem}
  .g{--k:1.25rem;--y:.5rem;--p:2rem}.g.ilk{padding-left:1.5rem}.g.son{padding-right:0}.g.hepsi{padding-inline:1.5rem 0}
  .durum{width:9.25rem;padding-inline:1.75rem 1rem;text-align:left}.durum span{display:flex;align-items:center;gap:.3125rem}
 }
-@container (max-width:20em){table{font-size:.882rem}.deger{padding-left:0}.g{--p:min(1.6875rem,(100cqi - 11.375rem)/5)}}
+@container (max-width:20em){table{font-size:.882rem}.deger{padding-left:0}.g{--p:min(1.6875rem,(100cqi - 11.125rem)/5)}}
 /* Çok dar ekran veya çok büyük punto: kutular kendi satırına iner, başlıktaki günlerle yine aynı hizada */
 @container (max-width:18em){
  table,thead,tbody,.grup,.grup th{display:block}
