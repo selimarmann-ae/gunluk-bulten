@@ -6,24 +6,30 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<title>Bülten durumu</title>
-<!-- Takip sayfası: hangi değerin hangi günü geldi, hangisi eksik. Yalnız data.json ve gecmis.json'u okur, hiçbir yere bir şey yazmaz. Sitenin sayfalarından buraya bağlantı verilmez.
+<title>Veri durumu</title>
+<!-- Takip sayfası: hangi değerin hangi günü geldi, hangisi eksik. Yalnız data.json ve gecmis.json'u okur, hiçbir yere bir şey yazmaz. Ana sayfanın altındaki "Veri durumu" düğmesi buraya gelir, sol üstteki bağlantı geri döner.
      Tatil takvimi burada tutulmaz: kapalı günler gecmis.json'daki "kapali" alanından gelir, onu gecmis.py kendi takvimleriyle yazar. -->
 <style>
 @font-face{font-family:Inter;src:url(yazi/inter-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
 @font-face{font-family:Inter;src:url(yazi/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+2212}
 /* Renkler index.html ile aynı ailedendir. Yazı renkleri en az 4,5:1, kutular ve içlerindeki işaretler en az 3:1 */
-:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--k-var:#2DA44E;--k-tatil:#E5E5EA;--k-tatil-ic:#6C6C70;--k-bekle:#FFCC00;--k-bekle-ic:#3D3000;--k-eksik:#E0251B;--k-eksik-ic:#FFF;--eksik-yazi:#D70015}
-@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--k-var:#30D158;--k-tatil:#3A3A3C;--k-tatil-ic:#AEAEB2;--k-bekle:#FFD60A;--k-eksik:#FF453A;--k-eksik-ic:#000;--eksik-yazi:#FF6961}}
-@media (prefers-contrast:more){:root{--ikincil:var(--yazi);--k-tatil-ic:var(--yazi);--cizgi:rgb(60 60 67/.7);--k-var:#1F7A36}}
-@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--k-var:#30D158}}
+:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--k-var:#2DA44E;--k-tatil:#E5E5EA;--k-tatil-ic:#6C6C70;--k-bekle:#FFCC00;--k-bekle-ic:#3D3000;--k-eksik:#E0251B;--k-eksik-ic:#FFF;--eksik-yazi:#D70015;--vurgu:#0066CC;--ease-out:cubic-bezier(0.23,1,0.32,1)}
+@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--k-var:#30D158;--k-tatil:#3A3A3C;--k-tatil-ic:#AEAEB2;--k-bekle:#FFD60A;--k-eksik:#FF453A;--k-eksik-ic:#000;--eksik-yazi:#FF6961;--vurgu:#2997FF}}
+@media (prefers-contrast:more){:root{--ikincil:var(--yazi);--k-tatil-ic:var(--yazi);--cizgi:rgb(60 60 67/.7);--k-var:#1F7A36;--vurgu:#0050A0}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--k-var:#30D158;--vurgu:#7CC0FF}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html{font-size:106.25%;-webkit-text-size-adjust:100%}
 @media (hover:none) and (pointer:coarse){@supports (font:-apple-system-body){html{font:-apple-system-body}}}
-body{background:var(--zemin);color:var(--yazi);font:400 1rem/1.35 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-main{max-width:52rem;margin:0 auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(2.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
-header{padding:1rem .25rem 1.25rem}
+body{background:var(--zemin);color:var(--yazi);font:400 1rem/1.35 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+main{max-width:52rem;margin:0 auto;padding:max(.75rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(2.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+/* Geri bağlantısı kurulum.html'dekiyle aynı: yeri, boyu, rengi, basılı ve odak hali */
+.geri{display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;margin-bottom:.375rem;padding:0 .5rem 0 .25rem;border-radius:.625rem;color:var(--vurgu);line-height:1.4;font-variant-numeric:normal;text-decoration:none;transition:opacity .15s var(--ease-out)}
+.geri svg{flex:none;width:.625rem;height:1.0625rem;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.geri:active{opacity:.55}
+.geri:focus-visible{outline:3px solid var(--vurgu);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.geri{transition:none}}
+header{padding:0 .25rem 1.25rem}
 h1{font-size:2rem;line-height:1.16;font-weight:700;letter-spacing:-.022em}
 h1 span{display:block;color:var(--ikincil)}
 .ozet{display:flex;flex-wrap:wrap;gap:.125rem 1.25rem;margin-top:.625rem;font-size:.941rem;font-weight:500}
@@ -89,7 +95,8 @@ small .im{width:.8125rem;height:.8125rem}
  <symbol id="d-belirsiz" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.25" fill="none" stroke="var(--k-tatil-ic)" stroke-width="1.5" stroke-dasharray="2.5 2.5"/></symbol>
 </defs></svg>
 <main>
- <header><h1>Bülten durumu <span id="gun"></span></h1><p class="ozet" id="ozet">Yükleniyor</p></header>
+ <a class="geri" href="./"><svg viewBox="0 0 10 17" aria-hidden="true"><path d="M8.5 1.5l-7 7 7 7"/></svg>Günlük Bülten</a>
+ <header><h1>Veri durumu <span id="gun"></span></h1><p class="ozet" id="ozet">Yükleniyor</p></header>
  <div class="kart"><table id="tablo" role="table" aria-label="13 değerin son veri günü ve son beş iş günü" hidden></table></div>
  <div id="alt" hidden>
   <ul class="lejant">
@@ -152,6 +159,7 @@ async function yukle(){
  const[d,g]=await Promise.all([oku("data.json"),oku("gecmis.json")]);if(d&&!isNaN(Date.parse(d.at)))veri=d;if(g&&Array.isArray(g.gunler)&&g.seriler)gecmis=g;ciz()} // bir okuma başarısızsa ekrandaki son hali kalır
 if(parseFloat(getComputedStyle(document.documentElement).fontSize)>28)document.documentElement.style.fontSize="28px";
 yukle();setInterval(()=>{if(!document.hidden)ciz()},6e4);setInterval(()=>{if(!document.hidden)yukle()},3e5);document.addEventListener("visibilitychange",()=>{if(!document.hidden)yukle()}); // açık dururken saat ilerledikçe durum da değişir
+document.addEventListener("touchstart",()=>{},{passive:true}); // iOS'ta :active için
 </script>
 </body>
 </html>
