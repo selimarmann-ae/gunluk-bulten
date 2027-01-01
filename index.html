@@ -262,13 +262,15 @@ li:last-child>.satir:not([aria-expanded=true]):focus-visible,li:last-child>.geni
 .hafta .haber .hnot{margin:0;font-size:.8235rem}
 footer{padding:2.5rem .25rem 0}
 footer .not{max-width:64ch}
-/* Sayfanın en altındaki iki hap: Yenilikler (penceresini açar, üstünde tarihi yazar) ve Veri durumu (durum.html'e gider). Sığarsa yan yana, sığmazsa alt alta dururlar. İkisi de .unlem sınıfındadır: üzerine gelince, basınca, odakta ve her temada aynı görünürler.
+/* Sayfanın en altındaki iki hap: Yenilikler (penceresini açar, üstünde tarihi yazar) ve Veri durumu (durum.html'e gider). Tek satırda yan yana dururlar, yalnız yazı çok büyükse alt alta inerler. İkisi de .unlem sınıfındadır: üzerine gelince, basınca, odakta ve her temada aynı görünürler.
    Yenilikler üstte, saatin yanındayken fiyat haberi sanılıyordu; bu yüzden fiyat kartlarına değil açıklama yazısına yakın dururlar. Balon, alert'in kırmızı üçgeniyle karışmasın diye mavi; pano da öyle, yeşil olsa "bugün sorun yok" sanılırdı */
-.haplar{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:0 -.25rem .875rem}
+.haplar{container-type:inline-size;display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:0 -.25rem .875rem}
 .balon,.pano{fill:var(--seri1);stroke:#FFF;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .unlem{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 .5rem;max-width:100%;min-height:2.75rem;padding:.375rem 1rem .375rem .75rem;border-radius:1.375rem;background:var(--kart);font-size:.941rem;font-weight:500}
 .unlem svg{width:1.3125rem;height:1.3125rem}
 .unlem span+span{font-weight:400;color:var(--ikincil)}
+@container (max-width:26em){.unlem span+span{display:none}} /* dar ekranda tarih gizlenir ki ikisi yan yana sığsın; en uzun tarihle 25,5em isterler */
+@container (max-width:17.5em){.unlem{padding-inline:.625rem .875rem}} /* 320 piksellik ekran */
 
 /* Ayrıntı: telefonda alttan açılan sayfa, bilgisayarda ortada pencere */
 .ayrinti{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:visible;background:var(--kart);color:var(--yazi);border-radius:calc(2.25rem*var(--sk)) calc(2.25rem*var(--sk)) 0 0;box-shadow:var(--pencere-isik);transform:translateY(var(--y,100%));outline:0}
@@ -482,7 +484,7 @@ details li span:first-child{color:var(--ikincil)}
   <ul class="yGun">
    <li data-simge="aralik"><strong>Dönem aralığı çubuğu</strong><span>Ayrıntıda değerin dönemdeki yeri</span></li>
    <li data-simge="paylas"><strong>Ayrıntılı paylaşım özeti</strong><span>Tahvillerde getiri ve TR Hazine farkı</span></li>
-   <li data-simge="durum"><strong>Bülten durumu sayfası</strong><span>Gelen, beklenen ve eksik veriler</span></li>
+   <li data-simge="durum"><strong>Veri durumu</strong><span>Gelen, beklenen ve eksik veriler</span></li>
   </ul>
   <h3 class="yOnce"><time datetime="2026-12-31">31 Aralık 2026</time></h3>
   <ul class="yGun">
