@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""GEÇİCİ, yalnız devamlilik-dene dalında: Gedik ve doviz.com bu makineden okunabiliyor mu?
-Sitenin kendi programlarını (tahvil.py, gecmis.py) çalıştırır, her isteğin kodunu ve süresini ölçer, okunan değerleri sitedeki data.json ile karşılaştırır.
+"""GEÇİCİ, yalnız devamlilik-dene dalında: Gedik, doviz.com, SPK, Enerji Günlüğü ve Resmî Gazete bu makineden okunabiliyor mu?
+Sitenin kendi programlarını (tahvil.py, gecmis.py, haber.py) çalıştırır, her isteğin kodunu ve süresini ölçer, okunan değerleri sitedeki data.json ile karşılaştırır.
 Yalnız kendisine verilen klasördeki geçici kopyaya yazar; repoya ve siteye hiçbir şey göndermez.
 Kullanım: python3 ag-dene.py REPO_KLASÖRÜ [MAKİNE]     Çıkış kodu hep 0'dır, sonuç çıktıda yazar: başarısız çalışma alarm e-postasıyla karışmasın."""
 import contextlib, io, json, os, re, sys, tempfile, time
@@ -23,7 +23,7 @@ def olc(adres, dosya, sure=None):
     if not tamam and boy:  # engel sayfası mı: başlığı neyin engellediğini söyler
         with open(dosya, encoding="utf-8", errors="replace") as f:
             baslik = (re.search(r"<title[^>]*>\s*(.*?)\s*</title>", f.read(20000), re.S | re.I) or ["", ""])[1][:60]
-    istekler.append({"adres": adres, "kod": tahvil.gunluk[-1].rsplit(" -> ", 1)[-1], "saniye": saniye, "kb": boy / 1024, "baslik": baslik})
+    istekler.append({"adres": adres, "kod": next((x for x in reversed(tahvil.gunluk) if x.startswith(adres + " -> ")), "-> ?").rsplit("-> ", 1)[-1], "saniye": saniye, "kb": boy / 1024, "baslik": baslik})
     return tamam
 
 
@@ -72,15 +72,50 @@ with tempfile.TemporaryDirectory() as klasor:
     yedek, aciklama = gecmis.yedekten_oku(aranan, seriler, bu, klasor)
 satirlar.append(f"Gedik Günlük Bülten yedeği: {len(yedek)}/5 okundu, {time.monotonic() - bas:.0f} sn. {aciklama}. " + ", ".join(f"{ad} {v['value']} (sitede {sitede.get(ad)})" for ad, v in yedek.items()))
 
+# 4. Haberlerin üç kaynağı: sitenin haber programı olduğu gibi çalışır, sonra sitedeki haberlerin kendi belgeleri birer kez açılır. Haberin kendisi yazılmaz
+import haber  # noqa: E402  (tahvil.indir yukarıda değişti, haber.py de ölçülen indirmeyi alır)
+asil_gazete, gazete = haber.gazete_al, []
+
+
+def olc_gazete(adres, yol, bitis):
+    """Resmî Gazete'nin sitesi isteklerin bir kısmını hiç yanıtlamaz, haber.py yineler: her adresin son kodu ve yanıtsız kalan istek sayısı"""
+    bas = time.monotonic()
+    kod, yanitsiz = asil_gazete(adres, yol, bitis)
+    gazete.append({"adres": adres, "kod": str(kod or "yanıt yok"), "saniye": time.monotonic() - bas, "kb": os.path.getsize(yol) / 1024 if kod == 200 and os.path.exists(yol) else 0, "baslik": f"{yanitsiz} yanıtsız" if yanitsiz else "", "yanitsiz": yanitsiz})
+    return kod, yanitsiz
+
+
+haber.gazete_al = olc_gazete
+tahvil.gunluk.clear()
+with tempfile.TemporaryDirectory() as klasor:
+    sys.argv = ["ag-dene", klasor]
+    h, sure = calistir(haber.main)
+    yanitli, yinelenen = [x for x in gazete if x["kod"] in ("200", "404")], sum(x["yanitsiz"] for x in gazete)  # 404: o gün sayı veya mükerrer çıkmamış
+    gazete_satiri = f"{len(gazete)} adresin {len(yanitli)} tanesi yanıt verdi, {yinelenen} istek yanıtsız kalıp yinelendi, {sure:.0f} sn"
+    belgeler = {"SPK": [0, 0], "Enerji Günlüğü": [0, 0], "Resmî Gazete": [0, 0]}
+    for adres in dict.fromkeys(n["url"].split("#")[0] for n in site["news"]):
+        ad = "SPK" if "//spk.gov.tr/" in adres else "Enerji Günlüğü" if ".enerjigunlugu.net/" in adres else "Resmî Gazete" if ".resmigazete.gov.tr/" in adres else None
+        if ad:
+            belgeler[ad][1] += 1
+            belgeler[ad][0] += haber.gazete_al(adres, klasor + "/belge", time.monotonic() + 30)[0] == 200 if ad == "Resmî Gazete" else tahvil.indir(adres, klasor + "/belge")
+sitedeki = {ad: f"sitedeki {n} belgenin {k} tanesi açıldı" if n else "sitede bu kaynaktan haber yok" for ad, (k, n) in belgeler.items()}
+satirlar.append(f"SPK: {len(h.get('spk') or [])} bülten okundu ({', '.join(b['no'] for b in h.get('spk') or []) or 'yok'}), {sitedeki['SPK']}")
+satirlar.append(f"Enerji Günlüğü: {len(h.get('enerji') or [])} haber listelendi, {sitedeki['Enerji Günlüğü']}")
+satirlar.append(f"Resmî Gazete: {gazete_satiri}; {sitedeki['Resmî Gazete']}")
+if h.get("hata"):
+    satirlar.append("Haber programının hata satırı: " + h["hata"][:300])
+acik = {"SPK": bool(h.get("spk")), "Enerji Günlüğü": bool(h.get("enerji")), "Resmî Gazete": any(x["kod"] == "200" for x in gazete)}
+
 kodlar = Counter((re.sub(r"^https://([^/]+).*", r"\1", x["adres"]), x["kod"][:3]) for x in istekler)
+kodlar.update(("www.resmigazete.gov.tr", x["kod"]) for x in gazete)
 satirlar.append("HTTP: " + ", ".join(f"{alan} {kod} x{kac}" for (alan, kod), kac in sorted(kodlar.items())))
 satirlar.append(f"En yavaş istek: {max(x['saniye'] for x in istekler):.1f} sn")
-satirlar.append(f"SONUÇ: programla okunan 10 değerin {ayni_t + len(dovizden) - len(farkli)} tanesi sitedekiyle aynı")
+satirlar.append(f"SONUÇ: programla okunan 10 değerin {ayni_t + len(dovizden) - len(farkli)} tanesi sitedekiyle aynı; haber kaynakları: " + ", ".join(f"{ad} {'açık' if a else 'AÇILMADI'}" for ad, a in acik.items()))
 
 print(f"=== Makine {MAKINE}, {time.strftime('%d.%m.%Y %H:%M', time.gmtime(time.time() + 3 * 3600))} İstanbul, site verisi {site['at']}")
 print(*satirlar, sep="\n")
 print("\nİstekler (kod, saniye, KB, adres)")
-for x in istekler:
+for x in istekler + gazete:
     print(f"  {x['kod'][:60]:<4} {x['saniye']:5.1f} {x['kb']:7.0f}  {kisa(x['adres'])}" + (f"  [{x['baslik']}]" if x["baslik"] else ""))
 if os.environ.get("GITHUB_ACTIONS"):  # sonuç, çalışmanın sayfasında da görünsün
     print("::notice title=Makine " + MAKINE + "::" + "%0A".join(x.replace("%", "%25") for x in satirlar))

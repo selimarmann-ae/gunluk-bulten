@@ -1,4 +1,4 @@
-# GEÇİCİ: Gedik ve doviz.com GitHub makinelerinden okunabiliyor mu? Sitenin kendi programlarıyla ölçer, siteye ve repoya hiçbir şey yazmaz.
+# GEÇİCİ: beş kaynak (Gedik, doviz.com, SPK, Enerji Günlüğü, Resmî Gazete) GitHub makinelerinden okunabiliyor mu? Sitenin kendi programlarıyla ölçer, siteye ve repoya hiçbir şey yazmaz.
 # Yalnız devamlilik-dene dalında, yalnız aşağıdaki iki dosya değişince çalışır. Deneme bitince dalla birlikte silinecek.
 name: Ağ denemesi (geçici)
 on:
