@@ -262,10 +262,12 @@ li:last-child>.satir:not([aria-expanded=true]):focus-visible,li:last-child>.geni
 .hafta .haber .hnot{margin:0;font-size:.8235rem}
 footer{padding:2.5rem .25rem 0}
 footer .not{max-width:64ch}
-/* Yenilikler düğmesi: adı ve tarihiyle sayfanın en altında. Üstte, saatin yanındayken fiyat haberi sanılıyordu; bu yüzden fiyat kartlarına değil açıklama yazısına yakın durur. Balon, alert'in kırmızı üçgeniyle karışmasın diye mavi */
-.balon{fill:var(--seri1);stroke:#FFF;stroke-width:2.5;stroke-linecap:round}
-.unlem{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 .5rem;max-width:100%;min-height:2.75rem;margin:0 auto .875rem;padding:.375rem 1rem .375rem .75rem;border-radius:1.375rem;background:var(--kart);font-size:.941rem;font-weight:500}
-.unlem .balon{width:1.3125rem;height:1.3125rem}
+/* Sayfanın en altındaki iki hap: Yenilikler (penceresini açar, üstünde tarihi yazar) ve Veri durumu (durum.html'e gider). Sığarsa yan yana, sığmazsa alt alta dururlar. İkisi de .unlem sınıfındadır: üzerine gelince, basınca, odakta ve her temada aynı görünürler.
+   Yenilikler üstte, saatin yanındayken fiyat haberi sanılıyordu; bu yüzden fiyat kartlarına değil açıklama yazısına yakın dururlar. Balon, alert'in kırmızı üçgeniyle karışmasın diye mavi; pano da öyle, yeşil olsa "bugün sorun yok" sanılırdı */
+.haplar{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:0 -.25rem .875rem}
+.balon,.pano{fill:var(--seri1);stroke:#FFF;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.unlem{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 .5rem;max-width:100%;min-height:2.75rem;padding:.375rem 1rem .375rem .75rem;border-radius:1.375rem;background:var(--kart);font-size:.941rem;font-weight:500}
+.unlem svg{width:1.3125rem;height:1.3125rem}
 .unlem span+span{font-weight:400;color:var(--ikincil)}
 
 /* Ayrıntı: telefonda alttan açılan sayfa, bilgisayarda ortada pencere */
@@ -318,10 +320,10 @@ footer .not{max-width:64ch}
 .yBas h2{font-size:1.176rem;line-height:1.2}
 /* Yalnız liste kayar; altı sönük durur ki devamı olduğu anlaşılsın */
 .yListe{min-height:0;padding:.625rem 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soluk) transparent;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
-.yListe>div{margin-top:1rem}.yListe .yOnce+div{margin-top:.625rem}
+.yListe>div{margin-top:1rem}.yListe .yOnce+*{margin-top:.625rem}
 .yListe h4{font-size:.8235rem;font-weight:600;color:var(--ikincil)}
-/* Son yenilikler en üstte; öncekiler ince çizginin altında, tarihiyle */
-.ySon li:first-child{margin-top:0}
+/* Gün gün: en yenisi üstte, tarihi pencerenin başlığında; önceki günler ince çizginin altında, kendi tarihiyle */
+.yGun li:first-child{margin-top:0}
 .yOnce{margin-top:1.125rem;padding-top:.875rem;border-top:1px solid var(--izgara);font-size:.941rem;font-weight:600}
 .yListe li{display:grid;grid-template-columns:auto 1fr;column-gap:.75rem;align-items:center;margin-top:.625rem}
 .yListe li>*{grid-column:2}
@@ -329,10 +331,11 @@ footer .not{max-width:64ch}
 .yListe li>span{font-size:.882rem;line-height:1.3;color:var(--ikincil)}
 .yListe .tur{grid-area:1/1/3;width:2rem;height:2rem;background-color:var(--seri1)}
 @media (min-width:48rem){ /* bilgisayarda iki sütun: bütün maddeler kaydırmadan görünür. Alt boşluk sönmenin boyu kadardır: son satır solmaz, alçak pencerede kaydırmak gerekirse sönme yine görünür */
- .yenilikler{width:min(41rem,calc(100vw - 2.5rem));max-height:min(42.5rem,calc(100dvh - 3rem))}
- .yListe{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem 1.5rem;padding-bottom:1.75rem}
- .yListe>.ySon,.yListe>.yOnce,.yListe>div,.yListe>.yOnce+div{margin-top:0}.ySon,.yOnce{grid-column:1/-1}
- .ySon{display:grid;grid-template-columns:subgrid;row-gap:.625rem}.ySon li{margin-top:0}.yOnce{margin-bottom:-.5rem}
+ .yenilikler{width:min(41rem,calc(100vw - 2.5rem));max-height:min(46rem,calc(100dvh - 2rem))}
+ .yListe{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.5rem;padding-bottom:1.75rem}
+ .yListe>.yOnce,.yListe>div,.yListe>.yOnce+*{margin-top:0}.yGun,.yOnce{grid-column:1/-1}
+ .yListe li{margin-top:.5rem}.yListe strong{line-height:1.2}.yListe li>span{line-height:1.25} /* 17 madde 780 piksellik pencereye sığsın diye biraz sık */
+ .yGun{display:grid;grid-template-columns:subgrid;row-gap:.5rem}.yGun li{margin-top:0}.yOnce{margin-bottom:-.5rem;padding-top:.75rem}
 }
 details{margin-top:.75rem;border-radius:var(--kose-ic);background:var(--dolgu);font-size:.882rem}
 summary{display:flex;justify-content:space-between;align-items:center;min-height:2.75rem;padding:.5rem .875rem;cursor:pointer;list-style:none;border-radius:var(--kose-ic);transition:background .25s ease-out}
@@ -389,7 +392,7 @@ details li span:first-child{color:var(--ikincil)}
  .tarihler{max-width:min(38rem,100% - 17rem)} /* sağında dönem düğmesi var */
  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t t" "f h" "p h";grid-template-rows:auto auto 1fr;gap:2rem 1.5rem;margin-top:2rem}
  section+section{margin-top:0}
- .unlem{margin-left:-.25rem}
+ .haplar{justify-content:flex-start}
  #tahviller{grid-area:t}#faizler{grid-area:f}#haberler{grid-area:h}#piyasalar{grid-area:p}
  .kip{padding:1rem 1.25rem 0}.kip .secici{max-width:15rem}
  .acilir{grid-template-rows:1fr}.haberDugme{display:none}
@@ -449,7 +452,9 @@ details li span:first-child{color:var(--ikincil)}
   <section id="haberler"><div class="baslik"><h2>Haberler</h2><p class="not kaynaklar" id="kaynaklar"></p></div><div class="kart"></div></section>
   <section id="piyasalar"><div class="baslik"><h2>Piyasalar</h2><p class="not kapanis"></p></div><ul class="kart"></ul></section>
  </main>
- <footer><button class="unlem" id="unlem" type="button" aria-haspopup="dialog"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><span>Yenilikler</span> <span></span></button>
+ <footer><div class="haplar">
+  <button class="unlem" id="unlem" type="button" aria-haspopup="dialog"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><span>Yenilikler</span> <span></span></button>
+  <a class="unlem" href="durum.html"><svg class="pano" viewBox="0 0 22 22" aria-hidden="true"><path d="M5.6 3.1h.3v1.3a1.8 1.8 0 0 0 1.8 1.8h6.6a1.8 1.8 0 0 0 1.8-1.8v-1.3h.3a2.5 2.5 0 0 1 2.5 2.5v12.4a2.5 2.5 0 0 1-2.5 2.5h-10.8a2.5 2.5 0 0 1-2.5-2.5v-12.4a2.5 2.5 0 0 1 2.5-2.5zM8.4 1.3h5.2a1.35 1.35 0 0 1 1.35 1.35v1.1a1.35 1.35 0 0 1-1.35 1.35h-5.2a1.35 1.35 0 0 1-1.35-1.35v-1.1a1.35 1.35 0 0 1 1.35-1.35z" stroke="none"/><path d="M7.4 13.3l2.5 2.5 4.7-5.4" fill="none"/></svg><span>Veri durumu</span></a></div>
   <p class="not">Hafta içi 07:00 ile 12:00 arasında, yeni veri geldikçe güncellenir. Tahvil fiyatları Gedik Yatırım bülteninden, haberler SPK bültenlerinden, Resmî Gazete'den, Enerji Günlüğü'nden ve bağlantısı verilen sayfalardan, sıradaki tarihler resmî takvimlerden ve tahvillerin izahnamelerinden, diğer değerler herkese açık finans sitelerinden derlenir. Yatırım tavsiyesi değildir.</p></footer>
 </div>
 <dialog class="ayrinti" id="ayrinti" aria-labelledby="aAd" tabindex="-1">
@@ -468,16 +473,21 @@ details li span:first-child{color:var(--ikincil)}
   <p class="not" id="aKaynak"></p>
  </div>
 </dialog>
-<!-- Sitede görünen bir değişiklik yayımlanınca üstteki tarih ve maddeler değişir; eskisi kalacaksa listenin altına, başlığında tarihiyle (<time>) iner.
+<!-- Gün gün tutulur, en yeni gün üsttedir. Sitede görünen bir değişiklik yayımlanınca başlıktaki tarih ve ilk liste o günün olur; önceki gün, tarihi (<time>) ve maddeleriyle ilk çizginin altına iner, maddesi silinmez.
      data-simge: haber türü (KAYNAK) veya YENI_SIMGE'deki ad. Herkese açık: kişi adı ve şirket içi bilgi yazılmaz -->
 <dialog class="yenilikler" id="yenilikler" aria-labelledby="yAd" tabindex="-1">
  <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not"><time datetime="2027-01-01">1 Ocak 2027</time></p></div>
   <button class="kapat" id="yKapat" type="button" aria-label="Kapat"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 10.5l9 9m0-9l-9 9"/></svg></button></div>
  <div class="yListe">
-  <ul class="ySon">
-   <li data-simge="gorunum"><strong>Yeni görünüm ve grafikler</strong><span>Sitede ve widget'ta sade tasarım</span></li>
+  <ul class="yGun">
    <li data-simge="aralik"><strong>Dönem aralığı çubuğu</strong><span>Ayrıntıda değerin dönemdeki yeri</span></li>
    <li data-simge="paylas"><strong>Ayrıntılı paylaşım özeti</strong><span>Tahvillerde getiri ve TR Hazine farkı</span></li>
+   <li data-simge="durum"><strong>Bülten durumu sayfası</strong><span>Gelen, beklenen ve eksik veriler</span></li>
+  </ul>
+  <h3 class="yOnce"><time datetime="2026-12-31">31 Aralık 2026</time></h3>
+  <ul class="yGun">
+   <li data-simge="gorunum"><strong>Yeni görünüm ve grafikler</strong><span>Sitede ve widget'ta sade tasarım</span></li>
+   <li data-simge="kurulum"><strong>Yenilenen kurulum rehberi</strong><span>Widget'ı telefona ekleme adımları</span></li>
   </ul>
   <h3 class="yOnce">29–<time datetime="2026-12-30">30 Aralık 2026</time></h3>
   <div><h4>Tahviller</h4><ul>
@@ -871,6 +881,8 @@ kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";ac
 /* ---- Yenilikler: sayfanın en altındaki düğme açar. Düğmedeki tarih penceredekinden gelir ---- */
 const YENI_SIMGE={gorunum:"M12 2.9a9.1 9.1 0 1 0 0 18.2a9.1 9.1 0 0 0 0-18.2zM12 5.2a6.8 6.8 0 0 1 0 13.6z",
  aralik:"M2.3 7.2a1.25 1.25 0 0 1 2.5 0v9.6a1.25 1.25 0 0 1-2.5 0zM19.2 7.2a1.25 1.25 0 0 1 2.5 0v9.6a1.25 1.25 0 0 1-2.5 0zM5.8 10.8h3.9v2.4h-3.9zM10.5 12a3.9 3.9 0 1 1 7.8 0a3.9 3.9 0 1 1-7.8 0z",
+ durum:"M6.8 4.3h.3v1.6a1.8 1.8 0 0 0 1.8 1.8h6.2a1.8 1.8 0 0 0 1.8-1.8v-1.6h.3a2.5 2.5 0 0 1 2.5 2.5v12.2a2.5 2.5 0 0 1-2.5 2.5h-10.4a2.5 2.5 0 0 1-2.5-2.5v-12.2a2.5 2.5 0 0 1 2.5-2.5zM9.6 2.4h4.8a1.4 1.4 0 0 1 1.4 1.4v1.4a1.4 1.4 0 0 1-1.4 1.4h-4.8a1.4 1.4 0 0 1-1.4-1.4v-1.4a1.4 1.4 0 0 1 1.4-1.4zM9.53 13.77L10.99 15.23L14.52 11.13A1.1 1.1 0 0 1 16.18 12.57L11.88 17.57A1.1 1.1 0 0 1 10.27 17.63L7.97 15.33A1.1 1.1 0 0 1 9.53 13.77z",
+ kurulum:"M11.1 7.05C9.45 5.55 7.1 4.75 4.35 4.7a1.55 1.55 0 0 0-1.55 1.55v10.2a1.55 1.55 0 0 0 1.5 1.55c2.65.08 4.95.85 6.8 2.3zM12.9 7.05C14.55 5.55 16.9 4.75 19.65 4.7a1.55 1.55 0 0 1 1.55 1.55v10.2a1.55 1.55 0 0 1-1.5 1.55c-2.65.08-4.95.85-6.8 2.3z",
  kiyas:"M3.2 6.7a1.5 1.5 0 0 1 1.5-1.5h7.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1 -1.5 1.5h-7.4a1.5 1.5 0 0 1 -1.5-1.5zM3.2 14.9a1.5 1.5 0 0 1 1.5-1.5h14.6a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1 -1.5 1.5h-14.6a1.5 1.5 0 0 1 -1.5-1.5z",
  dokum:"M10.6 5.3a7.9 7.9 0 1 0 8.1 8.1h-6.9a1.2 1.2 0 0 1-1.2-1.2zM13.3 3.4a7.9 7.9 0 0 1 7.3 7.3h-6.3a1 1 0 0 1-1-1z",
  cizgi:"M8.29 9.04q.34-.36 .83-.39q.49-.03 .88 .29l3.08 2.54l5.8-6.32q.35-.39 .87-.41q.51-.02 .89 .33q.39 .35 .41 .87q.02 .51-.33 .89l-6.6 7.2q-.34 .37-.83 .41q-.5 .03-.89-.29l-3.09-2.55l-4.2 4.45q-.36 .37-.87 .39q-.52 .01-.9-.34q-.37-.36-.39-.87q-.01-.52 .34-.9l5-5.3zM3 19.58a1.18 1.18 0 0 1 1.18-1.18h15.64a1.18 1.18 0 0 1 1.18 1.18v.04a1.18 1.18 0 0 1 -1.18 1.18h-15.64a1.18 1.18 0 0 1 -1.18-1.18z",
