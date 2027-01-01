@@ -1,6 +1,6 @@
 {
- "at": "2026-12-31T07:40:36Z",
- "gun": "2026-12-30",
+ "at": "2027-01-01T03:43:44Z",
+ "gun": "2026-12-31",
  "bultenGunu": "2026-12-30",
  "bonds": [
   {
@@ -25,21 +25,21 @@
   },
   {
    "name": "USD 5Y",
-   "value": "%4,88",
-   "change": "1,6 bp",
-   "dir": "down"
+   "value": "%5,03",
+   "change": "15,1 bp",
+   "dir": "up"
   },
   {
    "name": "TL 2Y",
-   "value": "%41,78",
-   "change": "13 bp",
-   "dir": "up"
+   "value": "%41,59",
+   "change": "19 bp",
+   "dir": "down"
   },
   {
    "name": "TL 10Y",
-   "value": "%37,62",
-   "change": "3 bp",
-   "dir": "up"
+   "value": "%37,57",
+   "change": "5 bp",
+   "dir": "down"
   },
   {
    "name": "CDS 30.12",
@@ -50,34 +50,34 @@
  ],
  "news": [
   {
-   "title": "Dağıtım ihale kuralı değişti",
-   "note": "EPDK, 31 Aralık'ta yürürlükte. Yapım ve mal alımında yerli malına %10 avantaj zorunlu",
-   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-18.htm"
+   "title": "Akıllı sayaç alımı bölündü",
+   "note": "EPDK, 31 Aralık'ta yürürlükte. İhalede pay ilk üç teklife %65, %20 ve %15 dağılacak",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231M5-27.pdf"
   },
   {
-   "title": "Emisyon cezası: +%27,83",
-   "note": "1 Ocak'ta başlıyor. Rapor vermeyene 0,8-8 mn TL. ETS'de iki katı, pilot dönem %80 az",
-   "url": "https://www.enerjigunlugu.net/emisyon-raporu-cezasi-8-milyon-liraya-cikiyor-71213h.htm"
+   "title": "Ziraat: 11 mlr $ tahvil",
+   "note": "Yurt dışı ihraç tavanı onayı, 29 Aralık. Sermaye benzeri de olabilir",
+   "url": "https://spk.gov.tr/data/6b3409828f95db22bc39dd16/2026-93.pdf#page=1"
   },
   {
-   "title": "Eximbank: 8 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "Aksa: 865 MW santral aldı",
+   "note": "Gebze gaz santralinin devri tamamlandı. Toplam güç yaklaşık 4.600 MW oldu",
+   "url": "https://www.enerjigunlugu.net/aksa-enerji-unal-aysalin-865-mwlik-santralini-satin-aldi-71226h.htm"
   },
   {
-   "title": "İştirak satışı istisnası: %0",
-   "note": "Kurumlar vergisinde 31 Aralık'ta kalktı. En az 2 yıl tutulan hisselerde geçerliydi",
-   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-6.pdf"
+   "title": "YEKDEM: mayısta 1.349 TL",
+   "note": "2027 maliyet öngörüsü, MWh başına. Ocakta 129 TL ile en düşük, mayısta en yüksek",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-25.pdf#page=55"
   },
   {
-   "title": "Fırat EDAŞ: 5,6 mlr TL",
-   "note": "Kış dönemi şebeke ve teknoloji yatırımı. 43 bin yeni direk dikildi",
-   "url": "https://www.enerjigunlugu.net/firat-edas-kis-donemi-yatirimlarini-6-milyar-tl-uzerine-cikardi-71215h.htm"
+   "title": "Akbank: 25 mlr TL ihraç",
+   "note": "Yurt dışı ihraç tavanı onayı, 29 Aralık. İpotek teminatlı menkul kıymet",
+   "url": "https://spk.gov.tr/data/6b3409828f95db22bc39dd16/2026-93.pdf#page=1"
   },
   {
-   "title": "Ziraat: 2 mlr $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık. Yeşil ve sermaye benzeri de olabilir",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "Dağıtımda yerliye avantaj",
+   "note": "31 Aralık'ta yürürlükte. Alımda yerli malına %10, yazılım ve donanımda %15 zorunlu",
+   "url": "https://www.enerjigunlugu.net/dagitim-ihalelerimde-yerli-yazilim-ve-donanima-avantaj-71225h.htm"
   },
   {
    "title": "TEİAŞ geliri: 155,2 mlr TL",
@@ -85,56 +85,61 @@
    "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-25.pdf#page=23"
   },
   {
-   "title": "Balıkesir: 235 MW rüzgâr",
-   "note": "4,16 mlr TL yatırım, ÇED süreci başladı. YEKA projesinde 34 türbin kurulacak",
-   "url": "https://www.enerjigunlugu.net/bakanlik-r26-balikesir-2-res-calismalarina-basladi-71207h.htm"
+   "title": "Pay sahipliği eşiği: %3",
+   "note": "25 Ocak'ta başlıyor, önceden %10'du. Borsa şirketlerinde açıklanan ortaklık için",
+   "url": "https://spk.gov.tr/data/6b3409828f95db22bc39dd16/2026-93.pdf#page=3"
   },
   {
-   "title": "SASA: 500 mn $ tahvil",
-   "note": "Yurt dışı ihraç tavanı onayı, 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "Lisanssızda satış: %100",
+   "note": "2027 için geçerli. 10 yılı dolan, ayrı ölçümlü santral ihtiyaç fazlasını satar",
+   "url": "https://www.enerjigunlugu.net/10-yillik-lisanssizda-ihtiyac-fazlasinin-tamami-satilabilecek-71227h.htm"
   },
   {
-   "title": "Motorin: 3,26 TL indirim",
-   "note": "31 Aralık'ta başladı. Litresi İstanbul Avrupa'da 85,94 TL, Ankara'da 87,04 TL",
-   "url": "https://www.enerjigunlugu.net/motorine-indirim-71220h.htm"
+   "title": "SPK cezaları: +%27,83",
+   "note": "1 Ocak'ta başlıyor. Genel ceza aralığı 569 bin TL ile 7,1 mn TL arası oldu",
+   "url": "https://spk.gov.tr/data/6b3670758f95db1510dd8d26/2026-94.pdf#page=2"
   },
   {
-   "title": "Birleşim G.: 13,7 mn TL ceza",
-   "note": "RES kapasite artışı başvurusunu ve retlerini açıklamadı. 22 Aralık",
-   "url": "https://spk.gov.tr/data/6b2ae5958f95db2514e44131/2026-92.pdf#page=2"
+   "title": "Akaryakıtta ÖTV artışı yok",
+   "note": "4 Ocak-30 Haziran arası vergi sabit. Motorinde litrede 1,96 TL'lik artış önlendi",
+   "url": "https://www.enerjigunlugu.net/akaryakita-6-ay-otomatik-otv-zammi-yok-71224h.htm"
+  },
+  {
+   "title": "Motorin: 1,80 TL indirim",
+   "note": "1 Ocak'ta başladı. Litresi İstanbul'da 84,30 TL, Ankara'da 85,40 TL",
+   "url": "https://www.enerjigunlugu.net/motorin-yeni-yila-indirimle-girecek-71223h.htm"
   }
  ],
  "markets": [
   {
    "name": "BIST 100",
-   "value": "11.516,85",
-   "change": "%0,36",
+   "value": "11.762,39",
+   "change": "%2,13",
    "dir": "up"
   },
   {
    "name": "S&P 500",
-   "value": "7.331,44",
-   "change": "%0,84",
+   "value": "7.265,61",
+   "change": "%0,90",
    "dir": "down"
   },
   {
    "name": "USD/TRY",
-   "value": "51,70",
-   "change": "%0,06",
+   "value": "51,83",
+   "change": "%0,24",
    "dir": "up"
   },
   {
    "name": "Brent",
-   "value": "87,03",
-   "change": "%2,62",
-   "dir": "down"
+   "value": "90,33",
+   "change": "",
+   "dir": "flat"
   },
   {
    "name": "Altın",
-   "value": "3.521,85",
-   "change": "%0,56",
-   "dir": "down"
+   "value": "3.571,14",
+   "change": "%1,40",
+   "dir": "up"
   }
  ]
 }
