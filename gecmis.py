@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grafiklerin geçmişini, tahvillerin ve kıyas Hazine tahvillerinin getirisini, günün cümlesini, alert'leri ve sıradaki tarihleri tutar: gecmis.json
+"""Grafiklerin geçmişini, tahvillerin ve kıyas Hazine tahvillerinin getirisini, günün cümlesini, alert'leri, sıradaki tarihleri ve piyasaların kapalı günlerini tutar: gecmis.json
 Kullanım: python3 gecmis.py          doviz.com'dan 7 değerin son bir ayını okur, geçmişi yeniler, günün değerlerini yazar. Orada bulunamayan beşini Gedik'in Günlük Bülten'inden tamamlar
           python3 gecmis.py ekle     data.json bittikten sonra: kalan değerleri ve getirileri ekler, günün cümlesini yazar, alert'leri hesaplar, liste ile grafiği karşılaştırır
           python3 gecmis.py hafta    haftanın ilk çalışmasında, "ekle"den sonra: geçen hafta yayımlanmış haberleri numaralı listeler
@@ -127,7 +127,7 @@ def kaydet(seriler, getiri, cumle=None, alertler=None, takvim=None, hafta=None):
     grup = lambda s: "{\n" + ",\n".join("  " + json.dumps(ad, ensure_ascii=False) + ": " + json.dumps([v.get(g) for g in gunler], separators=(",", ":")) for ad, v in s.items()) + "\n }"
     metin = ('{\n "at": "' + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + '",\n "gunler": ' + json.dumps(gunler, separators=(",", ":"))
              + ',\n "seriler": ' + grup(seriler) + ',\n "getiriler": ' + grup(getiri)
-             + "".join(f',\n "{ad}": ' + json.dumps(v, ensure_ascii=False) for ad, v in (("cumle", cumle), ("alertler", alertler), ("takvim", takvim), ("hafta", hafta))) + "\n}\n")
+             + "".join(f',\n "{ad}": ' + json.dumps(v, ensure_ascii=False) for ad, v in (("cumle", cumle), ("alertler", alertler), ("takvim", takvim), ("hafta", hafta), ("kapali", kapali_gunler(gunler)))) + "\n}\n")
     json.loads(metin)
     with open(GECMIS + ".yeni", "w", encoding="utf-8") as f:
         f.write(metin)
@@ -321,6 +321,16 @@ BAYRAM = {"2026-03-20", "2026-05-27", "2026-05-28", "2026-05-29", "2027-03-09", 
 def tr_tatili(g):
     """Borsa İstanbul'un kapalı olduğu iş günleri"""
     return (g.month, g.day) in ((1, 1), (4, 23), (5, 1), (5, 19), (7, 15), (8, 30), (10, 29)) or g.isoformat() in BAYRAM
+
+
+def kapali_gunler(gunler):
+    """Son veri gününün çevresinde, üç hafta geri ve beş hafta ileri, piyasası kapalı olan iş günleri: {gün: [değerler]}. durum.html boş günün tatil mi eksik mi olduğunu
+    buradan öğrenir, kendi takvimi yoktur. Gelecek günler de yazılır: bülten gelmez olursa sayfa tatili yine bilir. Her yazışta yeniden hesaplanır, okunup taşınmaz"""
+    if not gunler:
+        return {}
+    son = dt.date.fromisoformat(gunler[-1])
+    gunler = [g for i in range(-21, 36) if (g := son + dt.timedelta(i)).weekday() < 5]
+    return {g.isoformat(): adlar for g in gunler if (adlar := [ad for ad in SIRA if TAKVIM.get(ad, tr_tatili)(g)])}
 
 
 def onceki_gun(g, kapali=lambda x: False):
