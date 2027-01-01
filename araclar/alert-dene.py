@@ -824,6 +824,35 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
         c = cumle(d, s)
         bak(f"{bu}: tatil ertesinde cümle var", bool(c and c["metin"]), True)
 
+    print("Kapalı günler alanı")  # durum.html tatili eksik günden bununla ayırır, kendi takvimi yoktur
+    noel = G.kapali_gunler(["2026-12-29", "2026-12-30"])
+    bak("Noel ve yılbaşı: gün ve o gün kapalı olan değerler", {g: len(x) for g, x in noel.items()}, {"2026-12-25": 7, "2026-12-28": 3, "2027-01-01": 12, "2027-01-18": 2})
+    bak("yalnız Londra kapalıyken üç tahvil; yılbaşında dolar/TL dışında hepsi", (noel["2026-12-28"], [x for x in G.SIRA if x not in noel["2027-01-01"]]), (G.TAHVIL, ["USD/TRY"]))
+    sapma = []
+    for i in range(0, 1100, 3):
+        son, pencere = dt.date(2026, 1, 1) + dt.timedelta(i), {}
+        for j in range(-21, 36):
+            g = son + dt.timedelta(j)
+            if g.weekday() < 5 and (x := [ad for ad in G.SIRA if G.TAKVIM.get(ad, G.tr_tatili)(g)]):
+                pencere[g.isoformat()] = x
+        sapma += [son.isoformat()] * (G.kapali_gunler([son.isoformat()]) != pencere)
+    bak("2026-2028 boyunca alert hesabının takvimleriyle birebir aynı: üç hafta geri, beş hafta ileri, hafta sonu yok", sapma, [])
+    bak("geçmiş boşsa alan da boştur", G.kapali_gunler([]), {})
+    asil, kopya = G.GECMIS, json.load(open(G.GECMIS, encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as t:
+        try:
+            s_, g_, ek_ = G.ac()
+            G.GECMIS = os.path.join(t, "gecmis.json")
+            G.kaydet(s_, g_, **ek_)
+            ilk_ = json.load(open(G.GECMIS, encoding="utf-8"))
+            ikinci = G.ac()
+            G.kaydet({ad: {**s_[ad], "2027-03-05": 1.0} for ad in s_}, g_)
+            sonra = json.load(open(G.GECMIS, encoding="utf-8"))
+        finally:
+            G.GECMIS = asil
+    bak("her yazışta kendiliğinden gelir, öbür alanların hiçbiri değişmez", (ilk_["kapali"] == G.kapali_gunler(ilk_["gunler"]), {k: ilk_[k] for k in kopya if k not in ("at", "kapali")} == {k: v for k, v in kopya.items() if k not in ("at", "kapali")}), (True, True))
+    bak("okunup taşınmaz, yeni günle yeniden hesaplanır", ("kapali" in ikinci[2], sorted(sonra["kapali"])[:3]), (False, ["2027-02-15", "2027-03-09", "2027-03-10"]))
+
     print("Sıra ve kayıt")
     a = hesapla(SENARYO["karışık"]["farklar"])
     bak("önce red, sonra eşiğini en çok aşan", [x["metrik"] for x in a["liste"]], ["TLREF", "CDS", "GDZ Elektrik", "BIST 100", "Brent", "USD 5Y", "S&P 500"])
