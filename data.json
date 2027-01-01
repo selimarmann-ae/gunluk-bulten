@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T03:43:44Z",
+ "at": "2027-01-01T04:42:18Z",
  "gun": "2026-12-31",
  "bultenGunu": "2026-12-30",
  "bonds": [
@@ -50,9 +50,9 @@
  ],
  "news": [
   {
-   "title": "Akıllı sayaç alımı bölündü",
-   "note": "EPDK, 31 Aralık'ta yürürlükte. İhalede pay ilk üç teklife %65, %20 ve %15 dağılacak",
-   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231M5-27.pdf"
+   "title": "İştirak satışı: istisna %0",
+   "note": "31 Aralık'ta yürürlükte, önceden %50'ydi. Hisse satış kazancında kurumlar vergisi",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-6.pdf"
   },
   {
    "title": "Ziraat: 11 mlr $ tahvil",
@@ -65,9 +65,9 @@
    "url": "https://www.enerjigunlugu.net/aksa-enerji-unal-aysalin-865-mwlik-santralini-satin-aldi-71226h.htm"
   },
   {
-   "title": "YEKDEM: mayısta 1.349 TL",
-   "note": "2027 maliyet öngörüsü, MWh başına. Ocakta 129 TL ile en düşük, mayısta en yüksek",
-   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-25.pdf#page=55"
+   "title": "Akıllı sayaç alımı bölündü",
+   "note": "EPDK, 31 Aralık'ta yürürlükte. İhalede pay ilk üç teklife %65, %20 ve %15 dağılacak",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231M5-27.pdf"
   },
   {
    "title": "Akbank: 25 mlr TL ihraç",
@@ -80,9 +80,9 @@
    "url": "https://www.enerjigunlugu.net/dagitim-ihalelerimde-yerli-yazilim-ve-donanima-avantaj-71225h.htm"
   },
   {
-   "title": "TEİAŞ geliri: 155,2 mlr TL",
-   "note": "1 Ocak'ta başlıyor. EPDK'nın sistem kullanım tavanı. 2027-2029 reel getirisi %13,47",
-   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-25.pdf#page=23"
+   "title": "YEKDEM: mayısta 1.349 TL",
+   "note": "2027 maliyet öngörüsü, MWh başına. Ocakta 129 TL ile en düşük, mayısta en yüksek",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261231-25.pdf#page=55"
   },
   {
    "title": "Pay sahipliği eşiği: %3",
