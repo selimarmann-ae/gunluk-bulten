@@ -13,9 +13,9 @@
 @font-face{font-family:Inter;src:url(yazi/inter-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
 @font-face{font-family:Inter;src:url(yazi/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+2212}
 /* Renkler index.html ile aynı ailedendir. Yazı renkleri en az 4,5:1, kutular ve içlerindeki işaretler en az 3:1 */
-:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--k-var:#2DA44E;--k-tatil:#E5E5EA;--k-tatil-ic:#6C6C70;--k-bekle:#FFCC00;--k-bekle-ic:#3D3000;--k-eksik:#E0251B;--k-eksik-ic:#FFF;--eksik-yazi:#D70015;--vurgu:#0066CC;--ease-out:cubic-bezier(0.23,1,0.32,1)}
-@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--k-var:#30D158;--k-tatil:#3A3A3C;--k-tatil-ic:#AEAEB2;--k-bekle:#FFD60A;--k-eksik:#FF453A;--k-eksik-ic:#000;--eksik-yazi:#FF6961;--vurgu:#2997FF}}
-@media (prefers-contrast:more){:root{--ikincil:var(--yazi);--k-tatil-ic:var(--yazi);--cizgi:rgb(60 60 67/.7);--k-var:#1F7A36;--vurgu:#0050A0}}
+:root{color-scheme:light dark;--zemin:#F2F2F7;--kart:#FFF;--yazi:#000;--ikincil:#6C6C70;--cizgi:rgb(60 60 67/.2);--k-var:#2DA44E;--k-tatil:#E5E5EA;--k-tatil-ic:#6C6C70;--k-bekle:#FFCC00;--k-bekle-ic:#3D3000;--k-eksik:#E0251B;--k-eksik-ic:#FFF;--eksik-yazi:#D70015;--vurgu:#0066CC;--bilgi:#FFF;--basili:rgb(60 60 67/.09);--kenar:rgb(60 60 67/.16);--golge:.16;--ease-out:cubic-bezier(0.23,1,0.32,1)}
+@media (prefers-color-scheme:dark){:root{--zemin:#000;--kart:#1C1C1E;--yazi:#FFF;--ikincil:#98989F;--cizgi:rgb(84 84 88/.65);--k-var:#30D158;--k-tatil:#3A3A3C;--k-tatil-ic:#AEAEB2;--k-bekle:#FFD60A;--k-eksik:#FF453A;--k-eksik-ic:#000;--eksik-yazi:#FF6961;--vurgu:#2997FF;--bilgi:#2C2C2E;--basili:rgb(120 120 128/.32);--kenar:rgb(255 255 255/.14);--golge:.6}}
+@media (prefers-contrast:more){:root{--ikincil:var(--yazi);--k-tatil-ic:var(--yazi);--cizgi:rgb(60 60 67/.7);--k-var:#1F7A36;--vurgu:#0050A0;--kenar:var(--yazi)}}
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--k-var:#30D158;--vurgu:#7CC0FF}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
@@ -36,25 +36,43 @@ h1 span{display:block;color:var(--ikincil)}
 .ozet span{display:flex;align-items:center;gap:.3125rem}
 .im{flex:none;width:1rem;height:1rem}
 .uyari{color:var(--eksik-yazi);font-weight:600}
-.kart{padding-left:1rem;border-radius:1.375rem;background:var(--kart);overflow:hidden;container-type:inline-size}
+.kart{padding-left:1rem;border-radius:1.375rem;background:var(--kart);overflow:hidden;overflow:clip;container-type:inline-size} /* clip: köşeler kırpılır ama kart kaydırma kutusu olmaz, yoksa gün başlığı ekrana yapışmaz */
 @supports (corner-shape:squircle){.kart{border-radius:2.2rem;corner-shape:squircle}}
 table{width:100%;border-collapse:collapse;font-size:.941rem}
 th,td{padding:.5rem 0;text-align:right;font-weight:400;white-space:nowrap}
-thead th{padding-block:.75rem .125rem;font-size:.765rem;line-height:1.3;color:var(--ikincil);vertical-align:bottom;letter-spacing:.01em}
-thead tr+tr th{padding-top:0}
+/* Gün başlığı aşağı kaydırınca ekranın üstünde kalır: ilk satırı (--bas boyunda, ay aralığı) dışarı çıkar, gün adları ile sayıları yapışır. Altından geçen satırlar ::after ile karta doğru söner */
+thead{--bas:3.125rem;position:sticky;top:calc(env(safe-area-inset-top,0px) + .375rem - var(--bas));z-index:1;background:var(--kart)}
+thead th{position:relative;padding-block:0 .375rem;font-size:.765rem;line-height:1.3;color:var(--ikincil);vertical-align:bottom;letter-spacing:.01em}
+thead::after,thead th:not(.hepsi)::after{content:"";position:absolute;inset:100% 0 auto;height:.5rem;background:linear-gradient(var(--kart),transparent);pointer-events:none}thead::after{content:none}
+thead b{color:var(--yazi);font-weight:600}
 tbody tr:not(.grup):not(.grup+tr)>*{border-top:1px solid var(--cizgi)}
 .grup th{padding-block:1rem .125rem;text-align:left;font-size:.8235rem;font-weight:600;color:var(--ikincil)}
 .ad{width:100%;text-align:left}
 tbody .ad{font-weight:600;white-space:normal}
 .deger{padding-left:.5rem}
-/* Beş kutu eşit aralıklı durur: eni --k ile içindeki kutu ve gün sayısı belirler, yan boşluklar ilkinin soluna ve sonuncunun sağına eklenir */
-.g{--k:1.0625rem;--b:.125rem;width:1px;text-align:center}.g.ilk{padding-left:.75rem}.g.son{padding-right:.875rem}.g.hepsi{padding-inline:.75rem .875rem}
-.g svg{display:block;width:var(--k);height:var(--k);margin:0 var(--b)}.g b{display:block;width:calc(var(--k) + 2*var(--b));font-weight:400}
+/* Beş gün eşit aralıklı durur: --p bir günün eni, --k kutunun boyu. Telefonda --p, en uzun ad ve değerle boşluklardan (12,375rem) artan yerin beşte biridir. Yan boşluklar ilkinin soluna ve sonuncunun sağına eklenir */
+.g{--k:1.0625rem;--y:.8125rem;--p:min(1.6875rem,(100cqi - 12.375rem)/5);width:1px;padding-block:0;text-align:center}.g.ilk{padding-left:.25rem}.g.son{padding-right:.5rem}.g.hepsi{height:var(--bas);padding:.75rem .5rem 0 .25rem;vertical-align:top}
+.g>*{display:block;width:var(--p)}.hepsi>*{width:auto}
+thead .g{padding-bottom:.375rem}thead :not(.hepsi)>span{display:flex;justify-content:center;font-size:.647rem}thead :not(.hepsi)>b{font-size:.8235rem}
+/* Kutu düğmedir: dokunma alanı bir günün eni ve satırın boyu kadardır */
+.kutu{padding:var(--y) calc((var(--p) - var(--k))/2);border:0;background:none;cursor:pointer;touch-action:manipulation;scroll-margin:3.5rem 0 6rem} /* scroll-margin: klavyeyle gezerken odaktaki kutu başlığın veya açıklamanın altında kalmaz */
+.kutu svg{display:block;width:var(--k);height:var(--k);border-radius:.3125rem;transition:transform .1s var(--ease-out)}
+.kutu:active svg{transform:scale(.86)}
+.kutu[aria-pressed=true] svg{outline:2px solid var(--yazi);outline-offset:2px}
+.kutu:focus-visible{outline:0}.kutu:focus-visible svg{outline:3px solid var(--vurgu);outline-offset:2px}
 small{display:flex;align-items:center;gap:.25rem;font-size:.765rem;line-height:1.35;font-weight:400;color:var(--ikincil)}
 small .im{width:.8125rem;height:.8125rem}
 .deger small{justify-content:flex-end}
 .genis{display:none}
-.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Dokunulan kutunun açıklaması. Yeri kartın altıdır; orası ekranda değilken ekranın altında durur */
+.bilgi{position:sticky;bottom:max(.75rem,env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;gap:min(.75rem,12px);width:fit-content;max-width:100%;margin:.75rem auto 0;padding:.1875rem .1875rem .1875rem min(1rem,17px);border-radius:1.25rem;background:var(--bilgi);box-shadow:0 0 0 .5px var(--kenar),0 .375rem 1.25rem rgb(0 0 0/var(--golge));transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+@starting-style{.bilgi{opacity:0;transform:translateY(.5rem)}}
+.bilgi>svg{flex:none;width:1.25rem;height:1.25rem}.bilgi p{flex:1;padding-block:.3125rem;font-size:.941rem;line-height:1.3}.bilgi b{font-weight:600}
+.kapat{flex:none;display:grid;place-items:center;width:min(2.75rem,52px);height:min(2.75rem,52px);padding:0;border:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
+.kapat svg{width:1.625rem;height:1.625rem;border-radius:50%;background:var(--basili);fill:none;stroke:var(--ikincil);stroke-width:2.25;stroke-linecap:round;transition:transform .1s var(--ease-out)}
+.kapat:active svg{transform:scale(.92)}.kapat:focus-visible{outline:3px solid var(--vurgu);outline-offset:-3px}
+@media (max-width:36rem){.bilgi{width:auto}.bilgi p>*{display:block}.bilgi .nokta{display:none}} /* telefonda iki satır: gün, altında ad ve anlamı */
+@media (prefers-reduced-motion:reduce){.bilgi,.kutu svg,.kapat svg{transition:none}.kutu:active svg,.kapat:active svg{transform:none}}
 .lejant{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:1rem .25rem 0;list-style:none}
 .lejant li{display:flex;align-items:center;gap:.375rem}
 .lejant svg{width:1.0625rem;height:1.0625rem}
@@ -63,21 +81,24 @@ small .im{width:.8125rem;height:.8125rem}
 /* Geniş ekranda beş sütun. Dar ekranda son gün değerin, durum adın altındadır */
 @container (min-width:41rem){
  .genis{display:table-cell}.dar{display:none}
- .ad{width:auto}.deger{width:7rem}.gun{width:7.75rem}
- .g{--k:1.25rem;--b:.1875rem}.g.ilk{padding-left:2.25rem}.g.son{padding-right:0}.g.hepsi{padding-inline:2.25rem 0}
- .durum{width:9.75rem;padding-inline:2.25rem 1rem;text-align:left}.durum span{display:flex;align-items:center;gap:.3125rem}
+ .ad{width:auto}.deger{width:7rem}.gun{width:7rem}
+ .g{--k:1.25rem;--y:.5rem;--p:2rem}.g.ilk{padding-left:1.5rem}.g.son{padding-right:0}.g.hepsi{padding-inline:1.5rem 0}
+ .durum{width:9.25rem;padding-inline:1.75rem 1rem;text-align:left}.durum span{display:flex;align-items:center;gap:.3125rem}
 }
-@container (max-width:20em){table{font-size:.882rem}.g{--b:.09375rem}}
+@container (max-width:20em){table{font-size:.882rem}.deger{padding-left:0}.g{--p:min(1.6875rem,(100cqi - 11.375rem)/5)}}
 /* Çok dar ekran veya çok büyük punto: kutular kendi satırına iner, başlıktaki günlerle yine aynı hizada */
-@container (max-width:17.5em){
+@container (max-width:18em){
  table,thead,tbody,.grup,.grup th{display:block}
  tr:not(.grup){display:grid;grid-template-columns:1fr repeat(5,auto);align-items:center;padding:.4375rem .875rem .5rem 0}
  tr:not(.grup)>*{width:auto;padding:0!important;border:0!important}
  tbody tr:not(.grup):not(.grup+tr){border-top:1px solid var(--cizgi)}
- tbody .ad,.deger{grid-area:1/1/2/-1}.deger{justify-self:end}tbody .g{margin-top:.375rem}.g.ilk{grid-column:2}
- thead tr{padding-block:.625rem 0!important}thead tr+tr{padding-top:0!important}thead .deger{display:none}.g.hepsi{grid-column:2/-1;text-align:right}
+ .g{--y:.5rem;--p:min(1.6875rem,(100cqi - 1.25rem)/5)}.g.ilk{grid-column:2}.g.son{margin-right:calc((var(--k) - var(--p))/2)} /* son kutu, üstündeki değerle aynı hizada biter */
+ tbody .ad,.deger{grid-area:1/1/2/-1}.deger{justify-self:end}
+ thead tr:not(.grup){align-items:start;padding-block:0}thead tr+tr:not(.grup){padding-bottom:.375rem}thead .deger{display:none}thead .ad,.g.hepsi{padding-top:.75rem!important}.g.hepsi{grid-column:2/-1}
+ thead::after{content:""}thead th:not(.hepsi)::after{content:none}
 }
-@media (prefers-contrast:more){.g svg,.lejant svg{border-radius:.25rem;outline:1px solid var(--yazi)}}
+@container (max-width:10.25em){tbody .deger{grid-area:2/1/3/-1}} /* 320 piksel ve en büyük yazı: ad ile değer yan yana sığmaz */
+@media (prefers-contrast:more){.g svg,.lejant svg,.bilgi>svg{border-radius:.25rem;outline:1px solid var(--yazi)}.kutu[aria-pressed=true] svg{outline-width:3px}}
 </style>
 </head>
 <body>
@@ -98,6 +119,7 @@ small .im{width:.8125rem;height:.8125rem}
  <a class="geri" href="./"><svg viewBox="0 0 10 17" aria-hidden="true"><path d="M8.5 1.5l-7 7 7 7"/></svg>Günlük Bülten</a>
  <header><h1>Veri durumu <span id="gun"></span></h1><p class="ozet" id="ozet">Yükleniyor</p></header>
  <div class="kart"><table id="tablo" role="table" aria-label="13 değerin son veri günü ve son beş iş günü" hidden></table></div>
+ <div class="bilgi" id="bilgi" hidden><svg aria-hidden="true"><use href="#k-var"/></svg><p role="status"></p><button class="kapat" id="kapat" type="button" aria-label="Kapat"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 10.5l9 9m0-9l-9 9"/></svg></button></div>
  <div id="alt" hidden>
   <ul class="lejant">
    <li><svg aria-hidden="true"><use href="#k-var"/></svg>Veri var</li><li><svg aria-hidden="true"><use href="#k-tatil"/></svg>Piyasa tatili</li><li><svg aria-hidden="true"><use href="#k-bekle"/></svg>Bekleniyor</li><li><svg aria-hidden="true"><use href="#k-eksik"/></svg>Açık günde eksik</li>
@@ -109,12 +131,13 @@ small .im{width:.8125rem;height:.8125rem}
 <script>
 const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],GUNLER=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
 const BULTEN=510,KAYNAK=660; // dakika. 08:30: günün bülteni en geç (index.html, eskiMi). 11:00: Gedik bülteni ve CDS notu en geç (gecmis.py, GELME_SAATI)
-const DURUM={var:"Güncel",bekle:"Bekleniyor",eksik:"Eksik",belirsiz:"Belirsiz"},KUTU={var:"veri var",tatil:"piyasa tatili",bekle:"bekleniyor",eksik:"eksik",belirsiz:"belli değil"}; // satırın durumu, kutunun okunuşu
+const DURUM={var:"Güncel",bekle:"Bekleniyor",eksik:"Eksik",belirsiz:"Belirsiz"},KUTU={var:"Veri var",tatil:"Piyasa tatili",bekle:"Bekleniyor",eksik:"Açık günde eksik",belirsiz:"Belli değil"}; // satırın durumu, kutunun anlamı
 const $=q=>document.querySelector(q),yaz=v=>typeof v==="string"?v.trim():"",liste=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];
 const el=(ad,sinif,...ic)=>{const e=document.createElement(ad);if(sinif)e.className=sinif;e.append(...ic.filter(x=>x!=null));return e};
 const simge=(ad,sinif="")=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg"),u=document.createElementNS("http://www.w3.org/2000/svg","use");s.setAttribute("aria-hidden","true");s.setAttribute("class",sinif);u.setAttribute("href","#"+ad);s.append(u);return s};
 const ist=t=>new Date(t+108e5),gunu=t=>ist(t).toISOString().slice(0,10),kay=(g,n)=>new Date(Date.parse(g)+n*864e5).toISOString().slice(0,10),an=(g,dk)=>Date.parse(g)+dk*6e4-108e5; // İstanbul: UTC+3
-const haftaSonu=g=>new Date(g).getUTCDay()%6===0,gunAy=g=>+g.slice(8)+" "+AYLAR[g.slice(5,7)-1],gunAdi=g=>GUNLER[new Date(g).getUTCDay()],kok=ad=>ad.replace(/ \d\d\.\d\d$/,""); // "CDS 30.12" > "CDS"
+const haftaSonu=g=>new Date(g).getUTCDay()%6===0,gunAy=g=>+g.slice(8)+" "+AYLAR[g.slice(5,7)-1],gunAdi=g=>GUNLER[new Date(g).getUTCDay()],uzun=g=>gunAy(g)+" "+gunAdi(g),kok=ad=>ad.replace(/ \d\d\.\d\d$/,""); // "CDS 30.12" > "CDS"
+const gunKisa=g=>gunAdi(g).replace("Pazartesi","Pzt").slice(0,3),ayKisa=g=>AYLAR[g.slice(5,7)-1].slice(0,3),aralik=(a,b)=>+a.slice(8)+(a.slice(5,7)===b.slice(5,7)?"":" "+ayKisa(a))+"–"+ +b.slice(8)+" "+ayKisa(b); // "Pzt", "28 Ara–1 Oca", aynı aydaysa "24–30 Ara"
 const sayi=(v,enAz,enCok=enAz)=>v.toLocaleString("tr-TR",{minimumFractionDigits:enAz,maximumFractionDigits:enCok});
 
 let veri=null,gecmis=null,simdi=0;
@@ -132,16 +155,25 @@ function satir(r,tur,gunler){
  const yazan=yaz(tur==="tahvil"?r.price:r.value),v=s[i],ayni=Math.abs(Number(yazan.replace(/[%$\s.]/g,"").replace(",","."))-v)<.006; // listedeki yazı, geçmişin son değeriyle aynıysa olduğu gibi yazılır; boşsa veya farklıysa geçmişteki, kendi günüyle
  const deger=i<0?"–":ayni?yazan:tur==="tahvil"?sayi(v,3):ad==="CDS"?sayi(v,0,1):(tur==="faiz"?"%":"")+sayi(v,2),gun=i<0?"–":gunAy(gecmis.gunler[i]),durum=()=>[simge("d-"+d,"im"),el("span",d==="eksik"?"uyari":"",DURUM[d])];
  const bas=el("th","ad",ad,el("small","dar",...durum())),h=(sinif,...ic)=>{const e=el("td",sinif,...ic);e.setAttribute("role","cell");return e};bas.scope="row";bas.setAttribute("role","rowheader");
- const kutular=gunler.map((g,n)=>{const k=hal(ad,g,sabahGelir),e=h(kutuSinifi(n),simge("k-"+k),el("span","gizli",KUTU[k]));e.title=gunAy(g)+" "+gunAdi(g)+": "+KUTU[k];return e}),e=el("tr","",bas,h("deger",deger,el("small","dar",gun)),h("genis gun",gun),...kutular,h("genis durum",el("span","",...durum())));
+ const kutular=gunler.map((g,n)=>{const k=hal(ad,g,sabahGelir),b=el("button","kutu",simge("k-"+k));b.type="button";b.title=b.ariaLabel=uzun(g)+" · "+ad+": "+KUTU[k];b.ariaPressed="false";Object.assign(b.dataset,{ad,gun:g,hal:k});return h(kutuSinifi(n),b)}),e=el("tr","",bas,h("deger",deger,el("small","dar",gun)),h("genis gun",gun),...kutular,h("genis durum",el("span","",...durum())));
  e.setAttribute("role","row");e.dataset.ad=ad;e.dataset.durum=d;return e}
 function tabloYaz(){
- const gunler=[];for(let g=gunu(simdi);gunler.length<5;)gunler.unshift(g=ilerle(g,"",-1)); // bugünden önceki beş hafta içi gün: kapanışlar hep bir önceki gününkidir
- const bas=(metin,sinif,oz={})=>{const e=el("th",sinif,metin);e.setAttribute("role","columnheader");for(const k in oz)e.setAttribute(k,oz[k]);return e},tr=(...h)=>{const e=el("tr","",...h);e.setAttribute("role","row");return e},bolum=(ad,...ic)=>{const e=el(ad,"",...ic);e.setAttribute("role","rowgroup");return e},iki={rowspan:2,scope:"col"};
+ const odak=$(".kutu:focus-visible")?.dataset,gunler=[];for(let g=gunu(simdi);gunler.length<5;)gunler.unshift(g=ilerle(g,"",-1)); // bugünden önceki beş hafta içi gün: kapanışlar hep bir önceki gününkidir
+ const bas=(metin,sinif,oz={})=>{const e=el("th",sinif,...[metin].flat());e.setAttribute("role","columnheader");for(const k in oz)e.setAttribute(k,oz[k]);return e},tr=(...h)=>{const e=el("tr","",...h);e.setAttribute("role","row");return e},bolum=(ad,...ic)=>{const e=el(ad,"",...ic);e.setAttribute("role","rowgroup");return e},iki={rowspan:2,scope:"col"};
  const grup=(ad,l,tur)=>{const e=el("th","",ad);e.colSpan=9;e.scope="rowgroup";e.setAttribute("role","rowheader");const t=tr(e);t.className="grup";return bolum("tbody",t,...liste(l).map(r=>satir(r,tur,gunler)))};
- $("#tablo").replaceChildren(bolum("thead",tr(bas("Ad","ad",iki),bas("Son değer","deger",iki),bas("Son veri günü","genis gun",iki),bas("Son 5 iş günü","g hepsi",{colspan:5,scope:"colgroup"}),bas("Durum","genis durum",iki)),
-   tr(...gunler.map((g,n)=>bas(el("b","",+g.slice(8)),kutuSinifi(n),{scope:"col",title:gunAy(g)+" "+gunAdi(g),"aria-label":gunAy(g)})))),
+ $("#tablo").replaceChildren(bolum("thead",tr(bas("Ad","ad",iki),bas("Son değer","deger",iki),bas("Son veri günü","genis gun",iki),bas([el("span","","Son 5 iş günü"),el("b","",aralik(gunler[0],gunler[4]))],"g hepsi",{colspan:5,scope:"colgroup"}),bas("Durum","genis durum",iki)),
+   tr(...gunler.map((g,n)=>bas([el("span","",gunKisa(g)),el("b","",+g.slice(8))],kutuSinifi(n),{scope:"col",title:uzun(g),"aria-label":uzun(g)})))),
   grup("Tahviller",veri.bonds,"tahvil"),grup("Faiz ve risk",veri.rates,"faiz"),grup("Piyasalar",veri.markets,"piyasa"));
- $("#belirsizNot").hidden=!!gecmis.kapali}
+ $("#belirsizNot").hidden=!!gecmis.kapali;bilgiYaz();kutuBul(odak)?.focus({preventScroll:true})} // tablo dakikada bir yeniden yazılır: seçili kutu ve klavye odağı yerinde kalır
+/* Dokunmatik ekranda title görünmez: dokunulan kutunun günü ve anlamı altta yazar. Başka kutuya dokununca değişir; aynı kutu, çarpı veya Esc kapatır */
+let secili=null;const kutuBul=s=>s&&[...document.querySelectorAll(".kutu")].find(b=>b.dataset.ad===s.ad&&b.dataset.gun===s.gun);
+function bilgiYaz(){
+ const b=kutuBul(secili),p=$("#bilgi p");$(".kutu[aria-pressed=true]")?.setAttribute("aria-pressed","false");$("#bilgi").hidden=!b;if(!b)return secili=null;
+ b.ariaPressed="true";$("#bilgi use").setAttribute("href","#k-"+b.dataset.hal);if(p.textContent!==b.title){const[gun,anlam]=b.title.split(" · ");p.replaceChildren(el("b","",gun),el("span","nokta"," · "),el("span","",anlam))}}
+function sec(b){
+ secili=b&&b.ariaPressed!=="true"?{...b.dataset}:null;bilgiYaz();if(!secili)return;
+ const k=b.firstChild.getBoundingClientRect(),alt=k.bottom+12-($("#bilgi").offsetTop-scrollY),ust=k.top-12-$("thead").getBoundingClientRect().bottom; // kutu açıklamanın veya gün başlığının altında kaldıysa sayfa yalnız o kadar kayar
+ if(alt>0||ust<0)scrollBy({top:alt>0?alt:ust,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
 const sure=ms=>{const dk=Math.floor(ms/6e4),s=Math.floor(dk/60),g=Math.floor(s/24);return dk<1?"az önce":(g?g+" gün"+(s%24?" "+s%24+" sa":""):s?s+" sa"+(dk%60?" "+dk%60+" dk":""):dk+" dk")+" önce"};
 function ozetYaz(){ // son yayın, yaşı, günün bülteni, varsa alert ve kontrol edilemeyenler
  const at=Date.parse(veri.at),gun=gunu(at),bugun=gunu(simdi),z=ist(at),saat=z.toISOString().slice(11,16),beklenen=haftaSonu(bugun)||simdi<an(bugun,BULTEN)?ilerle(bugun,"",-1):bugun,eski=gun<beklenen; // index.html'deki eskiMi ile aynı
@@ -159,6 +191,9 @@ async function yukle(){
  const[d,g]=await Promise.all([oku("data.json"),oku("gecmis.json")]);if(d&&!isNaN(Date.parse(d.at)))veri=d;if(g&&Array.isArray(g.gunler)&&g.seriler)gecmis=g;ciz()} // bir okuma başarısızsa ekrandaki son hali kalır
 if(parseFloat(getComputedStyle(document.documentElement).fontSize)>28)document.documentElement.style.fontSize="28px";
 yukle();setInterval(()=>{if(!document.hidden)ciz()},6e4);setInterval(()=>{if(!document.hidden)yukle()},3e5);document.addEventListener("visibilitychange",()=>{if(!document.hidden)yukle()}); // açık dururken saat ilerledikçe durum da değişir
+$("#tablo").addEventListener("click",e=>{const b=e.target.closest(".kutu");if(b)sec(b)});
+$("#kapat").addEventListener("click",e=>{const b=kutuBul(secili);sec();if(!e.detail)b?.focus({preventScroll:true})}); // klavyeyle kapatınca odak kutusuna döner
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&secili)sec()});
 document.addEventListener("touchstart",()=>{},{passive:true}); // iOS'ta :active için
 </script>
 </body>
