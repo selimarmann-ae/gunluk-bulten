@@ -283,6 +283,12 @@ footer .not{max-width:64ch}
 .okunan b{font-size:2rem;line-height:1.2;font-weight:700;letter-spacing:-.024em}
 .okunan span{font-size:.941rem;font-weight:500}
 .ayrinti .secici{margin:.75rem 0 .875rem}
+/* Dönem aralığı: solda dönemin en düşüğü, sağda en yükseği, ince izin üstündeki nokta güncel değerin yeri. Nokta grafiğin ucundakiyle aynı renktedir ve iki uçta izin dışına taşmaz; yerini konumCubugu, izin enine göre (cqw) verir */
+.konum{display:grid;grid-template-columns:auto minmax(3rem,1fr) auto;align-items:center;gap:.125rem .875rem;margin-top:.875rem;font-size:.882rem;line-height:1.3;font-weight:500;white-space:nowrap}
+.konum span:last-child{text-align:right}
+.konum small{display:block;font-size:.765rem;font-weight:400;color:var(--ikincil);letter-spacing:.01em}
+.konum i{position:relative;container-type:inline-size;height:.25rem;border-radius:99rem;background:var(--soluk)}
+.konum b{position:absolute;top:-.25rem;left:0;width:.75rem;height:.75rem;border-radius:50%;background:currentColor;box-shadow:0 0 0 .125rem var(--kart)}
 .ozet{width:100%;margin-top:1rem;border-collapse:separate;border-spacing:0;border-radius:var(--kose-ic);background:var(--dolgu);font-size:.882rem}
 .ozet th,.ozet td{padding:.5625rem .875rem;text-align:right;font-weight:400;white-space:nowrap}
 .ozet .puan{display:none}
@@ -312,17 +318,21 @@ footer .not{max-width:64ch}
 .yBas h2{font-size:1.176rem;line-height:1.2}
 /* Yalnız liste kayar; altı sönük durur ki devamı olduğu anlaşılsın */
 .yListe{min-height:0;padding:.625rem 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soluk) transparent;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
-.yListe>div+div{margin-top:1.25rem}
-.yListe h3{font-size:.8235rem;font-weight:600;color:var(--ikincil)}
+.yListe>div{margin-top:1rem}.yListe .yOnce+div{margin-top:.625rem}
+.yListe h4{font-size:.8235rem;font-weight:600;color:var(--ikincil)}
+/* Son yenilikler en üstte; öncekiler ince çizginin altında, tarihiyle */
+.ySon li:first-child{margin-top:0}
+.yOnce{margin-top:1.125rem;padding-top:.875rem;border-top:1px solid var(--izgara);font-size:.941rem;font-weight:600}
 .yListe li{display:grid;grid-template-columns:auto 1fr;column-gap:.75rem;align-items:center;margin-top:.625rem}
 .yListe li>*{grid-column:2}
 .yListe strong{font-weight:600;line-height:1.25}
 .yListe li>span{font-size:.882rem;line-height:1.3;color:var(--ikincil)}
 .yListe .tur{grid-area:1/1/3;width:2rem;height:2rem;background-color:var(--seri1)}
 @media (min-width:48rem){ /* bilgisayarda iki sütun: bütün maddeler kaydırmadan görünür. Alt boşluk sönmenin boyu kadardır: son satır solmaz, alçak pencerede kaydırmak gerekirse sönme yine görünür */
- .yenilikler{width:min(41rem,calc(100vw - 2.5rem))}
+ .yenilikler{width:min(41rem,calc(100vw - 2.5rem));max-height:min(42.5rem,calc(100dvh - 3rem))}
  .yListe{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem 1.5rem;padding-bottom:1.75rem}
- .yListe>div+div{margin-top:0}
+ .yListe>.ySon,.yListe>.yOnce,.yListe>div,.yListe>.yOnce+div{margin-top:0}.ySon,.yOnce{grid-column:1/-1}
+ .ySon{display:grid;grid-template-columns:subgrid;row-gap:.625rem}.ySon li{margin-top:0}.yOnce{margin-bottom:-.5rem}
 }
 details{margin-top:.75rem;border-radius:var(--kose-ic);background:var(--dolgu);font-size:.882rem}
 summary{display:flex;justify-content:space-between;align-items:center;min-height:2.75rem;padding:.5rem .875rem;cursor:pointer;list-style:none;border-radius:var(--kose-ic);transition:background .25s ease-out}
@@ -333,6 +343,8 @@ details li{display:flex;justify-content:space-between;padding:.4375rem .875rem;b
 details li span:first-child{color:var(--ikincil)}
 .ayrinti>.icerik>.not{margin-top:.875rem}
 
+/* Üç dönemli tablo 375 piksellik ve daha dar telefonda da pencereye sığsın */
+@container (max-width:20.5em){.ozet.uclu{font-size:.8235rem}.ozet.uclu th,.ozet.uclu td{padding-inline:.25rem}.ozet.uclu tr>:first-child{padding-left:.75rem}.ozet.uclu tr>:last-child{padding-right:.75rem}}
 /* Dar ekran veya büyük metin puntosu: tahviller alt alta, grafik satırın altında */
 @container (max-width:19.5em){
  .tahviller{grid-template-columns:1fr;padding-bottom:.25rem}
@@ -343,7 +355,7 @@ details li span:first-child{color:var(--ikincil)}
  .satir{grid-template-columns:minmax(0,1fr) auto .4375rem;row-gap:.375rem}
  .satir .orta{grid-area:2/1/3/4;display:flex;align-items:center;gap:.75rem}
  .satir .yer{flex:1;min-width:0;height:2.25rem}.satir .orta .fark{flex:none;margin:0}
- .ozet th,.ozet td{padding-inline:.5rem}
+ .ozet th,.ozet td{padding-inline:.5rem}.ozet.uclu th:first-child{white-space:normal}
  .haftalik table{font-size:.8235rem}
 }
 @container (max-width:17.5em){ /* haftalık tabloda ad kendi satırında, üç değer altında */
@@ -355,8 +367,12 @@ details li span:first-child{color:var(--ikincil)}
  .makas li>*{grid-template-columns:minmax(0,1fr) auto}.makas li>button{grid-template-columns:minmax(0,1fr) auto .4375rem}.makas .cubuk,.makas .alt{grid-column:1/-1}.makas .alt{--sag:0rem}.makas b{grid-area:1/2}.makas .ileri{grid-area:1/3}
  .tahvil{grid-template-columns:minmax(0,1fr) auto}.tahvil .ad{grid-column:1/-1}
  .ozet{font-size:.8rem}
+ .ozet tr{display:flex;flex-wrap:wrap}.ozet tr>*{flex:1 1 0;min-width:0}.ozet .not{font-size:.9em}.ozet .parca>*{font-size:inherit} /* ad kendi satırında, dönemler altında yan yana */
+ .ozet tr>:first-child{flex-basis:100%;padding-bottom:0!important}.ozet thead tr>:first-child{display:none}.ozet tbody tr>:not(:first-child){border-top:0!important;padding-top:.125rem}
+ .konum{grid-template-columns:1fr auto;row-gap:.5rem;margin-top:1.125rem}.konum i{grid-area:1/1/2/3;margin-block:.25rem} /* iz kendi satırında, iki uç altında */
 }
-@container (max-width:13em){.ozet{font-size:.7rem}.ozet th:first-child{white-space:normal}}
+@container (max-width:13em){.ozet{font-size:.7rem}}
+@container (max-width:10.5em){.ozet.uclu{font-size:.58rem}.ozet.uclu th,.ozet.uclu td{padding-inline:.125rem}}
 @media (min-width:48rem){
  .sayfa{padding-top:2rem}
  h1{font-size:2.353rem}
@@ -386,6 +402,7 @@ details li span:first-child{color:var(--ikincil)}
  .makas{margin:0 1.25rem;padding:.875rem 0 1.125rem}
  .satir{grid-template-columns:minmax(0,1fr) 7.5rem minmax(5.5rem,auto) .4375rem;gap:0 1rem}
  .ayrinti{inset:0;width:min(36rem,calc(100vw - 4rem));height:fit-content;margin:auto;overflow:hidden;border-radius:calc(2rem*var(--sk));transform:scale(calc(.94 + .06*var(--perde,1)));opacity:var(--perde,1);box-shadow:var(--pencere-isik),0 1.5rem 4rem rgb(0 0 0/.3)}
+ .icerik{max-height:calc(100dvh - 7rem)} /* aralık çubuğuyla birlikte de 900 piksellik pencerede Fiyat, 970'te Getiri kaydırmadan sığar */
  .ayrinti::after,.tutamac::before{display:none}
  .tutamac{cursor:default}
 }
@@ -395,6 +412,7 @@ details li span:first-child{color:var(--ikincil)}
  .secici,.donem .secici{background:var(--cam-dolu);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--yazi)}
  .secici i{box-shadow:0 0 0 1.5px var(--yazi)}.secici span{opacity:1}
  .kapsul{box-shadow:0 0 0 1px var(--yazi)}.grafik .izgara{stroke-opacity:.5}.alert{--ikincil:var(--yazi)}
+ .konum b{box-shadow:0 0 0 .125rem var(--kart),0 0 0 .21875rem var(--yazi)}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--cizgi:rgb(235 235 245/.5);--soluk:rgb(235 235 245/.7)}}
 /* Saydamlığı azalt: cam yerine dolu kanal; topuzla arasındaki fark açık ve koyu temada korunur */
@@ -444,6 +462,7 @@ details li span:first-child{color:var(--ikincil)}
   <p class="esik" id="aEsik" hidden></p>
   <div id="aSecici"></div>
   <div class="grafik" id="aGrafik"></div>
+  <div class="konum sayi" id="aKonum" role="img" hidden><span></span><i><b></b></i><span></span></div>
   <table class="ozet"><thead><tr id="aBaslik"></tr></thead><tbody id="aOzet"></tbody></table>
   <details id="aTumu"><summary>Bütün günler<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5L8.5 6 4 10.5"/></svg></summary><ul></ul></details>
   <p class="not" id="aKaynak"></p>
@@ -452,27 +471,32 @@ details li span:first-child{color:var(--ikincil)}
 <!-- Sitede görünen bir değişiklik yayımlanınca üstteki tarih ve maddeler değişir; eskisi kalacaksa listenin altına, başlığında tarihiyle (<time>) iner.
      data-simge: haber türü (KAYNAK) veya YENI_SIMGE'deki ad. Herkese açık: kişi adı ve şirket içi bilgi yazılmaz -->
 <dialog class="yenilikler" id="yenilikler" aria-labelledby="yAd" tabindex="-1">
- <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not">29–<time datetime="2026-12-30">30 Aralık 2026</time></p></div>
+ <div class="yBas"><svg class="balon" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.3a9.6 9.6 0 1 1-4.5 18.08l-3.3 1.2a.85.85 0 0 1-1.1-1.08l1.13-3.35A9.6 9.6 0 0 1 11 1.3z" stroke="none"/><path d="M11 6.2v5.5M11 15.6v.01" fill="none"/></svg><div><h2 id="yAd">Yenilikler</h2><p class="not"><time datetime="2027-01-01">1 Ocak 2027</time></p></div>
   <button class="kapat" id="yKapat" type="button" aria-label="Kapat"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10.5 10.5l9 9m0-9l-9 9"/></svg></button></div>
  <div class="yListe">
-  <div><h3>Tahviller</h3><ul>
+  <ul class="ySon">
+   <li data-simge="gorunum"><strong>Yeni görünüm ve grafikler</strong><span>Sitede ve widget'ta sade tasarım</span></li>
+   <li data-simge="aralik"><strong>Dönem aralığı çubuğu</strong><span>Ayrıntıda değerin dönemdeki yeri</span></li>
+   <li data-simge="paylas"><strong>Ayrıntılı paylaşım özeti</strong><span>Tahvillerde getiri ve TR Hazine farkı</span></li>
+  </ul>
+  <h3 class="yOnce">29–<time datetime="2026-12-30">30 Aralık 2026</time></h3>
+  <div><h4>Tahviller</h4><ul>
    <li data-simge="kiyas"><strong>Türkiye kıyası</strong><span>Hazine tahviliyle getiri farkı</span></li>
    <li data-simge="dokum"><strong>Getiri dökümü</strong><span>Değişimin nereden geldiği</span></li>
    <li data-simge="cizgi"><strong>Üç aylık grafik</strong><span>3 Ay düğmesi, verisi dolanlarda</span></li>
   </ul></div>
-  <div><h3>Sayfanın başında</h3><ul>
+  <div><h4>Sayfanın başında</h4><ul>
    <li data-simge="uyari"><strong>Alert şeridi</strong><span>Eşiği aşan günlük hareketler</span></li>
    <li data-simge="takvim"><strong>Sıradaki tarihler</strong><span>Enflasyon, faiz kararları, kuponlar</span></li>
    <li data-simge="gecen"><strong>Geçen hafta özeti</strong><span>Her haftanın ilk iş gününde</span></li>
   </ul></div>
-  <div><h3>Haberler</h3><ul>
+  <div><h4>Haberler</h4><ul>
    <li data-simge="gazete"><strong>Resmî Gazete</strong><span>Enerji, bankacılık ve vergi kararları</span></li>
    <li data-simge="sirket"><strong>Şirket haberleri</strong><span>GDZ, ADM ve Aydem adı geçenler</span></li>
    <li data-simge="not"><strong>Kredi notları</strong><span>Fitch, Moody's, S&amp;P ve JCR kararları</span></li>
    <li data-simge="ihrac"><strong>Eurobond ihraçları</strong><span>Türk şirket ve bankalarından</span></li>
   </ul></div>
-  <div><h3>Paylaşım ve telefon</h3><ul>
-   <li data-simge="paylas"><strong>Özeti paylaşma</strong><span>Tek dokunuşla gönder veya kopyala</span></li>
+  <div><h4>Telefon</h4><ul>
    <li data-simge="ekle"><strong>Ana ekrana ekleme</strong><span>Site uygulama gibi açılır</span></li>
    <li data-simge="widget"><strong>Widget</strong><span>Ekstra büyük boyda en yakın tarih</span></li>
   </ul></div>
@@ -700,7 +724,7 @@ function yazilar(){
  kiyaslar.forEach(s=>{const k=donemK(s.w),w=s.w[k];farkYaz(s.fark,s.ad,fark(s.ad,w[0].v,w.at(-1).v),DONEMDE[k]+" ")});
  document.querySelectorAll(".kapanis").forEach(e=>{const ul=e.closest("section").querySelector("ul"),kisa=satirlar.some(s=>s.w&&s.w.length<=donem.k&&ul.contains(s.dugme));e.textContent=(kapanis?kapanis+" kapanışı":"")+(kisa?", grafik 1 ay":"")}); // 3 Ay seçiliyken geçmişi yetmeyenler
  $("#tahvilGunu").textContent=(getiriVar&&kip.k?"Alış getirisi":"Alış fiyatı")+(bultenGunu?", "+bultenGunu+" kapanışı":"");
- tahvilG?.renk();if(acik){acik.g?.renk();acik.yaz();document.querySelectorAll(".ozet tr").forEach(r=>[...r.children].forEach((h,k)=>h.classList.toggle("secili",k===Math.min(donem.k,acik.n-1)+1)))}}
+ tahvilG?.renk();if(acik){acik.g?.renk();acik.yaz();acik.konum.yaz();document.querySelectorAll(".ozet tr").forEach(r=>[...r.children].forEach((h,k)=>h.classList.toggle("secili",k===Math.min(donem.k,acik.n-1)+1)))}}
 function satir(r){
  const ad=kok(yaz(r.name)),b=BILGI[ad],w=b&&pencereler(ad),yon=r.change&&(r.dir==="up"||r.dir==="down")?r.dir:"flat",s={ad,w,gosterilen:yaz(r.name),deger:yaz(r.value)||"–",guncel:tutuyor(ad,yaz(r.value)),fark:el("span","fark")},yer=el("span","yer");
  const u=alertOf(ad);s.b=el("b","",s.deger);s.gunluk=el("span","gunluk "+(u?"etiket "+u.tur:sinif(ad,yon)),el("span","gizli","günlük "),okIsareti(yon),yaz(r.change)||"–",el("span","gizli",yonSozu(yon)));
@@ -817,15 +841,22 @@ function yayY(to,sonum=1,tepki=.35){
  rafY=requestAnimationFrame(function adim(t){let dt=Math.min(Math.max(t-once,0)/1000,.064);once=t;for(;dt>0;dt-=.004){const h=Math.min(dt,.004);v+=(-k*(y-to)-c*v)*h;y+=v*h}
   if(Math.abs(y-to)<.5&&Math.abs(v)<5)return bitti();cizY();rafY=requestAnimationFrame(adim)})}
 const kapat=()=>yayY(boyY());
+const uc=(w,f)=>w.reduce((a,q)=>f(q.v,a.v)?q:a),enAltta=w=>uc(w,(a,b)=>a<=b),enUstte=w=>uc(w,(a,b)=>a>=b); // dönemin en düşüğü ve en yükseği, aynı değer birkaç gündeyse sonuncusu
+// Dönem aralığı çubuğu. Yazılar seçili dönemindir; nokta dönem düğmesiyle birlikte kayar, düğme iki dönemin arasındayken o da aradadır. Bütün dönem aynı değerdeyse ortada durur
+function konumCubugu(s){
+ const e=$("#aKonum"),[sol,iz,sag]=e.children,yerler=s.w.map(w=>{const a=enAltta(w).v,b=enUstte(w).v;return b>a?(w.at(-1).v-a)/(b-a):.5}),deger=q=>bicim(s.ad,q.v),gunu=q=>gunAy(gecmis.gunler[q.i]);e.hidden=!s.guncel; // listedeki değer geçmişin son değeri değilse yeri de belli değildir
+ const ciz=()=>{iz.firstChild.style.transform=`translateX(calc(${kis(arada(yerler,donemX(s.w))).toFixed(4)}*(100cqw - .75rem)))`};cizilecek.add(ciz);
+ return{kapat:()=>cizilecek.delete(ciz),yaz(){const k=donemK(s.w),w=s.w[k],a=enAltta(w),b=enUstte(w);[[sol,a],[sag,b]].forEach(([h,q])=>h.replaceChildren(deger(q),el("small","",gunu(q))));iz.style.color=cizgiRengi(s.ad,fark(s.ad,w[0].v,w.at(-1).v).yon);
+  e.setAttribute("aria-label",DONEMI[k]+(b.v>a.v?" aralığı: en düşük "+deger(a)+" ("+gunu(a)+"), en yüksek "+deger(b)+" ("+gunu(b)+"). Güncel değer "+deger(w.at(-1))+", aralığın yüzde "+Math.round(yerler[k]*100)+" noktasında":" boyunca değişmedi: "+deger(a)));ciz()}}}
 function ac(s,dugme){
  const b=BILGI[s.ad],f=w=>fark(s.ad,w[0].v,w.at(-1).v),son=()=>{duzYaz($("#aDeger"),s.deger);s.guncel?farkYaz($("#aFark"),s.ad,f(s.w[donemK(s.w)]),""," "+DONEMDE[donemK(s.w)]):$("#aFark").replaceChildren()};
- donulecek=dugme;acik?.g?.kapat();$("#aAd").textContent=s.gosterilen;$("#aAciklama").textContent=b.ac;$("#aKaynak").textContent=b.kaynak||TAHVIL_KAYNAK;$("#aTumu").open=false;$("#aFark").replaceChildren();
- acik={yaz:son,g:null,n:s.w.length};$("#aSecici").replaceChildren(donem.dugme("donem-ayrinti",s.w.length));
+ donulecek=dugme;acik?.g?.kapat();acik?.konum.kapat();$("#aAd").textContent=s.gosterilen;$("#aAciklama").textContent=b.ac;$("#aKaynak").textContent=b.kaynak||TAHVIL_KAYNAK;$("#aTumu").open=false;$("#aFark").replaceChildren();
+ acik={yaz:son,g:null,n:s.w.length,konum:konumCubugu(s)};$("#aSecici").replaceChildren(donem.dugme("donem-ayrinti",s.w.length));
  const u=alertOf(s.ad),e=$("#aEsik");e.hidden=!u;if(u){e.className="esik sayi "+u.tur;e.replaceChildren(uyariSimgesi(u.tur==="red"),el("span","",el("b","","Günlük eşik: "+esikMetni(u)),gunAy(u.tarih)+" değişimi "+yaz(u.metin).replace(/^.*?(?=[+−])/,"")))}
- const uc=(w,f)=>w.reduce((a,q)=>f(q.v,a.v)?q:a),hucre=(ad,f)=>{const tr=el("tr","",el("th","",ad),...s.w.map(w=>el("td","sayi",...f(w))));tr.firstChild.scope="row";return tr},gunlu=q=>[bicim(s.ad,q.v),el("br"),el("span","not",gunAy(gecmis.gunler[q.i]))];
+ const hucre=(ad,f)=>{const tr=el("tr","",el("th","",ad),...s.w.map(w=>el("td","sayi",...f(w))));tr.firstChild.scope="row";return tr},gunlu=q=>[bicim(s.ad,q.v),el("br"),el("span","not",gunAy(gecmis.gunler[q.i]))];
  const degisen=(ad,f)=>{const e=el("span");farkYaz(e,ad,f);return[e]},parcalar=s.guncel&&s.ad.endsWith(GETIRI)?dokum(s.ad.slice(0,-GETIRI.length),s.w):[];
  $(".ozet").classList.toggle("uclu",s.w.length>2);$("#aBaslik").replaceChildren(el("th","",el("span","gizli","Değer")),...s.w.map((_,k)=>{const h=el("th","",DONEMI[k]);h.scope="col";return h}));
- $("#aOzet").replaceChildren(...(s.guncel?[hucre("Değişim",w=>degisen(s.ad,f(w)))]:[]),...parcalar.map(([t,d])=>{const tr=hucre(t,w=>{const c=d[s.w.indexOf(w)];return c?degisen(s.ad,fark(s.ad,...c)):["–"]});tr.className="parca";return tr}),hucre("Dönem başı",w=>gunlu(w[0])),hucre("En yüksek",w=>gunlu(uc(w,(a,b)=>a>=b))),hucre("En düşük",w=>gunlu(uc(w,(a,b)=>a<=b))));
+ $("#aOzet").replaceChildren(...(s.guncel?[hucre("Değişim",w=>degisen(s.ad,f(w)))]:[]),...parcalar.map(([t,d])=>{const tr=hucre(t,w=>{const c=d[s.w.indexOf(w)];return c?degisen(s.ad,fark(s.ad,...c)):["–"]});tr.className="parca";return tr}),hucre("Dönem başı",w=>gunlu(w[0])),hucre("En yüksek",w=>gunlu(enUstte(w))),hucre("En düşük",w=>gunlu(enAltta(w))));
  $("#aTumu ul").replaceChildren(...[...s.w.at(-1)].reverse().map(q=>el("li","",el("span","",gunAy(gecmis.gunler[q.i])),el("span","sayi",bicim(s.ad,q.v)))));
  if(!kutu.open){kutu.style.setProperty("--y","100vh");kutu.showModal();kutu.focus({preventScroll:true});document.documentElement.style.overflow="hidden";$(".icerik").scrollTop=0;y=boyY();v=0;cizY()}
  acik.g=buyukGrafik($("#aGrafik"),[[s.ad]],200,o=>{if(!o)return acik&&son();$("#aDeger").textContent=bicim(s.ad,o.deger(0));$("#aFark").className="flat sayi";$("#aFark").textContent=gunAy(o.gun)},[s.gosterilen+" grafiği"]);
@@ -835,10 +866,12 @@ tutamac.onpointermove=e=>{if(e.pointerId!==cek?.id)return;const ham=e.clientY-ce
 tutamac.onpointerup=tutamac.onpointercancel=e=>{if(e.pointerId!==cek?.id)return;if(e.type==="pointercancel"){v=0;return yayY(hedefY)}
  const a=cek.iz[0],b=cek.iz.at(-1);v=e.timeStamp-b[0]>50||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0])*1000;const to=y+v/1000*.998/.002>boyY()/2?boyY():0;yayY(to,Math.abs(v)>300&&to===0?.8:1)};
 kutu.addEventListener("cancel",e=>{e.preventDefault();kapat()});kutu.addEventListener("click",e=>{if(e.target===kutu)kapat()});$("#kapat").onclick=kapat;
-kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";acik?.g?.kapat();acik=null;if(location.hash)history.replaceState(null,"",location.pathname);donulecek?.focus({preventScroll:true});yukle()}); // pencere açıkken gelen bülten şimdi gösterilir
+kutu.addEventListener("close",()=>{document.documentElement.style.overflow="";acik?.g?.kapat();acik?.konum.kapat();acik=null;if(location.hash)history.replaceState(null,"",location.pathname);donulecek?.focus({preventScroll:true});yukle()}); // pencere açıkken gelen bülten şimdi gösterilir
 
 /* ---- Yenilikler: sayfanın en altındaki düğme açar. Düğmedeki tarih penceredekinden gelir ---- */
-const YENI_SIMGE={kiyas:"M3.2 6.7a1.5 1.5 0 0 1 1.5-1.5h7.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1 -1.5 1.5h-7.4a1.5 1.5 0 0 1 -1.5-1.5zM3.2 14.9a1.5 1.5 0 0 1 1.5-1.5h14.6a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1 -1.5 1.5h-14.6a1.5 1.5 0 0 1 -1.5-1.5z",
+const YENI_SIMGE={gorunum:"M12 2.9a9.1 9.1 0 1 0 0 18.2a9.1 9.1 0 0 0 0-18.2zM12 5.2a6.8 6.8 0 0 1 0 13.6z",
+ aralik:"M2.3 7.2a1.25 1.25 0 0 1 2.5 0v9.6a1.25 1.25 0 0 1-2.5 0zM19.2 7.2a1.25 1.25 0 0 1 2.5 0v9.6a1.25 1.25 0 0 1-2.5 0zM5.8 10.8h3.9v2.4h-3.9zM10.5 12a3.9 3.9 0 1 1 7.8 0a3.9 3.9 0 1 1-7.8 0z",
+ kiyas:"M3.2 6.7a1.5 1.5 0 0 1 1.5-1.5h7.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1 -1.5 1.5h-7.4a1.5 1.5 0 0 1 -1.5-1.5zM3.2 14.9a1.5 1.5 0 0 1 1.5-1.5h14.6a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1 -1.5 1.5h-14.6a1.5 1.5 0 0 1 -1.5-1.5z",
  dokum:"M10.6 5.3a7.9 7.9 0 1 0 8.1 8.1h-6.9a1.2 1.2 0 0 1-1.2-1.2zM13.3 3.4a7.9 7.9 0 0 1 7.3 7.3h-6.3a1 1 0 0 1-1-1z",
  cizgi:"M8.29 9.04q.34-.36 .83-.39q.49-.03 .88 .29l3.08 2.54l5.8-6.32q.35-.39 .87-.41q.51-.02 .89 .33q.39 .35 .41 .87q.02 .51-.33 .89l-6.6 7.2q-.34 .37-.83 .41q-.5 .03-.89-.29l-3.09-2.55l-4.2 4.45q-.36 .37-.87 .39q-.52 .01-.9-.34q-.37-.36-.39-.87q-.01-.52 .34-.9l5-5.3zM3 19.58a1.18 1.18 0 0 1 1.18-1.18h15.64a1.18 1.18 0 0 1 1.18 1.18v.04a1.18 1.18 0 0 1 -1.18 1.18h-15.64a1.18 1.18 0 0 1 -1.18-1.18z",
  uyari:"M10.25 5.36a2 2 0 0 1 3.5 0l6.89 12.42a1.9 1.9 0 0 1 -1.67 2.82h-13.94a1.9 1.9 0 0 1 -1.67-2.82zM11 9.68a.98 .98 0 0 1 .98-.98h.04a.98 .98 0 0 1 .98 .98v3.94a.98 .98 0 0 1 -.98 .98h-.04a.98 .98 0 0 1 -.98-.98zM10.8 17.1a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0 -2.4 0z",
@@ -854,13 +887,19 @@ const YENI_SIMGE={kiyas:"M3.2 6.7a1.5 1.5 0 0 1 1.5-1.5h7.4a1.5 1.5 0 0 1 1.5 1.
  kart.addEventListener("cancel",e=>{e.preventDefault();kapat()});kart.addEventListener("click",e=>{if(e.target===kart)kapat()});$("#yKapat").onclick=kapat;
  kart.addEventListener("close",()=>{clearTimeout(kapanan);kapanan=0;kart.classList.remove("kapaniyor");document.documentElement.style.overflow="";dugme.focus({preventScroll:true})})} // Safari dokunulan düğmeye odak vermez, tarayıcı da geri veremez
 
-/* ---- Günün özeti: telefonda paylaşım menüsü açılır (WhatsApp, e-posta, kopyala), bilgisayarda panoya kopyalanır. Metinde kişi adı ve bağlantı yoktur ---- */
+/* ---- Günün özeti: telefonda paylaşım menüsü açılır (WhatsApp, e-posta, kopyala), bilgisayarda panoya kopyalanır. Metinde kişi adı ve bağlantı yoktur.
+   Her tahvil kendi satırındadır: fiyat (haftalık değişim · getiri · TR Hazine farkı). Bulunmayan parça ayracıyla birlikte düşer, hiçbiri yoksa ayraç da yazılmaz ---- */
 function ozetMetni(d){
  const z=ist(Date.parse(d.at)),isaret=yon=>yon==="up"?"+":yon==="down"?"−":"",deger=r=>yaz(r.name)+" "+yaz(r.value)+(yaz(r.change)&&isaret(r.dir)?" ("+isaret(r.dir)+yaz(r.change)+")":""),satir=l=>liste(l).filter(r=>yaz(r.name)&&yaz(r.value)).map(deger).join("; ");
  const hafta=$("#hafta").hidden?null:liste(gecmis.hafta.tahviller); // "Geçen hafta" kartı varken metin de onun sayılarını yazar
- const haftalik=ad=>{const s=satirlar.find(x=>x.ad===ad&&x.tahvil),w=s?.guncel&&pencereler(ad)?.[0],h=hafta?.find(t=>t.ad===ad&&typeof t.fiyat==="number"),f=hafta?h&&fark(ad,0,h.fiyat):w&&fark(ad,w[0].v,w.at(-1).v);return f?" ("+isaret(f.yon)+f.sayi+")":""},tahvil=liste(d.bonds).filter(b=>yaz(b.price)),red=alertler.filter(a=>a.tur==="red").length,green=alertler.length-red;
+ const guncelMi=ad=>satirlar.some(x=>x.ad===ad&&x.tahvil&&x.guncel),gi=gecmis?gecmis.gunler.indexOf(d.bultenGunu):-1;
+ const haftalik=ad=>{const w=guncelMi(ad)&&pencereler(ad)?.[0],h=hafta?.find(t=>t.ad===ad&&typeof t.fiyat==="number"),f=hafta?h&&fark(ad,0,h.fiyat):w&&fark(ad,w[0].v,w.at(-1).v);return f?isaret(f.yon)+f.sayi+f.birim:""};
+ const oGunku=(ad,ek,metin)=>{const v=guncelMi(ad)?gecmis.seriler[ad+ek]?.[gi]:null;return typeof v==="number"?metin(ad+ek,v):""}; // listedeki fiyat geçmiştekiyle aynı değilse oradaki getiri de bu fiyatın değildir, yazılmaz
+ const isaretli=v=>{const m=sayi(Math.abs(v),2);return(/[1-9]/.test(m)?isaret(v>0?"up":"down"):"")+m}; // sayfadaki farkla aynı yuvarlanır
+ const tahvilYaz=b=>{const ad=yaz(b.name),p=[haftalik(ad),oGunku(ad,GETIRI,(a,v)=>"getiri "+bicim(a,v)),oGunku(ad,FARK,(a,v)=>"TR "+isaretli(v))].filter(Boolean);return ad+" "+yaz(b.price)+(p.length?" ("+p.join(" · ")+")":"")};
+ const tahvil=liste(d.bonds).filter(b=>yaz(b.price)),red=alertler.filter(a=>a.tur==="red").length,green=alertler.length-red;
  const bas=alertler.length?alertler.length+" alert ("+[red&&red+" red",green&&green+" green"].filter(Boolean).join(", ")+"): "+alertler.map(a=>yaz(a.metin)).join("; "):gecmis?.cumle?.at===d.at?yaz(gecmis.cumle.metin):"",faiz=satir(d.rates),piyasa=satir(d.markets),haberler=liste(d.news).slice(0,2).map(n=>yaz(n.title)).filter(Boolean);
- return["Günlük Bülten, "+z.getUTCDate()+" "+AYLAR[z.getUTCMonth()]+" "+GUNLER[z.getUTCDay()],bas,tahvil.length?"Tahviller"+(bultenGunu?", "+bultenGunu+" kapanışı ve "+(hafta?"geçen haftaki":"1 haftalık")+" değişim":"")+": "+tahvil.map(b=>yaz(b.name)+" "+yaz(b.price)+haftalik(yaz(b.name))).join("; "):"",
+ return["Günlük Bülten, "+z.getUTCDate()+" "+AYLAR[z.getUTCMonth()]+" "+GUNLER[z.getUTCDay()],bas,tahvil.length?"Tahviller"+(bultenGunu?", "+bultenGunu+" kapanışı"+(tahvil.some(b=>haftalik(yaz(b.name)))?" ve "+(hafta?"geçen haftaki":"1 haftalık")+" değişim":""):"")+":\n"+tahvil.map(tahvilYaz).join("\n"):"",
   faiz&&"Faiz ve risk: "+faiz,piyasa&&"Piyasalar: "+piyasa,haberler.length?"Haberler: "+haberler.join("; "):""].filter(Boolean).join("\n")}
 const menulu=!!navigator.share&&matchMedia("(hover:none) and (pointer:coarse)").matches,PAYLAS={hazir:menulu?["Paylaş","M12 14.5V3.8M8.2 7.2L12 3.500l3.800 3.700M8 10.500H5.800V20h12.400v-9.500H16"]:["Özeti kopyala","M9 8.500h10.500V20H9zM15 8.500V4H4.500v11.500H9"],tamam:["Kopyalandı","M5 12.800l4.500 4.400L19 7.300"],olmadi:["Kopyalanamadı","M12 5v8.500M12 18v.1"]};
 function paylasYaz(k="hazir"){const b=$("#paylas"),[ad,yol]=PAYLAS[k];b.hidden=false;b.classList.toggle("kopya",!menulu);b.replaceChildren(cz("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},cz("path",{d:yol})),el("span","",ad));b.setAttribute("aria-label",k==="hazir"?menulu?"Günün özetini paylaş":"Günün özetini kopyala":ad);$("#paylasSonuc").textContent=k==="hazir"?"":ad}
