@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Alert hesabını, TR Hazine farkını, günün cümlesini, sıradaki tarihleri, haftalık özeti, haber süzgeçlerini, Gedik'in bülten listesini ve doviz.com'un yedeğini
-örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz, ağa çıkmaz.
+"""Alert hesabını, TR Hazine farkını, günün cümlesini, sıradaki tarihleri, haftalık özeti, haber süzgeçlerini, Gedik'in bülten listesini, doviz.com'un yedeğini ve
+değerlerin kaynak kaydını örnek veriyle dener. Gerçek data.json ve gecmis.json dosyalarına dokunmaz, ağa çıkmaz.
 Kullanım: python3 araclar/alert-dene.py                     kuralları sınar (hata varsa çıkış kodu 1)
           python3 araclar/alert-dene.py SENARYO KLASÖR      o senaryonun örnek dosyalarını klasöre yazar; sonra: VERI=KLASÖR node araclar/widget-dene.mjs çıktı.png
 Senaryolar: yok, red, green, karışık, ayrışma, eşik, eksik, eksik-red, tahvil-geride. Tarih de yazılabilir (2026-12-02): o sabahın bülteni gerçek geçmişle
@@ -240,9 +240,10 @@ ONCEKI = {"TLREF": 38.99, "USD 5Y": 4.868, "TL 2Y": 41.59, "TL 10Y": 37.62, "BIS
 DUN = {"TLREF": 38.99, "USD 5Y": 4.896, "TL 2Y": 41.65, "TL 10Y": 37.59, "BIST 100": 11475.92, "USD/TRY": 51.6749, "Altın": 3541.62}  # 29 Aralık
 
 
-def sabah(kapali=(), eksik=(), bulten=GUNLUK_BULTEN, gecmis=None):
+def sabah(kapali=(), eksik=(), bulten=GUNLUK_BULTEN, gecmis=None, kaynak=None):
     """30 Aralık 2026 sabahı "python3 gecmis.py", ağ yerine örnek sayfalarla. kapali: açılmayan doviz.com sayfaları, eksik: son günün satırı olmayanlar, bulten: Gedik Günlük Bülten'in
-    metni, None ise daha yok, gecmis: önceki çalışmadan kalan seriler. Dönen: (çıktı, kaydedilen seriler, istenen adresler, sayfa başına bekleme)"""
+    metni, None ise daha yok, gecmis: önceki çalışmadan kalan seriler, kaynak: ondan kalan kaynak kaydı. Dönen: (çıktı ve "kayit" adıyla yeni kaynak kaydı, kaydedilen seriler,
+    istenen adresler, sayfa başına bekleme)"""
     istenen, sureler, saat = [], [], [0]
     seriler = gecmis or {ad: {"2026-12-25": v, "2026-12-28": v} for ad, v in ONCEKI.items()}
 
@@ -265,24 +266,50 @@ def sabah(kapali=(), eksik=(), bulten=GUNLUK_BULTEN, gecmis=None):
     with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as cikti:
         try:
             G.GECMIS = os.path.join(t, "gecmis.json")
-            G.kaydet({ad: seriler.get(ad, {}) for ad in G.SIRA}, {ad: {} for ad in G.GETIRILI})
+            G.kaydet({ad: seriler.get(ad, {}) for ad in G.SIRA}, {ad: {} for ad in G.GETIRILI}, kaynak=kaynak)
             G.indir, G.bugun, G.time = indir, lambda at=None: dt.date(2026, 12, 30), types.SimpleNamespace(monotonic=lambda: saat[0])
             G.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=bulten))
             G.oku()
         except SystemExit:
-            return json.loads(cikti.getvalue()), G.ac()[0], istenen, sureler
+            return {**json.loads(cikti.getvalue()), "kayit": G.ac()[2]["kaynak"]}, G.ac()[0], istenen, sureler
         finally:
             G.indir, G.bugun, G.GECMIS, G.subprocess, G.time = eski
 
 
-def denetle(haberler):
-    """kontrol.mjs'in haberler için verdiği hatalar"""
+def son_adim(degisen=None, kaynak=None, eksik=(), bozuk=None):
+    """16 Aralık 2026 sabahı "python3 gecmis.py ekle", ağsız. degisen: {ad: data.json satırına eklenecek alanlar}, kaynak: önceki çalışmadan kalan kaynak kaydı,
+    eksik: son günü geçmişte olmayan değerler, bozuk: gecmis.json'daki "kaynak" alanının yerine yazılacak değer. Dönen: kaydedilen gecmis.json"""
+    d, s, getiri = ornek(SAKIN, dt.date(2026, 12, 16))
+    for ad in ("CDS", "S&P 500", "Brent", *eksik):  # bunları "ekle" yazar
+        del s[ad][max(s[ad])]
+    for r in d["rates"] + d["markets"]:
+        r.update((degisen or {}).get(re.sub(r" \d\d\.\d\d$", "", r["name"]), {}))
+    eski = G.GECMIS, G.VERI, G.eksik_bultenler
+    with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+        try:
+            G.GECMIS, G.VERI, G.eksik_bultenler = os.path.join(t, "gecmis.json"), os.path.join(t, "data.json"), lambda *a: ([], [])
+            json.dump(d, open(G.VERI, "w", encoding="utf-8"))
+            G.kaydet(s, getiri, kaynak=kaynak)
+            if bozuk is not None:
+                x = json.load(open(G.GECMIS, encoding="utf-8"))
+                json.dump({**x, "kaynak": bozuk}, open(G.GECMIS, "w", encoding="utf-8"))
+            G.ekle()
+        except SystemExit:
+            return json.load(open(G.GECMIS, encoding="utf-8"))
+        finally:
+            G.GECMIS, G.VERI, G.eksik_bultenler = eski
+
+
+def denetle(haberler, satira=None):
+    """kontrol.mjs'in haberler için verdiği hatalar. satira: bütün değer satırlarına eklenecek alanlar"""
     with tempfile.TemporaryDirectory() as t:
         for x in ("kontrol.mjs", "haber-ayar.json", "takvim.json", "gecmis.json"):
             shutil.copy(os.path.join(KOK, x), t)
         d, an = json.load(open(G.VERI, encoding="utf-8")), dt.datetime.now(dt.timezone.utc)
         dun = G.onceki_gun(G.bugun())
         d.update(at=an.strftime("%Y-%m-%dT%H:%M:%SZ"), gun=dun, bultenGunu=dun, news=haberler)
+        for r in d["bonds"] + d["rates"] + d["markets"]:
+            r.update(satira or {})
         json.dump(d, open(os.path.join(t, "data.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         r = subprocess.run(["node", os.path.join(t, "kontrol.mjs")], capture_output=True, text=True)
         return [x[6:].split(":")[0].split(". ")[0] for x in r.stdout.splitlines() if x.startswith("HATA: ")]
@@ -744,6 +771,38 @@ ADM ELEKTRIK DAGITIM AS XS3260262988 Sr Unsecured 200,000 05/02/2031 9.500 0.50 
 
     d, s, _, _ = sabah(kapali=G.DOVIZ, bulten=GUNLUK_BULTEN.replace("6 baz puan artışla yüzde 41,65", "değ şmeyerek yüzde 41,59"))
     bak('"değişmeyerek" yazan gün de faiz yedekten alınır, geçmişe yazılır', (ozet_(d).get("TL 2Y"), s["TL 2Y"].get("2026-12-29")), (("%41,59", "0 bp", "flat", "29"), 41.59))
+
+    print("Kaynak kaydı")  # gecmis.json'daki "kaynak": durum.html değerin yanında gösterir. Yalnız gerçekten okunan yer yazılır
+    DOVIZDEN, YEDEKLI = dict.fromkeys(G.DOVIZ, "doviz.com"), {**dict.fromkeys(G.DOVIZ, "doviz.com"), **dict.fromkeys(G.YEDEK, "Gedik Bülten")}
+    bak("doviz.com açıkken yedi değerin kaynağı doviz.com, öbürlerinin kaydı yok", sabah()[0]["kayit"], DOVIZDEN)
+    d, s, _, _ = sabah(kapali=G.DOVIZ, kaynak=DOVIZDEN)
+    bak("doviz.com kapalıysa yedekten gelen beşi Gedik Bülten; yenilenmeyen TLREF ve altının kaydı kalır", d["kayit"], YEDEKLI)
+    bak("yalnız yedekten tamamlanan değerin kaydı değişir", sabah(eksik=["TL 10Y"])[0]["kayit"], {**DOVIZDEN, "TL 10Y": "Gedik Bülten"})
+    bak("doviz.com açılınca değerle birlikte kaydı da döner", sabah(gecmis=s, kaynak=d["kayit"])[0]["kayit"], DOVIZDEN)
+    bak("doviz.com'da o gün daha yoksa ve yedek bu kez inmezse, önceki çalışmanın yedekten aldığı değer kendi kaydıyla kalır", sabah(eksik=["TL 10Y"], bulten=None, gecmis=s, kaynak=d["kayit"])[0]["kayit"]["TL 10Y"], "Gedik Bülten")
+    bak("o değerin nereden geldiği bilinmiyorsa doviz.com yazılmaz", "TL 10Y" in sabah(eksik=["TL 10Y"], bulten=None, gecmis=s)[0]["kayit"], False)
+    UC, ESKI = ("CDS", "S&P 500", "Brent"), {**dict.fromkeys(G.SIRA, "eski kayıt")}
+    kayit = son_adim(kaynak=DOVIZDEN)["kaynak"]
+    bak("son adım: üç tahvil Gedik Eurobond, doviz.com kayıtları aynen, sabah görevinin bulduğu üçünün kaydı yok", kayit, {**dict.fromkeys(G.TAHVIL, "Gedik Eurobond"), **DOVIZDEN})
+    bak("satırında kaynak yazan değerin kaydı odur", {ad: x for ad, x in son_adim({"CDS": {"kaynak": "BMD / hibya.com"}, "S&P 500": {"kaynak": " AP "}, "Brent": {"kaynak": "x" * 60}})["kaynak"].items() if ad in UC}, {"CDS": "BMD / hibya.com", "S&P 500": "AP", "Brent": "x" * 24})
+    bak("yeni değerin satırında kaynak yoksa eski kayıt ona kalmaz", [ad for ad in UC if ad in son_adim(kaynak=ESKI)["kaynak"]], [])
+    bak("değer boşsa son verinin kaydı kalır", son_adim({"S&P 500": {"value": "–", "change": "", "dir": "flat"}}, ESKI)["kaynak"]["S&P 500"], "eski kayıt")
+    bak("doviz.com'da bulunmayıp başka yerden yazılan değer doviz.com sayılmaz, satırında kaynağı varsa o geçer", [son_adim(x, DOVIZDEN, ["TL 10Y"])["kaynak"].get("TL 10Y") for x in (None, {"TL 10Y": {"kaynak": "Hazine"}})], [None, "Hazine"])
+    bak("o günün satırı olmayıp önceki kapanışı taşıyan değerde kayıt o kapanışınkidir", son_adim(None, DOVIZDEN, ["TLREF"])["kaynak"]["TLREF"], "doviz.com")
+    bak("alanı olmayan veya bozuk dosya da okunur", [son_adim(bozuk=x)["kaynak"] for x in ([], "doviz.com", 7)], [dict.fromkeys(G.TAHVIL, "Gedik Eurobond")] * 3)
+    a_, b_ = son_adim(kaynak=DOVIZDEN), son_adim({ad: {"kaynak": "AP"} for ad in UC})
+    bak("cümle, alert'ler ve öbür alanlar kayıttan etkilenmez", ({k for k in a_ if a_[k] != b_[k]} - {"at"}, bool(a_["cumle"] and a_["alertler"])), ({"kaynak"}, True))
+    asil = G.GECMIS
+    with tempfile.TemporaryDirectory() as t:
+        try:
+            s_, g_, ek_ = G.ac()
+            G.GECMIS = os.path.join(t, "gecmis.json")
+            G.kaydet(s_, g_, **{**ek_, "kaynak": {"Altın": "doviz.com", "yabancı": "x", "CDS": "", "GDZ Elektrik": "Gedik Eurobond"}})
+            G.kaydet(*G.ac()[:2], **G.ac()[2])  # "hafta" ve "doldur" da böyle okuyup geri yazar
+            bak("her yazışta taşınır; yalnız bilinen değerler, listedeki sırayla, boş kayıt yazılmaz", list(json.load(open(G.GECMIS, encoding="utf-8"))["kaynak"].items()), [("GDZ Elektrik", "Gedik Eurobond"), ("Altın", "doviz.com")])
+        finally:
+            G.GECMIS = asil
+    bak("satırlarında kaynak yazan data.json denetimden aynı sonuçla geçer", (denetle([]), denetle([], {"kaynak": "BMD / hibya.com"})), ([], []))
 
     print("Öğle alarmı")
     def alarm(bu, bulten, saat="08:40", cds=None):
