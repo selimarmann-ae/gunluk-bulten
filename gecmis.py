@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Grafiklerin geçmişini, tahvillerin ve kıyas Hazine tahvillerinin getirisini, günün cümlesini, alert'leri, sıradaki tarihleri ve piyasaların kapalı günlerini tutar: gecmis.json
+"""Grafiklerin geçmişini, tahvillerin ve kıyas Hazine tahvillerinin getirisini, günün cümlesini, alert'leri, sıradaki tarihleri, piyasaların kapalı günlerini ve her değerin
+son verisinin kaynağını tutar: gecmis.json
 Kullanım: python3 gecmis.py          doviz.com'dan 7 değerin son bir ayını okur, geçmişi yeniler, günün değerlerini yazar. Orada bulunamayan beşini Gedik'in Günlük Bülten'inden tamamlar
           python3 gecmis.py ekle     data.json bittikten sonra: kalan değerleri ve getirileri ekler, günün cümlesini yazar, alert'leri hesaplar, liste ile grafiği karşılaştırır
           python3 gecmis.py hafta    haftanın ilk çalışmasında, "ekle"den sonra: geçen hafta yayımlanmış haberleri numaralı listeler
@@ -42,6 +43,8 @@ YEDEK_LISTELER = [
 TAHVIL = [t[0] for t in TAHVILLER]
 GETIRILI = TAHVIL + [h[0] for h in HAZINE]  # getirisi tutulanlar
 SIRA = TAHVIL + ["TLREF", "USD 5Y", "TL 2Y", "TL 10Y", "CDS", "BIST 100", "S&P 500", "USD/TRY", "Brent", "Altın"]
+# gecmis.json'daki "kaynak": her değerin en yeni gününün gerçekten okunduğu yer, durum.html gösterir. Yalnız değeri yazan adım kaydeder; nereden geldiği bilinmiyorsa kayıt silinir
+DOVIZDEN, YEDEKTEN, BULTENDEN = "doviz.com", "Gedik Bülten", "Gedik Eurobond"
 
 
 def bugun(at=None):
@@ -111,23 +114,25 @@ def degisim(tur, son, once):
 
 
 def ac():
-    """gecmis.json -> değerler {ad: {gün: değer}}, getiriler {ad: {gün: %}}, ek: {"cumle", "alertler", "takvim", "hafta"}"""
+    """gecmis.json -> değerler {ad: {gün: değer}}, getiriler {ad: {gün: %}}, ek: {"cumle", "alertler", "takvim", "hafta", "kaynak": {ad: kaynağı}}"""
     ekler = ("cumle", "alertler", "takvim", "hafta")
     try:
         with open(GECMIS, encoding="utf-8") as f:
             d = json.load(f)
         oku_ = lambda grup, ad: {g: v for g, v in zip(d["gunler"], d.get(grup, {}).get(ad, [])) if v is not None}
-        return {ad: oku_("seriler", ad) for ad in SIRA}, {ad: oku_("getiriler", ad) for ad in GETIRILI}, {k: d.get(k) for k in ekler}
+        kaynak = d.get("kaynak")  # 2 Ocak 2027'den önceki dosyada yoktur
+        return {ad: oku_("seriler", ad) for ad in SIRA}, {ad: oku_("getiriler", ad) for ad in GETIRILI}, {**{k: d.get(k) for k in ekler}, "kaynak": dict(kaynak) if isinstance(kaynak, dict) else {}}
     except (OSError, ValueError, KeyError):
-        return {ad: {} for ad in SIRA}, {ad: {} for ad in GETIRILI}, dict.fromkeys(ekler)
+        return {ad: {} for ad in SIRA}, {ad: {} for ad in GETIRILI}, {**dict.fromkeys(ekler), "kaynak": {}}
 
 
-def kaydet(seriler, getiri, cumle=None, alertler=None, takvim=None, hafta=None):
+def kaydet(seriler, getiri, cumle=None, alertler=None, takvim=None, hafta=None, kaynak=None):
     gunler = sorted({g for s in seriler.values() for g in s if dt.date.fromisoformat(g).weekday() < 5})[-SAKLA:]
+    kaynak = {ad: kaynak[ad] for ad in SIRA if (kaynak or {}).get(ad)}  # kaydı olmayan yazılmaz
     grup = lambda s: "{\n" + ",\n".join("  " + json.dumps(ad, ensure_ascii=False) + ": " + json.dumps([v.get(g) for g in gunler], separators=(",", ":")) for ad, v in s.items()) + "\n }"
     metin = ('{\n "at": "' + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + '",\n "gunler": ' + json.dumps(gunler, separators=(",", ":"))
              + ',\n "seriler": ' + grup(seriler) + ',\n "getiriler": ' + grup(getiri)
-             + "".join(f',\n "{ad}": ' + json.dumps(v, ensure_ascii=False) for ad, v in (("cumle", cumle), ("alertler", alertler), ("takvim", takvim), ("hafta", hafta), ("kapali", kapali_gunler(gunler)))) + "\n}\n")
+             + "".join(f',\n "{ad}": ' + json.dumps(v, ensure_ascii=False) for ad, v in (("cumle", cumle), ("alertler", alertler), ("takvim", takvim), ("hafta", hafta), ("kapali", kapali_gunler(gunler)), ("kaynak", kaynak))) + "\n}\n")
     json.loads(metin)
     with open(GECMIS + ".yeni", "w", encoding="utf-8") as f:
         f.write(metin)
@@ -220,12 +225,15 @@ def oku():
                 continue
             seriler[ad] = birlesik
             once, son = sorted(yeni)[-2:]
+            if son == max(birlesik):  # geçmişte daha yeni bir gün varsa o başka yerden gelmiştir, kaynağı da onunki kalır
+                ek["kaynak"][ad] = DOVIZDEN
             metin, yon = degisim(tur, yeni[son], yeni[once])
             degerler[ad] = {"value": ("%" if tur == "faiz" else "") + yaz(yeni[son], 2), "change": metin, "dir": yon, "tarih": son, "onceki": once}
         aranan = {ad: g for ad in YEDEK if degerler.get(ad, {"tarih": ""})["tarih"] < (g := onceki_gun(bitis, TAKVIM.get(ad, tr_tatili)))}
         if aranan:
             bulunan, yedek = yedekten_oku(aranan, seriler, bitis, t)
             degerler.update(bulunan)
+            ek["kaynak"].update(dict.fromkeys(bulunan, YEDEKTEN))
             okunamayan = {ad: neden for ad, neden in okunamayan.items() if ad not in bulunan}
     if not degerler:
         bitir("doviz.com okunamadı", okunamayan=okunamayan, yedek=yedek)
@@ -723,6 +731,7 @@ def hafta(secim):
 def ekle():
     """Son adım: data.json'daki günün değerleri, tahvillerin ve Hazine tahvillerinin getirisi, günün cümlesi, alert'ler, sıradaki tarihler ve haftalık özet"""
     (seriler, getiri, ek), uyari, tarihler = ac(), [], {}
+    kaynak = ek["kaynak"]
     with open(VERI, encoding="utf-8") as f:
         d = json.load(f)
     bu = bugun(d["at"])
@@ -733,6 +742,7 @@ def ekle():
             if seriler[b["name"]].get(d["bultenGunu"], v) != v:  # aynı kapanışı taşıyan daha yeni bülten (Noel sonrası): getiri de ondan okunur
                 getiri[b["name"]].pop(d["bultenGunu"], None)
             seriler[b["name"]][d["bultenGunu"]] = v
+            kaynak[b["name"]] = BULTENDEN  # listedeki fiyatları yalnız tahvil.py okur
     for r in d["rates"] + d["markets"]:
         ad, v = re.sub(r" \d\d\.\d\d$", "", r["name"]), sayi(r["value"])
         if v is None or ad not in seriler:
@@ -748,6 +758,8 @@ def ekle():
             uyari.append(f"{ad}: {gun} satırı yok, değer {max(s)} kapanışı")
         elif ad not in DOVIZ or not s or max(s) < gun:
             s[gun] = v
+            if gun == max(s):  # bu değeri program değil sabah görevi buldu: satırında "kaynak" yazıyorsa o geçer, yazmıyorsa eski kayıt yeni değere kalmasın diye silinir
+                kaynak[ad] = str(r.get("kaynak") or "").strip()[:24]
         elif abs(v / s[max(s)] - 1) > 0.002:  # doviz.com'dan okunan geçmiş esastır, liste ondan sapmamalı
             uyari.append(f"{ad}: listede {r['value']}, grafiğin son günü ({max(s)}) {yaz(s[max(s)], 2)}")
     eklenen, bulten_uyari = eksik_bultenler(seriler, getiri)
@@ -776,7 +788,7 @@ def ekle():
         ozet = hafta_tazele(ozet, hafta_ozeti(seriler, getiri, bu))
     except (ValueError, TypeError, KeyError, ZeroDivisionError) as e:  # özet hesaplanamazsa yalnız o bölüm görünmez
         uyari.append(f"haftalık özet hesaplanamadı: {e!r}")
-    gunler = kaydet(seriler, getiri, cumle, alert, takvim, ozet)
+    gunler = kaydet(seriler, getiri, cumle, alert, takvim, ozet, kaynak)
     son_ay = [g for g in gunler if g >= (dt.date.fromisoformat(gunler[-1]) - dt.timedelta(31)).isoformat()]
     for ad in SIRA:
         if len([g for g in son_ay if g in seriler[ad]]) < 2:
