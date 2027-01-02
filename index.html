@@ -317,11 +317,11 @@ footer .not{max-width:64ch}
 @starting-style{.yenilikler[open],.yenilikler[open]::backdrop{opacity:0}.yenilikler[open]{transform:scale(.95)}}
 .yenilikler.kapaniyor,.yenilikler.kapaniyor::backdrop{opacity:0;transition-duration:.15s}
 .yenilikler.kapaniyor{transform:scale(.95)}
-.yBas{flex:none;display:flex;align-items:center;gap:.75rem;padding:1.125rem 3.5rem .5rem 1.125rem}
+.yBas{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding:1.125rem 3.5rem .5rem 1.125rem} /* en büyük yazıda başlık simgenin altına iner, yoksa kapat düğmesinin altında kalır */
 .yBas .balon{flex:none;width:2.25rem;height:2.25rem}
 .yBas h2{font-size:1.176rem;line-height:1.2}
-/* Yalnız liste kayar; altı sönük durur ki devamı olduğu anlaşılsın */
-.yListe{min-height:0;padding:.625rem 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soluk) transparent;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
+/* Yalnız liste kayar; altı sönük durur ki devamı olduğu anlaşılsın. Dar ekranda en büyük yazıda satıra sığmayan sözcük bölünür, yoksa liste yana da kayar */
+.yListe{min-height:0;overflow-wrap:anywhere;padding:.625rem 1.125rem 1.5rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soluk) transparent;-webkit-mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent);mask:linear-gradient(transparent,#000 .5rem,#000 calc(100% - 1.75rem),transparent)}
 .yListe>div{margin-top:1rem}.yListe .yOnce+*{margin-top:.625rem}
 .yListe h4{font-size:.8235rem;font-weight:600;color:var(--ikincil)}
 /* Gün gün: en yenisi üstte, tarihi pencerenin başlığında; önceki günler ince çizginin altında, kendi tarihiyle */
